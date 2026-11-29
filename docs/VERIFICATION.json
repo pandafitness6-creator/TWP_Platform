@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 28 migrations install into a fresh PostgreSQL test database",
+    "All 29 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -75,6 +75,11 @@
     "On an existing install each tier copies the default plans, cardio plan and check-in day from its level-* 12-week row (so the coach’s changes carry over); a re-run never overwrites the coach’s edits to the new rows",
     "Website orders with the new slugs create clients on their package whose access runs 30, 90 or 365 days from setup; an order with an old level-* slug still succeeds",
     "After the documented deactivation of the level-* rows (12 active, 6 inactive), a new order with an old slug is 422 unknown_package, while an order created before it still replays, gets a new link and starts its 84-day period",
+    "Migration 029 aborts before changing anything when 022 is missing or the account timezone guard is not 022’s",
+    "Before 029, bootstrap:coach on a clean install fails with \"permission denied for schema panda_private\" (and removes the Auth user it created)",
+    "After a clean install of all migrations, bootstrap:coach creates the coach (must change password at first sign-in) and refuses a second one; the service role still has no USAGE on panda_private and can execute none of its functions, the guard is SECURITY DEFINER with search_path pinned to empty, and so is every SECURITY DEFINER panda function",
+    "The account timezone guard still refuses an invalid timezone or country from the service role on insert and update, and accepts valid ones",
+    "Migration 029 re-runs without changes, and re-running it after a re-run of 022 restores SECURITY DEFINER with the pinned search_path",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",

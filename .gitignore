@@ -3,7 +3,6 @@ tests/node_modules/
 .wrangler/
 supabase/.temp/
 supabase/.branches/
-.env*
 !.env.example
 deployment-config.json
 public/
@@ -12,3 +11,4 @@ release.json
 standalone/Train-With-Panda-Portal.html
 
 test-signup.mjs
+config.bat
