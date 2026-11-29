@@ -24,9 +24,9 @@ supabase db push --dry-run
 supabase db push
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 28 migrations in supabase/migrations/. These commands are for your linked project; inspect the project reference before applying them. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 29 migrations in supabase/migrations/. These commands are for your linked project; inspect the project reference before applying them. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 28 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using supabase migration repair --status applied VERSION (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 29 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using supabase migration repair --status applied VERSION (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app.
 
@@ -108,7 +108,7 @@ npm run build
 npm run check
 ```
 
-The bootstrap refuses to create a second coach. If a coach already exists, skip it. After success remove the private service_role key and bootstrap password from .env.local. Retain the two public values for future configuration. Change the initial password at first sign-in. Keep deployment-config.json locally; it contains only the public connection. The source remains unconnected; the build inserts your connection into public/index.html. No old backend is contacted.
+Run the bootstrap only after all migrations are applied (migration 029 is required for it on a new project). The bootstrap refuses to create a second coach. If a coach already exists, skip it. After success remove the private service_role key and bootstrap password from .env.local. Retain the two public values for future configuration. Change the initial password at first sign-in. Keep deployment-config.json locally; it contains only the public connection. The source remains unconnected; the build inserts your connection into public/index.html. No old backend is contacted.
 
 `npm run build` first runs `npm run assemble`. That step regenerates standalone/Train-With-Panda-Portal.html from the source of truth, src/portal.template.html plus src/media/; the build then reads that file. The standalone is gitignored and overwritten on every build, so editing it directly has no effect. Make frontend changes in src/, then build and check.
 
@@ -149,6 +149,8 @@ update public.panda_signup_products set active=false,updated_at=now() where slug
 ```
 
 From then on an order with an old slug gets 422 `unknown_package` (it needs a person, see section 4b); clients already created from old-slug orders are unaffected.
+
+**Updating to the account timezone guard fix (migration 029).** Apply it with `supabase db push`; no app build or Edge Function deploy is needed. Without it, `npm run bootstrap:coach` on a newly installed database (for example after `supabase db reset --linked`) fails with "permission denied for schema panda_private", because 022's timezone check on `panda_accounts` ran with the service role's rights. Projects whose coach was created before 022 never saw the error. 029 makes that check run with its owner's rights (SECURITY DEFINER, search_path pinned to empty), grants no privilege and changes no validation. It stops with "review migration 029" and changes nothing if 022 is missing or the check is not 022's version. Do not work around the error by granting the service role access to `panda_private`; the service role is meant to have none. If 022 is ever re-run, re-run 029 afterwards. Safe to re-run.
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 
