@@ -118,7 +118,8 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  assert.equal(await definition(db,'panda_private.guard_client_intake()'),guardDef);
  pass('Migration 026 patches validate_profile and guard_client_intake in place (023 and 025 rules kept), re-runs without changes, and survives a 023 → 025 → 026 re-run');
 
- assert.deepEqual(JSON.parse(seeded).map(r=>[r.slug,r.package_id,r.access_days]),[['level-1-12-weeks','essential',84],['level-1-4-weeks','essential',28],['level-2-12-weeks','nutrition_only',84],['level-2-4-weeks','nutrition_only',28],['level-3-12-weeks','coaching',84],['level-3-4-weeks','coaching',28]]);
+ // 026's seed (migration 028 adds the final twelve; tests/signup-products.cjs).
+ assert.deepEqual(JSON.parse(seeded).filter(r=>r.slug.startsWith('level-')).map(r=>[r.slug,r.package_id,r.access_days]),[['level-1-12-weeks','essential',84],['level-1-4-weeks','essential',28],['level-2-12-weeks','nutrition_only',84],['level-2-4-weeks','nutrition_only',28],['level-3-12-weeks','coaching',84],['level-3-4-weeks','coaching',28]]);
  for(const role of ['anon','authenticated']){
   await db.exec(`set role ${role}`);
   try{for(const t of ['panda_signup_products','panda_signups','panda_setup_tokens','panda_signup_nonces'])await assert.rejects(()=>db.query(`select * from ${t}`),/permission denied/);

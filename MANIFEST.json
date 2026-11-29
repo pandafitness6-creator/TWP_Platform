@@ -53,18 +53,18 @@
     },
     {
       "path": "database/FRESH-INSTALL.sql",
-      "bytes": 993790,
-      "sha256": "724a25ede85c0982364b60477c89c00533622866170eebaf0c30f7fac36ed7ec"
+      "bytes": 999357,
+      "sha256": "8008dfbbc3dc45da4d4e30c6bbc530b798ae341f4b33c95ac991574826e75e5f"
     },
     {
       "path": "database/MIGRATION-ORDER.txt",
-      "bytes": 920,
-      "sha256": "b0648bc5bc339a17636f1fe56e0746f828b41560c0390d55d1ef0b543824b7ea"
+      "bytes": 959,
+      "sha256": "a997199b805a0d817f115c3a960be400c79c7928a9604649e77ed1f5dc5a3fc1"
     },
     {
       "path": "database/README.md",
-      "bytes": 6436,
-      "sha256": "24edfd28b5f7e2dc673fb298e4f674128dff2120facf69248148c6e9c0302f80"
+      "bytes": 7568,
+      "sha256": "dbcf4c6f8966c90f2f6b23875899e1caf1f77765d43c1ee7239aec2aa8f23671"
     },
     {
       "path": "docs/ACCEPTANCE.md",
@@ -73,8 +73,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 17262,
-      "sha256": "92209458c644e4158f16a7cb8d4edbcb131ee4dcf37b343a268a28ed3fe4f108"
+      "bytes": 18634,
+      "sha256": "e31a39c181ab33fa75832859db78147fe40ddd3243f157988815a5a9e429c967"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -88,8 +88,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 16082,
-      "sha256": "322ab87ec23d50034479290716c166b9952d0d420d059ef4c1553a7873b900f9"
+      "bytes": 17067,
+      "sha256": "30e797115c62dc5d5515e602a682593177578613cf9a94561555b930ffec784f"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -198,8 +198,8 @@
     },
     {
       "path": "SIGNUP-DESIGN.md",
-      "bytes": 42140,
-      "sha256": "916cc40a8f7f86ce9b116af8351bb3d8e36561b5d71aaa67b6bb596d974d677b"
+      "bytes": 42277,
+      "sha256": "aee104fbf31e77ebe46a9ef5002f63b87c41e1d31db35505ee513a3cc61092e0"
     },
     {
       "path": "src/css/01-visual-system.css",
@@ -5932,6 +5932,11 @@
       "sha256": "16c8eacabab6728e3396fd3d5b23e5cc82e63dff079271af8998af8269096838"
     },
     {
+      "path": "supabase/migrations/202611290028_signup_products_final.sql",
+      "bytes": 5512,
+      "sha256": "a3197baf224168d2b5eaf18754ef64a9b7838298e9db37ca2e5842fd08de815f"
+    },
+    {
       "path": "tests/access-expiry.cjs",
       "bytes": 37281,
       "sha256": "c0de189e7581453fb122a52e981bb4169ec84acf28f9f336439851dfac410ffc"
@@ -5977,14 +5982,19 @@
       "sha256": "f0696fed2d7f7bd3fc0359eebcdf5c8ea6d0bd6027981282fd2ad2142e8c2257"
     },
     {
+      "path": "tests/signup-products.cjs",
+      "bytes": 7231,
+      "sha256": "cb9207a280eaec6b8b45b5a1b8139a76bdcf0755b022a2eec1e8b889eb2563ea"
+    },
+    {
       "path": "tests/verify.cjs",
-      "bytes": 6448,
-      "sha256": "7a2937341acdcb227c3e009c8ac387dd29976f99e27c6a544d7756c1eb8199e4"
+      "bytes": 6559,
+      "sha256": "61e7d097b547d36e88c041ae6bbfef77e398ead1b4407f907f4a4b30145ef63d"
     },
     {
       "path": "tests/website-signup.cjs",
-      "bytes": 39607,
-      "sha256": "599d07b6bc06dbc9ac6eff03f723a15b150c2e28449d3d2b260193c19a610bfa"
+      "bytes": 39727,
+      "sha256": "0b719b032e8dc54848828022064c3ed331a0f2fa2520b98c2e3d20e9881e68b5"
     },
     {
       "path": "wrangler.jsonc",

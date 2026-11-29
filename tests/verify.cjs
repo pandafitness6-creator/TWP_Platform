@@ -10,14 +10,15 @@ const intakeForm=require('./intake-form.cjs');
 const intakeCoach=require('./intake-coach.cjs');
 const signup=require('./website-signup.cjs');
 const accessStart=require('./signup-access-start.cjs');
+const products=require('./signup-products.cjs');
 const root=process.argv[2]||path.resolve(__dirname,'..');
 const checks=[];function pass(label){checks.push(label);console.log('PASS',label)}
 (async()=>{
  const bootstrap=`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('iat',9999999999)$$;grant usage on schema auth to authenticated;grant execute on all functions in schema auth to authenticated;`;
  const db=new PGlite();await db.exec(bootstrap);
- const files=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,27);
+ const files=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,28);
  for(const f of files)await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8'));
- pass('All 27 migrations install into a fresh PostgreSQL test database');
+ pass('All 28 migrations install into a fresh PostgreSQL test database');
  assert.equal((await db.query('select count(*)::int n from panda_accounts')).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from auth.users')).rows[0].n,0);pass('No customer or coach accounts seeded');
  const articles=(await db.query("select id,data from panda_records where kind='articles'")).rows;assert(articles.some(x=>/tempo/i.test(x.data.title)));assert(articles.some(x=>/how much weight/i.test(x.data.title)));assert(articles.some(x=>/how hard/i.test(x.data.title)));pass('All three v0.9.16 training articles seeded');
  assert((await db.query("select relrowsecurity from pg_class where relname='panda_records'")).rows[0].relrowsecurity);await db.exec('set role anon');await assert.rejects(()=>db.query('select * from panda_records'));await db.exec('reset role');pass('RLS enabled; anonymous record reads denied');
@@ -29,6 +30,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await coachGuard.sql({PGlite,bootstrap,migrations},pass);
  await signup.sql({PGlite,bootstrap,migrations,root},pass);
  await accessStart.sql({PGlite,bootstrap,migrations,root},pass);
+ await products.sql({PGlite,bootstrap,migrations,root},pass);
  // Test what src/ assembles to now, not a missing or stale generated standalone.
  const assembled=path.join(os.tmpdir(),`panda-verify-${process.pid}.html`);
  execFileSync(process.execPath,[path.join(root,'scripts/assemble.mjs'),'--out',assembled],{stdio:'inherit'});

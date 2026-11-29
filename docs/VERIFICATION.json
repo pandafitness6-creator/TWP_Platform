@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 27 migrations install into a fresh PostgreSQL test database",
+    "All 28 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -70,6 +70,11 @@
     "If the access period cannot start, the coach reset still succeeds and the reason is recorded on the signup (last_error_code); the next password event starts it",
     "A coach reset on an inactive (paused) website client does not start the period; it starts when the reactivated client chooses a password",
     "Migration 027 repairs website clients who already chose a password without a period (started today, or a date the coach set by hand is kept); clients still on a start password start when they choose one; a re-run repairs nothing twice",
+    "Migration 028 aborts before changing anything when migration 026 is missing",
+    "Migration 028 adds the twelve starter/pro/elite products (essential, nutrition_only, coaching × 30/90/180/365 days, plan_strength, nutrition_balanced, Sunday, all usable); the six level-* rows are unchanged and stay active (18 active rows); a re-run changes nothing",
+    "On an existing install each tier copies the default plans, cardio plan and check-in day from its level-* 12-week row (so the coach’s changes carry over); a re-run never overwrites the coach’s edits to the new rows",
+    "Website orders with the new slugs create clients on their package whose access runs 30, 90 or 365 days from setup; an order with an old level-* slug still succeeds",
+    "After the documented deactivation of the level-* rows (12 active, 6 inactive), a new order with an old slug is 422 unknown_package, while an order created before it still replays, gets a new link and starts its 84-day period",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",
