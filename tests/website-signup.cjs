@@ -399,4 +399,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
  }
  await tick(100);await db.close();
 }
-module.exports={sql,ui};
+module.exports={sql,ui,helpers:{queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,signup,accountRow,zoneDay,sha256}};

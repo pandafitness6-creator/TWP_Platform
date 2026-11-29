@@ -24,3 +24,4 @@
 202611140024_client_archived_at.sql
 202611150025_coach_intake_status_only.sql
 202611160026_website_signup.sql
+202611290027_signup_access_on_password.sql
