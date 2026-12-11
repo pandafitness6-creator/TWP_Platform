@@ -74,6 +74,9 @@ function signed(body,{key=KEY,keyId='k2',ts=Math.floor(Date.now()/1000),nonce=cr
  return new Request(FUNCTION_URL,{method:'POST',headers:{'content-type':'application/json','x-panda-key-id':keyId,'x-panda-timestamp':String(ts),'x-panda-nonce':nonce,'x-panda-signature':'v1='+sig,...headers},body:sent});
 }
 const fromBrowser=(body,{origin=PORTAL,method='POST'}={})=>new Request(FUNCTION_URL,{method,headers:{'content-type':'application/json',apikey:'sb_publishable_test',...(origin?{origin}:{})},...(method==='POST'?{body:JSON.stringify(body)}:{})});
+// These checks exercise 026/027 with the original level-* slugs. Migration 031 retired them
+// (tests/signup-mapping.cjs), so a full install puts them back on in the test database only.
+const reactivateLevels=db=>db.query("update panda_signup_products set active=true where slug like 'level-%'");
 const order=(n,extra={})=>({action:'create_client',order_ref:'WEB-'+n,email:`Buyer.${n}@Example.com`,name:`Buyer ${n}`,slug:'level-3-4-weeks',paid_at:new Date().toISOString(),amount:99,currency:'AED',...extra});
 async function send(handle,req){const res=await handle(req);const text=await res.text();return {status:res.status,body:text?JSON.parse(text):null,headers:res.headers};}
 const tokenOf=url=>new URL(url).hash.replace(/^#setup=/,'');
@@ -102,7 +105,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  }
 
  // 2. Fresh install: patches present once, earlier patches kept, re-runs change nothing.
- const db=await install(PGlite,bootstrap,migrations);
+ const db=await install(PGlite,bootstrap,migrations);await reactivateLevels(db);
  const profileDef=await definition(db,'panda_private.validate_profile(jsonb)'),guardDef=await definition(db,'panda_private.guard_client_intake()'),saveDef=await definition(db,'public.panda_save(jsonb,text)');
  assert.equal(profileDef.split('-- Panda website signup: measurements may be null until the client is active (026).').length,2);
  assert(!profileDef.includes("valid_number(b->'age',16,100)"));assert(profileDef.includes("id in ('catalogue_ids','exercise_edits')"));
@@ -343,7 +346,7 @@ function wire(db,run,handle,login){
 }
 
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
- const db=await install(PGlite,bootstrap,migrations),run=queue();
+ const db=await install(PGlite,bootstrap,migrations),run=queue();await reactivateLevels(db);
  await coachAccount(db);
  const {handle}=await signupHandler(root,db,run);
  const made=await send(handle,signed(order(21)));assert.equal(made.status,201);
@@ -400,4 +403,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
  }
  await tick(100);await db.close();
 }
-module.exports={sql,ui,helpers:{queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,signup,accountRow,zoneDay,sha256}};
+module.exports={sql,ui,helpers:{reactivateLevels,queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,signup,accountRow,zoneDay,sha256}};

@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,record,definition,plans,profile,coachAccount,install}}=require('./client-intake.cjs');
-const {helpers:{queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,zoneDay}}=require('./website-signup.cjs');
+const {helpers:{reactivateLevels,queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,zoneDay}}=require('./website-signup.cjs');
 const MIGRATION='202611290027_signup_access_on_password.sql';
 const COACH='00000000-0000-4000-9000-000000000001';
 const DOMAIN='accounts.panda.invalid';
@@ -87,7 +87,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
   'panda_private.validate_profile(jsonb)','panda_private.guard_client_intake()','panda_private.sync_client_access()','panda_private.ready()'];
  const defs=async(db,list)=>{const out={};for(const f of list)out[f]=await definition(db,f);return out;};
  const old=await install(PGlite,bootstrap,before27),oldDefs=await defs(old,watched);await old.close();
- const db=await install(PGlite,bootstrap,migrations);
+ const db=await install(PGlite,bootstrap,migrations);await reactivateLevels(db);
  assert.deepEqual(await defs(db,watched),oldDefs);
  const ours=['panda_private.start_signup_access(uuid,boolean)','panda_private.signup_access_on_password()'],ourDefs=await defs(db,ours);
  const triggers=async()=>(await db.query("select pg_get_triggerdef(oid) d from pg_trigger where tgrelid='public.panda_accounts'::regclass and not tgisinternal and tgname=$1",[TRIGGER])).rows.map(r=>r.d);

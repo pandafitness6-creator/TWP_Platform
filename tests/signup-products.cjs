@@ -14,7 +14,7 @@ const bySlug=list=>Object.fromEntries(list.map(r=>[r.slug,r]));
 
 async function sql({PGlite,bootstrap,migrations,root},pass){
  const text=migrations.find(([f])=>f===MIGRATION)?.[1];assert(text,'Migration 028 is missing');
- const before=migrations.filter(([f])=>f<MIGRATION);
+ const before=migrations.filter(([f])=>f<MIGRATION),upTo030=migrations.filter(([f])=>f<'202612110031');
 
  // 1. Preflight: without 026 it stops and changes nothing.
  {
@@ -27,7 +27,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  // 2. Fresh install: twelve new rows with 026's defaults, the six level rows untouched and still active.
  const old=await install(PGlite,bootstrap,before),levels=await rows(old);await old.close();
  assert.deepEqual(levels.map(r=>r.slug),[...LEVELS].sort());
- const db=await install(PGlite,bootstrap,migrations),all=await rows(db),map=bySlug(all);
+ const db=await install(PGlite,bootstrap,upTo030),all=await rows(db),map=bySlug(all);  // as 028 leaves them, before 031
  assert.equal(all.length,18);assert.equal(all.filter(r=>r.active).length,18);
  for(const want of expected())assert.deepEqual(map[want.slug],want,want.slug);
  assert.deepEqual(all.filter(r=>r.slug.startsWith('level-')),levels);
