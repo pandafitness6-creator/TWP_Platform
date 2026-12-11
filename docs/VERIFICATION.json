@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 29 migrations install into a fresh PostgreSQL test database",
+    "All 30 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -80,6 +80,9 @@
     "After a clean install of all migrations, bootstrap:coach creates the coach (must change password at first sign-in) and refuses a second one; the service role still has no USAGE on panda_private and can execute none of its functions, the guard is SECURITY DEFINER with search_path pinned to empty, and so is every SECURITY DEFINER panda function",
     "The account timezone guard still refuses an invalid timezone or country from the service role on insert and update, and accepts valid ones",
     "Migration 029 re-runs without changes, and re-running it after a re-run of 022 restores SECURITY DEFINER with the pinned search_path",
+    "Migration 030 sets the seeded packages to Starter (library, training, progress, activity, education), Pro (+ nutrition, supplements) and Elite (all nine), keeping weeks, price and currency and bumping the revision; a re-run changes nothing",
+    "On an existing project migration 030 leaves a renamed package and one with customised features exactly as they are; a package still as seeded (features in any order) is set, keeping archived and price; a re-run changes nothing",
+    "Migration 030 never recreates a package that no longer exists",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",
@@ -115,7 +118,10 @@
     "After the coach reopens it, the client can edit the intake again (drafts stay reopened) and resubmit it",
     "For an active client with no intake the coach can open one (stored as an empty reopened intake the client can then fill in); an onboarding client needs no action",
     "A website-created client (null measurements) loads into the coach portal and passes PandaServices.validate, so the coach can keep saving; validate refuses to activate it before the measurements are set",
-    "The setup link opens a \"Set your password\" form showing the username (the token leaves the address bar and is not used until submit); saving signs the client in; a used link says so and leads back to sign-in"
+    "The setup link opens a \"Set your password\" form showing the username (the token leaves the address bar and is not used until submit); saving signs the client in; a used link says so and leads back to sign-in",
+    "Without the roadmap feature, \"Complete your setup\" opens the onboarding checklist (no phase timeline, no \"not in your package\"); the client can tick all three items, and the menu offers it only while it is unfinished",
+    "With the roadmap feature the page keeps the phase timeline and the checklist, and links Guidelines when education is included",
+    "Links to a fixed article (cardio guide on Activity, Supplements HQ on Supplements, Guidelines on the roadmap) are shown only when the package includes education and the article is published and not hidden"
   ],
   "limits": [
     "No live deployment performed",

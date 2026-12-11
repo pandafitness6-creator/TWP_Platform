@@ -82,6 +82,8 @@ async function sql({PGlite,bootstrap,migrations},pass){
 
  // Accounts: onboarding clients on the complete, training-only and nutrition-only packages, and one active client.
  await coachAccount(db);
+ // nutrition_only as 002 seeded it (nutrition without activity) for the 010 water-only check; 030 gives the Pro package activity.
+ await db.query(`update panda_records set data=jsonb_set(data,'{features}','["library","nutrition","supplements","progress","checkins","education","roadmap"]'::jsonb) where kind='packages' and id='nutrition_only'`);
  const full=await plans(db,'coaching'),essential=await plans(db,'essential'),nutrition=await plans(db,'nutrition_only');
  for(const key of ['ana','dev','eli','fay','gus'])await register(db,key,full);
  await register(db,'ben',essential);await register(db,'nut',nutrition);await register(db,'cara',full,{status:'active'});
