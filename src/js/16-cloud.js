@@ -88,6 +88,9 @@ function endText(date,tz,who='client',ar=arabic()){
  return (who==='client'?'Your access ends':'The client’s access ends')+' at the end of '+day+' ('+cityName(tz)+' time).';
 }
 const paidText=(ar=arabic())=>ar?'إذا كنت قد دفعت بالفعل، يرجى التواصل مع فريق الدعم.':'If you have already paid, please contact the support team.';
+// Website slug -> package rows for the coach's Packages page (migration 031). Read-only; null in the demo.
+// Before 031 the RPC does not exist (404 / PGRST202): the error says so, and the page reports it.
+async function signupMapping(){if(mode==='demo'||!connected)return null;try{return await api('/rest/v1/rpc/panda_signup_mapping',{method:'POST',body:{}});}catch(err){if(err.status===404||err.code==='PGRST202')err.message='The database does not have the website mapping yet (migration 031).';throw err;}}
 async function accessStatus(){
  // Until migration 021 is applied the RPC does not exist; keep the earlier behaviour then.
  try{return await api('/rest/v1/rpc/panda_access_status',{method:'POST',body:{}});}catch(err){if(err.status===404||err.code==='PGRST202')return null;throw err;}
@@ -249,7 +252,7 @@ function watchChat(onChange,onStatus){
  connect();return ()=>{stopped=true;clearTimeout(retry);cleanup();};
 }
 
-window.PandaCloud={chatRPC,watchChat,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+window.PandaCloud={chatRPC,watchChat,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain}}};
 })();
