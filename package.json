@@ -10,10 +10,10 @@
   "scripts": {
     "assemble": "node scripts/assemble.mjs",
     "prebuild": "npm run assemble",
-    "build": "node init && node scripts/build.mjs",
+    "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
     "manifest": "node scripts/manifest.mjs",
-    "dev": "node init && wrangler pages dev public",
+    "dev": "wrangler pages dev public",
     "prepreview": "npm run build && npm run check",
     "preview": "wrangler pages deploy public --branch=panda-review",
     "predeploy": "npm run build && npm run check",
