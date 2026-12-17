@@ -13,3 +13,6 @@ standalone/Train-With-Panda-Portal.html
 test-signup.mjs
 config.bat
 
+.env
+.env.*
+!.env.example
