@@ -44,7 +44,7 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  try{
  // 1. First sign-in after the password change: Home opens the intake at step 1, pre-filled.
  let t=await open(html,db,ids.kai,'client.kai');windows.push(t);
- await until(()=>t.form()&&t.w.location.hash==='#/intake','intake after sign-in');
+ await until(()=>t.form()&&t.w.location.hash==='#/intake?step=1','intake after sign-in');
  assert.equal(t.step(),0);assert.equal(t.form().elements.namedItem('name').value,'Kai Client');assert.equal(t.form().elements.namedItem('goal').value,'Strength');
  assert.equal(t.d.querySelectorAll('.intake-steps .tab').length,6);assert.match(t.d.querySelector('.intake-steps .tab.active').textContent,/About you/);
  assert(!t.paths.some(p=>p==='/rest/v1/rpc/panda_save'));

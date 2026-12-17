@@ -38,5 +38,9 @@
   {
     "file": "10-intake.css",
     "id": "panda-intake"
+  },
+  {
+    "file": "11-loading.css",
+    "id": "panda-loading"
   }
 ]

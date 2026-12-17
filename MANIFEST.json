@@ -7,19 +7,14 @@
       "sha256": "49045bb487566e220782006849b65c1ccd523c8d04cfbc1181bf4df8fae1514d"
     },
     {
-      "path": ".env.local",
-      "bytes": 709,
-      "sha256": "6adf2b10e762e36a874933e6875d05636f228aa7c03ef58e3206d88632b24b8e"
-    },
-    {
       "path": ".gitattributes",
       "bytes": 1098,
       "sha256": "9806efa8ce1fbf5ec0c80db41560cbb8c32cdb07274fc262fa875cd63852cf58"
     },
     {
       "path": ".gitignore",
-      "bytes": 286,
-      "sha256": "09b101b7fa6b3efeb8cd0583adab44344c064ae6dbf31c290bc9cfb09431d45b"
+      "bytes": 312,
+      "sha256": "4b1cc73de549617cf38f52a018afdd0dc71b525854bfb602c926c69dbb92e0e8"
     },
     {
       "path": ".prettierignore",
@@ -73,8 +68,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 23198,
-      "sha256": "2c63cfe99695cb9e69322e4a996f48cd239a1bd489da2e93b1fa9d35762cd902"
+      "bytes": 24593,
+      "sha256": "947bb198e06851b417781dd85cda412114b94a785edb7065c489500805056b19"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -88,8 +83,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 22727,
-      "sha256": "690acca55ee5e19c605363b04c5462bc481074c0b4214052a3a359df58a4d3a1"
+      "bytes": 24717,
+      "sha256": "4387d22cc8b0306a3a4af2335993e4208ac290ec30aed4cf8aa6c871fff3fcfd"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -113,8 +108,8 @@
     },
     {
       "path": "INTAKE-DESIGN.md",
-      "bytes": 50197,
-      "sha256": "dd8dcfd5789dc051c8d27e15d9aa79709c73e976e9acf229114952a25bd9cbfc"
+      "bytes": 50258,
+      "sha256": "ce571289e8a702c3a1c8d82507166fa34c2fb8cd95c1becc7369139107201178"
     },
     {
       "path": "package-lock.json",
@@ -252,9 +247,14 @@
       "sha256": "a63f2d517c82126529c89b92f4e125bc68a04045e972910071de781f6b4ae3d2"
     },
     {
+      "path": "src/css/11-loading.css",
+      "bytes": 1527,
+      "sha256": "c2e3993d2fc47a1374cae53173d8a9978d8b47bac819246b5b86168a27a52b64"
+    },
+    {
       "path": "src/css/manifest.json",
-      "bytes": 729,
-      "sha256": "ce6bd4f6e9fb05ea2107082e3e819429ad5f4bcc841eb795c560058fbe3d4060"
+      "bytes": 794,
+      "sha256": "3df6b52fd2b9b1a4b9bd949504517e6541c43eb0de9ca60c93b5b019c4198edb"
     },
     {
       "path": "src/data/manifest.json",
@@ -458,8 +458,8 @@
     },
     {
       "path": "src/js/16-cloud.js",
-      "bytes": 29695,
-      "sha256": "8e07c058c1442fe31abc48f115b959934e3130913684cc54f45be62521504b3f"
+      "bytes": 33378,
+      "sha256": "a74289d41df3e9417176a44b650b7e598a25ba3502ad733df644fa1fd829461f"
     },
     {
       "path": "src/js/17-chat-badge.js",
@@ -488,8 +488,8 @@
     },
     {
       "path": "src/js/22-ui.js",
-      "bytes": 31618,
-      "sha256": "e4004a7e3ec40017a947c48d354e02918a8910afa4b8245b6029125a8cd7836a"
+      "bytes": 34233,
+      "sha256": "b7c8773352ab41e1abb9e9fe311cd0973efaddd89ab76310d5d8431c33cde3a6"
     },
     {
       "path": "src/js/23-anatomy.js",
@@ -498,8 +498,8 @@
     },
     {
       "path": "src/js/24-account-ui.js",
-      "bytes": 23783,
-      "sha256": "8c90db4b6905324cd464c25ee7c8d865921677d906e3aa9e0cecd1d97a48314a"
+      "bytes": 25726,
+      "sha256": "a8d0c42f923e2388980f55eafa197f20b6c7af4b040babfe7f45a29e84c7303b"
     },
     {
       "path": "src/js/25-calories.js",
@@ -513,8 +513,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 349977,
-      "sha256": "1bf22e6c5f1782788e250b2788b5246b96adce53f0f6aef54a61abfecfe67d16"
+      "bytes": 353873,
+      "sha256": "f9dc68f3dc282861fc4b963dddcd3fa144954cdbb5233f7763607991328081a6"
     },
     {
       "path": "src/js/manifest.json",
@@ -5768,8 +5768,8 @@
     },
     {
       "path": "src/portal.template.html",
-      "bytes": 7860,
-      "sha256": "e4d48fce8abf87a9a6987f59629e9c1d4e63d501fa34bbb5e629c2911996d52c"
+      "bytes": 8064,
+      "sha256": "60dcb9dbfa52a7f029d56a1de56a6ba261c061977d9e5f8b49d7d5dfbfdce979"
     },
     {
       "path": "START-HIER.txt",
@@ -5993,8 +5993,8 @@
     },
     {
       "path": "tests/intake-form.cjs",
-      "bytes": 12875,
-      "sha256": "6a2832421e509444c5d1e4de288f320e74dd1177a1b19a598001d70ba06f6bb1"
+      "bytes": 12882,
+      "sha256": "2c7dfcb32ee3fea5128f40ea7d34371d21ced7757e6c99b0b2ad9f985424f612"
     },
     {
       "path": "tests/intake-restore.cjs",
@@ -6010,6 +6010,11 @@
       "path": "tests/package.json",
       "bytes": 161,
       "sha256": "8f530175f97f2531de2d79af96f02f241899a14c520e73038c9de7ffc98dbac1"
+    },
+    {
+      "path": "tests/page-behaviour.cjs",
+      "bytes": 20811,
+      "sha256": "1d8479a7fcad224c0ea6ba82244f6f19468fdb10abf88a67d0b845539f06fb58"
     },
     {
       "path": "tests/signup-access-start.cjs",
@@ -6028,8 +6033,8 @@
     },
     {
       "path": "tests/verify.cjs",
-      "bytes": 7208,
-      "sha256": "ca28d959d380858dc35ee1847fcb8e940d18f72c075d5097b4c5c315e45502eb"
+      "bytes": 7327,
+      "sha256": "3d38238444aa6b465fa071068cf55d016a7cde6b553b61e94718123a593eae80"
     },
     {
       "path": "tests/website-signup.cjs",

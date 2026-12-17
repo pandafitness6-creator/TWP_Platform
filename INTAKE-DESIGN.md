@@ -542,7 +542,7 @@ Controls:
 
 1. Deletion job: where it runs (scheduled edge function or `pg_cron`) and whether the coach is warned before an intake is deleted.
 2. Data removal requests: see §10 (Phase 2 – not started). Until it exists, a project administrator deletes the client's Supabase Auth user, which cascades to every owned record (docs/DEPLOY.md).
-3. The Arabic consent statement and note are drafts that need a native speaker's check before launch (§1.10).
+3. The Arabic consent statement and note are drafts that need a native speaker's check before launch (§1.10). docs/DEPLOY.md lists every Arabic draft awaiting that check.
 
 ---
 
