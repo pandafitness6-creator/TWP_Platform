@@ -59,14 +59,15 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  const state=key=>t.$(`[data-client-row="${ids[key]}"] [data-intake-state]`);
  const expected={ana:['none','Intake: not started'],ben:['draft','Intake: draft'],cara:['submitted','Intake: submitted'],dev:['submitted','Intake: submitted'],eli:['reopened','Intake: reopened'],fay:['none','Intake: not started']};
  for(const [key,[k,text]] of Object.entries(expected)){assert.equal(state(key).dataset.intakeState,k,key);assert.equal(state(key).querySelector('.tag').textContent.trim(),text,key);}
- const ar=t.w.PandaI18n.dictionary;for(const text of ['Intake: not started','Intake: draft','Intake: submitted','Intake: reopened','Health flag','Health screening flag','Reopen intake','About the client','Gym and equipment','Weight at intake','Review health flag'])assert(ar[text],'Arabic for '+text);
+ const ar=t.w.PandaI18n.dictionary;for(const text of ['Intake: not started','Intake: draft','Intake: submitted','Intake: reopened','Health flag','Health screening flag','Reopen intake','About the client','Gym and equipment','Weight at intake','Review health flag','Consent'])assert(ar[text],'Arabic for '+text);
  pass('The Clients page shows each client\'s intake state (not started, draft, submitted, reopened), with Arabic labels for every new coach string');
 
  // 2. The coach reads any client's intake, read-only, in coach wording, with the at-intake snapshot.
  const sent=t.saves.length;
  t.$(`[data-client-row="${ids.dev}"] [data-action="client-intake"]`).click();await until(()=>t.modal()?.querySelector('[data-intake-coach]'),'dev intake modal');
  let m=t.modal();
- assert.deepEqual([...m.querySelectorAll('.intake-summary h3')].map(h=>h.textContent),['About the client','Health screening','Training background','Goals','Schedule','Gym and equipment']);
+ assert.deepEqual([...m.querySelectorAll('.intake-summary h3')].map(h=>h.textContent),['About the client','Health screening','Training background','Goals','Schedule','Gym and equipment','Consent']);
+ assert.match(m.querySelector('[data-intake-consent="given"]').textContent,/Consent given on \d{1,2} [A-Z][a-z]+ \d{4}/);
  assert.doesNotMatch(m.textContent,/About you|Your goals|Your schedule|Your gym|your answers/i);
  assert.match(m.textContent,/Submitted on /);assert.match(m.textContent,/Weight at intake\s*70 kg/);assert.match(m.textContent,/Neck at intake\s*35\.5 cm/);assert.match(m.textContent,/Back pain/);
  assert.equal(m.querySelectorAll('input,select,textarea,form').length,0);assert.equal(m.querySelector('[data-action^="intake-"]'),null);
@@ -78,7 +79,7 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  m=t.modal();assert.match(m.textContent,/Weight · current profile/);assert.doesNotMatch(m.textContent,/Weight at intake/);assert.match(m.textContent,/Draft\. The client has not submitted it yet\./);
  assert.equal(m.querySelector('[data-action="client-intake-reopen"]'),null);
  assert.equal(t.saves.length,sent);
- pass('The coach opens any client\'s intake from the Clients page or a dashboard card: six sections in coach wording, submitted date, and the profile snapshot labelled "at intake" (or "current profile" for a draft)');
+ pass('The coach opens any client\'s intake from the Clients page or a dashboard card: seven sections (consent last) in coach wording, submitted date, and the profile snapshot labelled "at intake" (or "current profile" for a draft)');
 
  // 3. Health flag: the warning, the markers and the attention item appear for cara, not for dev.
  await t.go('#/clients',()=>t.$$('[data-client-row]').length===6,'clients page again');

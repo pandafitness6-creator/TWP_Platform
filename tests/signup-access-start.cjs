@@ -87,15 +87,17 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
   'panda_private.validate_profile(jsonb)','panda_private.guard_client_intake()','panda_private.sync_client_access()','panda_private.ready()'];
  const defs=async(db,list)=>{const out={};for(const f of list)out[f]=await definition(db,f);return out;};
  const old=await install(PGlite,bootstrap,before27),oldDefs=await defs(old,watched);await old.close();
+ // Compared at 027 itself: later migrations (032) patch guard_client_intake() on purpose.
+ const at27=await install(PGlite,bootstrap,migrations.filter(([f])=>f<=MIGRATION));assert.deepEqual(await defs(at27,watched),oldDefs);await at27.close();
  const db=await install(PGlite,bootstrap,migrations);await reactivateLevels(db);
- assert.deepEqual(await defs(db,watched),oldDefs);
+ const fullDefs=await defs(db,watched);
  const ours=['panda_private.start_signup_access(uuid,boolean)','panda_private.signup_access_on_password()'],ourDefs=await defs(db,ours);
  const triggers=async()=>(await db.query("select pg_get_triggerdef(oid) d from pg_trigger where tgrelid='public.panda_accounts'::regclass and not tgisinternal and tgname=$1",[TRIGGER])).rows.map(r=>r.d);
  const trig=await triggers();assert.equal(trig.length,1);assert.match(trig[0],/AFTER UPDATE OF must_change_password, session_cutoff ON public\.panda_accounts FOR EACH ROW WHEN/);
  for(const role of ['anon','authenticated','service_role'])for(const f of ours)assert.equal((await one(db,'select has_function_privilege($1,$2,$3) ok',[role,f,'execute'])).ok,false,role+' '+f);
  await db.exec(text);
- for(const prefix of ['202611130023','202611150025','202611160026','202611290027'])await db.exec(byPrefix(prefix));
- assert.deepEqual(await defs(db,watched),oldDefs);assert.deepEqual(await defs(db,ours),ourDefs);assert.deepEqual(await triggers(),trig);
+ for(const prefix of ['202611130023','202611150025','202611160026','202611290027','202612170032'])await db.exec(byPrefix(prefix));
+ assert.deepEqual(await defs(db,watched),fullDefs);assert.deepEqual(await defs(db,ours),ourDefs);assert.deepEqual(await triggers(),trig);
  pass('Migration 027 re-creates or patches no existing function (setup_finish, extend_access, register_client, panda_save, the 026 patches and ready() are byte-identical), adds a trigger nobody can call directly, and re-runs, including a 023 → 025 → 026 → 027 re-run, without changes');
 
  // 3. The Edge Functions.

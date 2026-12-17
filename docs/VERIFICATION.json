@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 31 migrations install into a fresh PostgreSQL test database",
+    "All 32 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -88,6 +88,12 @@
     "panda_signup_mapping() returns slug, package and active for every row to the coach only; a client, an anonymous caller and a coach who must still change their password are refused, and nobody signed in can read panda_signup_products directly",
     "On an existing project migration 031 deactivates only level-* rows still mapped as 026 seeded them (edited plans or check-in day do not count as a change); a remapped or changed row stays active, an inactive one is untouched, the twelve products are untouched, and a re-run changes nothing",
     "After migration 031 a new order with a level-* slug is 422 unknown_package; an order created with one before it still replays with its setup link and keeps its signup row; starter/pro/elite orders are unaffected",
+    "Migration 032 aborts before changing anything when 025 is missing or its patch was undone by a 023 re-run",
+    "Migration 032 patches validate_client_intake, guard_client_intake, check_coach_intake and intake_is_blank once each (023, 025 and 026 rules kept), rewrites no intake, re-runs without changes, and survives a 023 → 025 → 026 → 032 re-run",
+    "Submitting records the exact statement for the client's language (en or ar) and the submission time; a draft records neither; wording or a date sent by the client is discarded",
+    "A submission without a known language (a page loaded before 032) is refused and nothing is stored; such a page can still save drafts; no tick still gives the existing message",
+    "The coach can reopen an intake (the recorded consent is kept, also when the fields are left out) but cannot change the consent wording, date, language or tick, and can open an empty intake in either skeleton; the client's drafts keep the last record and a resubmission records it again",
+    "An intake submitted before 032 keeps no consent date or wording when the coach reopens it, and gets a full consent record when the client resubmits",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",
@@ -116,7 +122,7 @@
     "The profile fields and the intake save atomically: when the database refuses the intake, the profile change in the same batch is not saved either",
     "A client who must still change their password sees the password form, not the intake (no records are loaded)",
     "The Clients page shows each client's intake state (not started, draft, submitted, reopened), with Arabic labels for every new coach string",
-    "The coach opens any client's intake from the Clients page or a dashboard card: six sections in coach wording, submitted date, and the profile snapshot labelled \"at intake\" (or \"current profile\" for a draft)",
+    "The coach opens any client's intake from the Clients page or a dashboard card: seven sections (consent last) in coach wording, submitted date, and the profile snapshot labelled \"at intake\" (or \"current profile\" for a draft)",
     "A health flag shows a warning at the top of the intake naming the declared conditions and asking for medical clearance before a plan; flagged clients get a marker on the Clients page and dashboard card and come first in the coach's attention items (none of this appears for an unflagged intake)",
     "The coach cannot edit intake answers: the intake view has no form controls, opening it sends nothing, and the coach has no intake form of their own",
     "Reopen intake asks for confirmation (nothing is sent if cancelled), then changes only the status to reopened; answers, submitted date and snapshot are kept, and the list updates",
@@ -129,7 +135,12 @@
     "Links to a fixed article (cardio guide on Activity, Supplements HQ on Supplements, Guidelines on the roadmap) are shown only when the package includes education and the article is published and not hidden",
     "Packages page: under each package a read-only line per website tier, derived from the slug without its duration (Elite, Level 3), slugs listed shortest first, inactive slugs and tiers marked; \"Not sold on the website\" when nothing maps to it; the note about renaming; no controls, and the package itself stays editable",
     "Renaming a package in the portal keeps its website mapping line (the mapping is read by package id)",
-    "Without migration 031 the Packages page reports that the website mapping could not be loaded (naming migration 031) and the packages stay editable"
+    "Without migration 031 the Packages page reports that the website mapping could not be loaded (naming migration 031) and the packages stay editable",
+    "The portal shows the same consent statement the database records, in English and Arabic (the Arabic is the dictionary translation the page displays)",
+    "The last step shows the consent statement with the removal note below it in small muted text; submit is blocked until it is ticked, then the exact wording and time are stored",
+    "A client using the portal in Arabic sees the Arabic statement and note, and the Arabic wording is what is recorded",
+    "The coach sees \"Consent given on <date>\" with the exact wording (shown as stored, also in Arabic mode), \"Consent not recorded\" with the note for an intake submitted before 032, and \"not given yet\" for a draft",
+    "After the coach reopens an intake submitted before 032, the consent box starts unticked; the client ticks the new statement and resubmitting records it"
   ],
   "limits": [
     "No live deployment performed",

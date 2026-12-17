@@ -23,7 +23,7 @@ function blank(uid){return {id:uid,form_version:1,status:'draft',
  training:{experience_years:null,lifts:{squat:lift(),bench_press:lift(),deadlift:lift()}},
  goals:{focus_muscles:[]},schedule:{days_per_week:null,minutes_per_session:null},
  equipment:{items:Object.fromEntries(EQUIPMENT.map(k=>[k,{available:null,details:''}])),notes:''},
- other:{notes:''},consent:{health_data:null}};}
+ other:{notes:''},consent:{health_data:null,language:null,wording:null,given_at:null}};}
 // A complete, valid answer set (no health flag conditions).
 function filled(uid,status='submitted'){const b=blank(uid);b.status=status;
  b.personal={neck_cm:35.5,waist_cm:80};
@@ -32,7 +32,7 @@ function filled(uid,status='submitted'){const b=blank(uid);b.status=status;
  b.training={experience_years:2.5,lifts:{squat:lift({type:'1rm',value:100,estimated:true}),bench_press:lift({type:'working_set',value:60,reps:8}),deadlift:lift()}};
  b.goals.focus_muscles=['Glutes','Back'];b.schedule={days_per_week:3,minutes_per_session:60};
  for(const k of EQUIPMENT)b.equipment.items[k]={available:k!=='leg_press',details:''};b.equipment.items.dumbbells.details='up to 30 kg';
- b.consent.health_data=true;return b;}
+ b.consent.health_data=true;b.consent.language='en';return b;}
 const record=(db,kind,rid)=>one(db,'select data,revision::int revision from panda_records where kind=$1 and id=$2',[kind,rid]);
 async function change(db,kind,rid,data){const r=await record(db,kind,rid);return {kind,id:rid,data,revision:r?r.revision:0};}
 const save=(db,uid,changes,label='Saved changes')=>as(db,uid,()=>db.query('select panda_save($1::jsonb,$2)',[JSON.stringify(changes),label]));
@@ -74,8 +74,8 @@ async function sql({PGlite,bootstrap,migrations},pass){
  const brand=await record(db,'settings','brand');assert.equal(brand.data.intake_retention_months,24);
  const guard=await definition(db,'panda_private.guard_client_intake()');
  await db.exec(text);
- // Re-running 023 re-creates guard_client_intake() without the 025 and 026 patches; 025 and then 026 are re-run after it (database/README.md).
- await db.exec(migrations.find(([f])=>f.startsWith('202611150025'))[1]);await db.exec(migrations.find(([f])=>f.startsWith('202611160026'))[1]);assert.equal(await definition(db,'panda_private.guard_client_intake()'),guard);
+ // Re-running 023 re-creates guard_client_intake() without the 025, 026 and 032 patches; 025, 026 and then 032 are re-run after it (database/README.md).
+ for(const prefix of ['202611150025','202611160026','202612170032'])await db.exec(migrations.find(([f])=>f.startsWith(prefix))[1]);assert.equal(await definition(db,'panda_private.guard_client_intake()'),guard);
  assert.equal(await definition(db,'public.panda_save(jsonb,text)'),save_);assert.equal(await definition(db,'panda_private.readable(text,text,uuid,jsonb)'),read_);
  assert.deepEqual(await record(db,'settings','brand'),brand);
  pass('Migration 023 keeps the 009, 010 and 014 patches, applies patches A–D and the readable() patch exactly once, and re-runs without changes');
@@ -222,7 +222,7 @@ async function sql({PGlite,bootstrap,migrations},pass){
 
  // 13. Re-running 023 on a populated database changes nothing.
  const snapshot=async()=>JSON.stringify((await db.query("select kind,id,data,revision from panda_records where owner_id is not null or (kind='settings' and id='brand') order by kind,id")).rows);
- const before=await snapshot();await db.exec(text);await db.exec(migrations.find(([f])=>f.startsWith('202611150025'))[1]);await db.exec(migrations.find(([f])=>f.startsWith('202611160026'))[1]);assert.equal(await snapshot(),before);assert.equal(await months(),30);
+ const before=await snapshot();await db.exec(text);for(const prefix of ['202611150025','202611160026','202612170032'])await db.exec(migrations.find(([f])=>f.startsWith(prefix))[1]);assert.equal(await snapshot(),before);assert.equal(await months(),30);
  pass('Re-running migration 023 on a database with intakes leaves every client record and the coach\'s retention setting unchanged');
  await db.close();
 }
