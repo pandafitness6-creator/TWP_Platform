@@ -14,6 +14,12 @@ const settings=['brand','strategy','roadmap','swaps','measurement_defs','exercis
 const clone=structuredClone, equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b), key=(k,id)=>k+'/'+id;
 try {const saved=JSON.parse(localStorage.getItem(configKey)||'null');if(saved&&!config.supabaseUrl)config={...config,...saved};}catch{}
 try {const saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null');if(saved?.project===config.supabaseUrl)session=saved.session;}catch{}
+// A saved session might still be valid: until start() has asked the server, the page shows a loading
+// state, never the sign-in form.
+if(mode==='online'&&session&&configured())status='restoring';
+// Every save moves `epoch` on. A snapshot read while a save was running is older than the screen and is
+// thrown away, so it can never replace saved data or pair the screen with stale revisions.
+let epoch=0, saving=null;
 // One-time password-setup link from the website signup (#setup=<token>, migration 026). The token is kept
 // for this tab only and removed from the address bar at once, so it is not left in history or bookmarks.
 const setupKey='panda:setup:v1';let setupToken=null;
@@ -38,7 +44,7 @@ async function raw(path,options={},auth=true){
   const text=await res.text();let data;try{data=text?JSON.parse(text):null;}catch{throw Error('The server returned an unreadable response.');}
   if(!res.ok){const err=Error(data?.error_description||data?.msg||data?.message||data?.error||'The request failed.');err.status=res.status;err.code=data?.code;throw err;}
   return data;
- }catch(err){if(err.name==='AbortError')throw Error('The connection timed out. Your form is still here; try again.');if(err instanceof TypeError)throw Error('No connection. Reconnect before saving; your form is still here.');throw err;}finally{clearTimeout(timer);}
+ }catch(err){if(err.name==='AbortError')throw Object.assign(Error('The connection timed out. Your form is still here; try again.'),{offline:true});if(err instanceof TypeError)throw Object.assign(Error('No connection. Reconnect before saving; your form is still here.'),{offline:true});throw err;}finally{clearTimeout(timer);}
 }
 async function validSession(){
  if(!session)throw Error('Please sign in.');
@@ -141,8 +147,8 @@ function assemble(records,events=[]){
  // Start with a structural scaffold, not sample customers or personal history.
  const s=PandaSeed.create();for(const name of arrays)s[name]=[];s.drafts={};s.recipe_images={};s.exercise_edits={};s.audit=[];
  s.strategy=s.strategy.map(([title])=>[title,'']);s.roadmap=s.roadmap.map(p=>({...p,text:''}));s.swaps=[];
- revisions=new Map();const notes=[],histories=[];
- for(const rec of records){revisions.set(key(rec.kind,rec.id),rec.revision);if(arrays.includes(rec.kind))s[rec.kind].push(clone(rec.data));else if(rec.kind==='settings'&&settings.includes(rec.id))s[rec.id]=clone(rec.data);else if(rec.kind==='recipe_images')s.recipe_images[rec.id]=rec.data.image;else if(rec.kind==='drafts')s.drafts[rec.id]=clone(rec.data);else if(['client_private','checkin_private','supplements'].includes(rec.kind))notes.push(rec);else if(rec.kind==='plan_history')histories.push(rec);}
+ const revs=new Map(),notes=[],histories=[];
+ for(const rec of records){revs.set(key(rec.kind,rec.id),rec.revision);if(arrays.includes(rec.kind))s[rec.kind].push(clone(rec.data));else if(rec.kind==='settings'&&settings.includes(rec.id))s[rec.id]=clone(rec.data);else if(rec.kind==='recipe_images')s.recipe_images[rec.id]=rec.data.image;else if(rec.kind==='drafts')s.drafts[rec.id]=clone(rec.data);else if(['client_private','checkin_private','supplements'].includes(rec.kind))notes.push(rec);else if(rec.kind==='plan_history')histories.push(rec);}
  for(const c of s.clients){c.coach_notes='';c.supplements=[];}
  for(const c of s.checkins)c.coach_private='';
  for(const x of notes){const row=s[x.kind==='checkin_private'?'checkins':'clients'].find(c=>c.id===x.id);if(row){if(x.kind==='supplements')row.supplements=x.data.items;else row[x.kind==='checkin_private'?'coach_private':'coach_notes']=x.data[x.kind==='checkin_private'?'coach_private':'coach_notes']||'';}}
@@ -153,8 +159,13 @@ function assemble(records,events=[]){
  const selected=account.role==='client'?account.user_id:(s.clients.some(c=>c.id===previous?.client_id)?previous.client_id:s.clients[0]?.id||'');
  s.preferences={role:account.role==='coach'?(previous?.role||'coach'):'client',client_id:selected,reduced_motion:previous?.reduced_motion??(localStorage.getItem('panda:reduced-motion')==='true')};
  s.audit=events.map(x=>({id:String(x.id),label:x.label,at:x.at,role:x.actor_id===account.user_id?account.role:'coach'})).slice(0,150);
- return s;
+ // The revisions go with this data and only replace the live ones when this data does (see snapshot).
+ return {state:s,revs};
 }
+// The data, for telling whether a refresh brought anything new. Left out: the activity list (this browser adds
+// its own entry at each save; the server writes one with every record change, so a change of records shows
+// anyway), the preferences (this browser's) and created_at (when this browser built its copy).
+function comparable(s){return JSON.stringify({...s,created_at:null,audit:null,preferences:null});}
 function flatten(s){
  const out=new Map(),put=(kind,id,data)=>out.set(key(kind,id),{kind,id,data:clone(data)});
  for(const type of arrays)for(const row of s[type]||[]){
@@ -171,10 +182,35 @@ function flatten(s){
  for(const [id,data]of Object.entries(s.drafts))put('drafts',id,data);for(const [id,image]of Object.entries(s.recipe_images))put('recipe_images',id,{id,image});
  return out;
 }
-async function snapshot(){
- await loadAccount();if(account.must_change_password){connected=false;PandaServices.clearCloud();signal('password-required');return null;}
- const [records,events,accounts]=await Promise.all([list('panda_records'),list('panda_events'),list('panda_accounts')]);accountRows=accounts;
- const state=assemble(records,events);PandaServices.bindCloud(state,{commit,restore});connected=true;if(account.role==='client'&&!accessTimer)accessTimer=setInterval(checkAccess,300000);scheduleEnd();signal('ready');return state;
+// Reads everything. Nothing is put on screen here: snapshot() applies at once, sync() lets the page choose.
+async function read(){
+ for(let attempt=0;;attempt++){
+  // Never read while a save is on its way: wait for it, then read what it saved.
+  if(saving)await saving.catch(()=>{});
+  const at=epoch,accessBefore=JSON.stringify(access);
+  await loadAccount();if(account.must_change_password)return {password:true};
+  const [records,events,accounts]=await Promise.all([list('panda_records'),list('panda_events'),list('panda_accounts')]);
+  // A save started while this was loading: these rows may predate it. Read again rather than keep them.
+  if(saving||at!==epoch){if(attempt<3)continue;throw Error('Your latest change is still saving. Refresh again in a moment.');}
+  const {state,revs}=assemble(records,events),live=connected&&PandaServices.online?PandaServices.get():null;
+  const changed=!live||comparable(PandaRecipes.migrate(clone(state)))!==comparable(live)||!equal(accounts,accountRows)||JSON.stringify(access)!==accessBefore;
+  return {at,state,revs,accounts,changed};
+ }
+}
+// Data and revisions are replaced together, never one without the other. Unchanged data keeps the screen's
+// copy; its fresh revisions describe the same data, so they still apply.
+function apply(next){
+ if(next.changed)PandaServices.bindCloud(next.state,{commit,restore});revisions=next.revs;accountRows=next.accounts;
+ connected=true;if(account.role==='client'&&!accessTimer)accessTimer=setInterval(checkAccess,300000);scheduleEnd();signal('ready');return next.state;
+}
+function passwordRequired(){connected=false;PandaServices.clearCloud();signal('password-required');return null;}
+async function snapshot(){const next=await read();return next.password?passwordRequired():apply(next);}
+// Background refresh. Returns whether the screen would change and apply(), which puts the data in place only
+// if no save has started or finished since it was read; otherwise it returns false and changes nothing.
+async function sync(){
+ let next;try{next=await read();}catch(err){if(connected)signal('stale');throw err;}
+ if(next.password){passwordRequired();return {changed:true,apply:()=>true};}
+ return {changed:next.changed,apply(){if(busy||saving||epoch!==next.at||!connected)return false;apply(next);return true;}};
 }
 async function commit(before,after,label){
  if(busy)throw Error('A save is already in progress. Please wait.');
@@ -188,12 +224,16 @@ async function commit(before,after,label){
  // client_intake after clients: at submission the intake trigger copies the profile into submitted_profile,
  // so a batch that edits both must save the profile first.
  const order=['foods','packages','programs','nutrition_plans','articles','settings','plan_history','clients','client_intake'];changes.sort((x,y)=>(order.includes(x.kind)?order.indexOf(x.kind):99)-(order.includes(y.kind)?order.indexOf(y.kind):99));
- busy=true;signal('saving');
+ busy=true;epoch++;signal('saving');
+ const request=api('/rest/v1/rpc/panda_save',{method:'POST',body:{changes,label:label.slice(0,160)}});saving=request;
  try{
-  const result=await api('/rest/v1/rpc/panda_save',{method:'POST',body:{changes,label:label.slice(0,160)}});
+  const result=await request;
   for(const r of result)if(r.revision)revisions.set(key(r.kind,r.id),r.revision);else revisions.delete(key(r.kind,r.id));
   signal('saved');
- }catch(err){signal('error');if(err.code==='42501')checkAccess();if(err.code==='40001')throw Error('Someone updated this record. Keep this form open, copy any unsaved text, then refresh the portal and retry.');throw err;}finally{busy=false;}
+  // The server also changes things this save did not send: a client's status sets their sign-in
+  // access, and the intake trigger fills in its own fields. Those screens need the server's copy.
+  if(changes.some(c=>c.kind==='clients'||c.kind==='client_intake'))window.dispatchEvent?.(new CustomEvent('panda:cloud-stale'));
+ }catch(err){signal('error');if(err.code==='42501')checkAccess();if(err.code==='40001')throw Error('Someone updated this record. Keep this form open, copy any unsaved text, then refresh the portal and retry.');throw err;}finally{busy=false;saving=null;epoch++;}
 }
 async function restore(before,after){if(account.role!=='coach')throw Error('Ask your coach to restore a backup.');if(!equal(before.clients.map(x=>x.id).sort(),after.clients.map(x=>x.id).sort()))throw Error('This backup must contain the same customer accounts. Restore data only; accounts are managed separately.');
  // Intakes are never restored: they belong to the clients. The database refuses to delete them and
@@ -206,7 +246,9 @@ async function signIn(login,password){
  const s=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:username(login)+'@'+config.authDomain,password}},false);
  saveSession({...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in});mode='online';await snapshot();
 }
-async function signOut(){if(busy)throw Error('Wait for the current save to finish.');try{if(session)await api('/auth/v1/logout?scope=local',{method:'POST'});}finally{clearInterval(accessTimer);accessTimer=null;clearTimeout(endTimer);endTimer=null;resetWarning();saveSession(null);account=null;accountRows=[];access=null;connected=false;revisions.clear();PandaServices.clearCloud();signal('signed-out');}}
+async function signOut(){if(busy)throw Error('Wait for the current save to finish.');
+ // Offline, this browser still signs out; the server ends the session when its token expires.
+ try{if(session)await api('/auth/v1/logout?scope=local',{method:'POST'}).catch(err=>{if(!err.offline&&!(err.status>=500))throw err;});}finally{clearInterval(accessTimer);accessTimer=null;clearTimeout(endTimer);endTimer=null;resetWarning();saveSession(null);account=null;accountRows=[];access=null;connected=false;revisions.clear();PandaServices.clearCloud();signal('signed-out');}}
 async function changePassword(current,password){
  if(password.length<12||password.length>128)throw Error('Use 12–128 characters for your password.');if(password===current)throw Error('Choose a different password.');
  const r=await accountCommand('change_password',{current_password:current,password});saveSession({...r.session,expires_at:r.session.expires_at||Math.floor(Date.now()/1000)+r.session.expires_in});await snapshot();
@@ -223,7 +265,13 @@ async function completeSetup(password){
  return r;
 }
 function clearSetup(){setupToken=null;try{sessionStorage.removeItem(setupKey);}catch{}}
-async function start(){if(mode==='demo')return;if(!configured()){signal('setup');return;}if(session){try{await snapshot();}catch(err){connected=false;signal('signed-out');throw err;}}}
+async function start(){if(mode==='demo')return;if(!configured()){signal('setup');return;}if(!session){signal('signed-out');return;}
+ signal('restoring');
+ try{await snapshot();}catch(err){connected=false;
+  // Only the server refusing the session (or the account's access) ends it. Anything else (no connection,
+  // a timeout, a server error) leaves the session as it was: "Can't reach your account", not the sign-in form.
+  if(session&&!blocked&&err.status!==401&&err.status!==403){signal('offline');return;}
+  signal('signed-out');throw err;}}
 function configure(values){config={...config,...publicConfig(values)};blocked=null;localStorage.setItem(configKey,JSON.stringify(config));saveSession(null);mode='online';signal('signed-out');}
 function demo(){mode='demo';blocked=null;connected=false;PandaServices.clearCloud();signal('demo');}
 function generatePassword(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#';const bytes=crypto.getRandomValues(new Uint32Array(20));return [...bytes].map(x=>chars[x%chars.length]).join('');}
@@ -252,7 +300,7 @@ function watchChat(onChange,onStatus){
  connect();return ()=>{stopped=true;clearTimeout(retry);cleanup();};
 }
 
-window.PandaCloud={chatRPC,watchChat,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+window.PandaCloud={chatRPC,watchChat,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain}}};
 })();

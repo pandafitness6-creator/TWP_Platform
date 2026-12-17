@@ -1,0 +1,16 @@
+/* Session restore (24-account-ui.js gate): a quiet loading state while a saved session is checked, and the
+   "Can't reach your account" screen. The template's <main> starts with the same section, so the page never
+   paints the sign-in form or an empty app shell first. It fades in late: a fast restore shows nothing. */
+.portal-loading { min-height:100svh; display:grid; place-content:center; justify-items:center; gap:var(--space-4); padding:var(--space-6); text-align:center; color:var(--muted); animation:portal-loading-in .3s ease .2s both; }
+.portal-loading-mark { display:grid; place-items:center; width:64px; height:64px; color:var(--green); animation:portal-loading-pulse 1.6s ease-in-out .5s infinite; }
+.portal-loading-mark svg,.portal-loading-mark img { width:100%; height:100%; overflow:hidden; }
+.portal-loading-word { font-size:.75rem; letter-spacing:.24em; color:var(--muted); }
+.portal-loading p { margin:0; }
+.portal-offline { color:inherit; max-width:34rem; margin:0 auto; }
+.portal-offline h1 { margin:0; font-size:clamp(1.6rem,4vw,2.2rem); }
+.portal-offline .portal-loading-mark { animation:none; opacity:.8; }
+.portal-offline .actions { justify-content:center; }
+@keyframes portal-loading-in { from { opacity:0; } to { opacity:1; } }
+@keyframes portal-loading-pulse { 0%,100% { opacity:.45; } 50% { opacity:1; } }
+.reduced-motion .portal-loading,.reduced-motion .portal-loading-mark { animation:none; }
+@media (prefers-reduced-motion:reduce) { .portal-loading,.portal-loading-mark { animation:none; } }

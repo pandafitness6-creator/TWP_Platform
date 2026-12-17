@@ -15,6 +15,7 @@ const bootstrapCoach=require('./bootstrap-coach.cjs');
 const packageDefaults=require('./package-defaults.cjs');
 const signupMapping=require('./signup-mapping.cjs');
 const intakeConsent=require('./intake-consent.cjs');
+const pageBehaviour=require('./page-behaviour.cjs');
 const root=process.argv[2]||path.resolve(__dirname,'..');
 const checks=[];function pass(label){checks.push(label);console.log('PASS',label)}
 (async()=>{
@@ -54,6 +55,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await packageDefaults.ui(html,pass);
  await signupMapping.ui({PGlite,bootstrap,migrations},html,pass);
  await intakeConsent.ui({PGlite,bootstrap,migrations},html,pass);
+ await pageBehaviour.ui({PGlite,bootstrap,migrations},html,pass);
  const report={date:'2026-10-02',checks,limits:['No live deployment performed','Hosted Auth, Edge Function and two-client browser acceptance require customer accounts','Local DOM checks are not visual desktop/mobile testing']};
  fs.mkdirSync(path.join(root,'docs'),{recursive:true});fs.writeFileSync(path.join(root,'docs/VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');
 })().catch(e=>{console.error(e.message);process.exitCode=1});

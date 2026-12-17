@@ -140,7 +140,21 @@
     "The last step shows the consent statement with the removal note below it in small muted text; submit is blocked until it is ticked, then the exact wording and time are stored",
     "A client using the portal in Arabic sees the Arabic statement and note, and the Arabic wording is what is recorded",
     "The coach sees \"Consent given on <date>\" with the exact wording (shown as stored, also in Arabic mode), \"Consent not recorded\" with the note for an intake submitted before 032, and \"not given yet\" for a draft",
-    "After the coach reopens an intake submitted before 032, the consent box starts unticked; the client ticks the new statement and resubmitting records it"
+    "After the coach reopens an intake submitted before 032, the consent box starts unticked; the client ticks the new statement and resubmitting records it",
+    "Refreshing with a saved session shows a quiet loading state (never the sign-in form) until the session check resolves, then the page that was open",
+    "With no connection on load the page says \"Can’t reach your account\" with Try again and Sign out, keeps the session and never shows the sign-in form; Try again opens the portal",
+    "Sign out from that screen works offline; a session the server refuses, or no saved session, goes straight to the sign-in form",
+    "A refresh that read the data before a save landed is re-read or refused, never shown: the saved change stays on screen and the next save is not refused as \"someone updated this record\"",
+    "Regaining focus fetches the data again (at most every 30 seconds) and shows another device’s change without a reload",
+    "A refresh never redraws over typing: it waits while a field is changed, is dropped if typing starts while it loads, and runs at the next quiet moment",
+    "A dialog holds a refresh back until it closes; saving a client’s status reloads their sign-in access at once (no stale \"Access paused\")",
+    "Back with a dialog open closes the dialog and stays on the page; a dialog closed with its own button leaves no extra Back step",
+    "A link in a dialog, or a page change made from one, replaces the dialog’s entry: Back returns to the page that was under the dialog",
+    "Back from a client preview into a coach page ends the preview and shows that coach page; it no longer sends every Back to the client’s Home",
+    "A training day has its own address (#/training?day=N): it opens from the address and Back returns to the overview",
+    "The coach content tab has its own address (#/content?section=supplements) and Back returns to the previous tab",
+    "Each intake step has its own address (#/intake?step=N); Back returns to the previous step",
+    "A client who opens a coach address is shown their own Home in its place, without an extra history entry, so Back still works"
   ],
   "limits": [
     "No live deployment performed",
