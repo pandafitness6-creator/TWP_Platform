@@ -109,7 +109,7 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
 
  // 7. Submit, then read-only.
  t.tick('consent');t.click('[data-action="intake-submit"]');await until(()=>t.d.querySelector('.intake-locked'),'read-only after submit');
- x=await intakeRow(db,ids.kai);assert.equal(x.status,'submitted');assert(x.submitted_at);assert.equal(x.submitted_profile.goal,'Run 10 km and get stronger');assert.equal(x.submitted_profile.weight,72.5);assert.equal(x.consent.health_data,true);assert.equal(x.health_flag,false);
+ x=await intakeRow(db,ids.kai);assert.equal(x.status,'submitted');assert(x.submitted_at);assert.equal(x.submitted_profile.goal,'Run 10 km and get stronger');assert.equal(x.submitted_profile.weight,72.5);assert.equal(x.consent.health_data,true);assert.equal(x.consent.language,'en');assert.equal(x.consent.wording,t.w.PandaIntake.CONSENT.en);assert.equal(x.consent.given_at,x.submitted_at);assert.equal(x.health_flag,false);
  assert.match(t.d.querySelector('.intake-locked').textContent,/has been submitted.*ask your coach to reopen it/is);
  assert.equal(t.form(),null);assert.equal(t.d.querySelectorAll('.intake-summary').length,6);assert.equal(t.d.querySelector('[data-action="intake-save"]'),null);
  t.w.location.hash='#/dashboard';await tick(80);assert.equal(t.w.location.hash,'#/dashboard');

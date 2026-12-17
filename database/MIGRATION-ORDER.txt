@@ -27,3 +27,6 @@
 202611290027_signup_access_on_password.sql
 202611290028_signup_products_final.sql
 202611290029_account_timezone_guard_definer.sql
+202612110030_package_defaults.sql
+202612110031_signup_mapping.sql
+202612170032_intake_consent_record.sql

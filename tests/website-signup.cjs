@@ -117,7 +117,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  assert.equal(await definition(db,'panda_private.validate_profile(jsonb)'),profileDef);assert.equal(await definition(db,'panda_private.guard_client_intake()'),guardDef);
  assert.equal(await definition(db,'public.panda_save(jsonb,text)'),saveDef);assert.equal(await products(),seeded);
  // database/README.md: after a 023 re-run, re-run 025 and then 026.
- for(const prefix of ['202611130023','202611150025','202611160026'])await db.exec(migrations.find(([f])=>f.startsWith(prefix))[1]);
+ for(const prefix of ['202611130023','202611150025','202611160026','202612170032'])await db.exec(migrations.find(([f])=>f.startsWith(prefix))[1]);
  assert.equal(await definition(db,'panda_private.guard_client_intake()'),guardDef);
  pass('Migration 026 patches validate_profile and guard_client_intake in place (023 and 025 rules kept), re-runs without changes, and survives a 023 → 025 → 026 re-run');
 

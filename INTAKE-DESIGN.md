@@ -14,7 +14,7 @@ This document covers the record shape, migration `023`, the frontend wiring and 
 | D6 | When a save batch contains `client_intake`, the database replaces the event label with a fixed string, so no caller can put intake content into `panda_events`. |
 | D7 | `health_flag` is computed by the server on every write from seven answers (§1.2). Nobody can set it. |
 | D8 | Lifts record a type (`1rm`, `working_set` or `unknown`), with reps for a working set (§1.5). |
-| D9 | `consent.health_data` is kept and must be `true` to submit (§1.10). |
+| D9 | `consent.health_data` must be `true` to submit. Since migration 032 the server also records the exact statement (`consent.wording`, in the client's `consent.language`) and the time (`consent.given_at`) at submission (§1.10). |
 | D10 | Retention is configurable in `settings/brand.intake_retention_months` (default 24 months after archive), and the server records each client's archive date in `clients.archived_at` (§8). No deletion job yet. |
 | D11 | The coach can only change the status: reopen an intake, or open an empty reopened one for a client who has none. Answers and the server fields are refused (migration 025, §3.1). |
 
@@ -120,11 +120,37 @@ These are the client's stated availability. They are deliberately **not** `clien
 
 ### 1.10 `consent`
 
+Agreeing to buy coaching is not agreeing to have medical declarations and progress photos stored, so the intake records its own consent. Migration 032 (`202612170032_intake_consent_record.sql`) turned the original single tick into a recorded consent.
+
 | Field | Type | Rule | Required on submit |
 |---|---|---|---|
-| `health_data` | boolean \| null | the client agrees that the coach may store and use this health information | must be `true` ("Agree to the health information consent before submitting") |
+| `health_data` | boolean \| null | the client ticked the consent statement | must be `true` ("Agree to the health information consent before submitting") |
+| `language` | `"en"` \| `"ar"` \| null | the language the statement was shown in. Set by the portal with the tick | yes (otherwise "The consent statement has changed. Reload the page, read it and tick it again before you submit.") |
+| `wording` ⚙ | string \| null | the exact statement for `language`, from `panda_private.intake_consent_wording()`, set by the server when the intake is submitted | – |
+| `given_at` ⚙ | string \| null | ISO timestamp set by the server when the intake is submitted (equal to `submitted_at`) | – |
 
-Health data is a special category in most privacy regimes. Decision: keep this group in `form_version` 1.
+The statement (portal and database hold the same text; `tests/intake-consent.cjs` checks it):
+
+> I consent to Train With Panda storing my health information and progress photos, and using them to plan and adjust my coaching.
+
+Below it, in small muted text, information rather than part of what is agreed (not recorded): "To ask for your data to be removed, contact your coach." It promises a request handled by a person, because there is no self-serve or instant removal (see §9).
+
+**Arabic.** The Arabic statement and note are a **DRAFT awaiting a native speaker's check before launch**. They are marked so in the migration and in `src/js/25-intake.js`. The coach-side Arabic consent lines are drafts too.
+
+Rules:
+- `wording` and `given_at` are server-managed. Whatever a caller sends is discarded. A save that submits records the current statement and time. Any other save keeps the last recorded values, so a reopened intake keeps showing the consent given at its last submission until the client submits again.
+- A page loaded before 032 sends no `language`, and it showed the old statement. Its submission is refused rather than recorded against wording the client never saw. Its drafts still save.
+- The coach cannot change `wording` or `given_at` ("The coach cannot change the consent wording the client agreed to.", "The coach cannot change the consent date."), nor `health_data` or `language` (the usual "cannot change intake answers (health information consent)"). Leaving out the two server fields is allowed, as with `submitted_at`.
+- The portal starts the box ticked only when the stored tick is for the statement shown now: same language, and no recorded wording or the current one. A tick from before 032, in the other language, or for wording that has since changed must be given again.
+- **Changing the statement** means a new migration that changes `intake_consent_wording()`, plus the same text in `25-intake.js`. Stored records keep the wording each client agreed to.
+
+**Intakes submitted before 032** have `{"health_data": true}` and no record. Those clients ticked "I agree that my coach may store and use this health information to plan my coaching." (the only wording used before 032), which did not mention photos, and no wording or date was saved. Nothing is rewritten and no date is inferred. The coach's view shows: "Consent not recorded. At submission the client ticked an earlier statement covering health information only. No wording or date was saved." They are not asked to resubmit. If the coach reopens the intake for another reason, the client ticks the new statement before resubmitting, and the consent is then recorded.
+
+**Photos.** Progress photo uploads are not gated on this consent. New clients cannot reach the portal before submitting the intake, so they consent first. Clients who submitted before 032 may have uploaded progress photos without photo consent. This is accepted and flagged, not blocked.
+
+The coach's intake view has a **Consent** section: "Consent given on 17 December 2026" (day, full month, year, in the viewer's local time) with the stored wording underneath, shown as stored and never translated; "Consent not recorded" with the note above for an older intake; or "Consent not given yet" for a draft.
+
+Health data is a special category in most privacy regimes. `form_version` stays 1: the consent record itself carries the wording.
 
 ### 1.11 Example (submitted)
 
@@ -151,7 +177,8 @@ Health data is a special category in most privacy regimes. Decision: keep this g
   "schedule": {"days_per_week": 3, "minutes_per_session": 60},
   "equipment": {"items": {"barbells": {"available": true, "details": ""}, "dumbbells": {"available": true, "details": "up to 30 kg"}, "...": {"available": false, "details": ""}}, "notes": "Commercial gym"},
   "other": {"notes": ""},
-  "consent": {"health_data": true}
+  "consent": {"health_data": true, "language": "en", "given_at": "2026-11-20T08:14:03.512Z",
+    "wording": "I consent to Train With Panda storing my health information and progress photos, and using them to plan and adjust my coaching."}
 }
 ```
 
@@ -490,6 +517,8 @@ Controls:
 | 16 | Seeding the retention setting | Migration 023 adds `intake_retention_months` to `settings/brand` and raises its revision. A coach page open during the upgrade gets a refresh prompt on its next settings save. | Intended: without the bump, that page could save the brand record without the new key. |
 | 17 | Clients archived before migration 024 | Their real archive date is unknown. | 024 stamps them with the upgrade time, so retention counts from the upgrade: data is kept longer, never deleted early. |
 | 18 | Re-running 023 after 025 | 023 re-creates `guard_client_intake()` from its own source, which drops 025's coach patch: the coach could write answers again. | Re-run 025 after any re-run of 023. 025 is idempotent and its post-check confirms the patch. |
+| 19 | Re-running 023 or 025 after 032 | 023 re-creates `validate_client_intake()` and `guard_client_intake()`; 025 re-creates `check_coach_intake()` and `intake_is_blank()`. Either drops 032's patches: consent would no longer be recorded, or the portal's new skeleton would be refused. | After a re-run of 023 or 025, re-run 025, 026 and then 032 (all idempotent, with post-checks). |
+| 20 | Portal deployed before migration 032 | The new portal sends `consent.language`, which 023's strict shape refuses, so intake saves fail. | Deploy order: migration 032, then the portal. The reverse (new database, old open page) only refuses that page's submission, with a reload message. |
 
 ---
 
@@ -512,5 +541,36 @@ Controls:
 ## 9. Open questions
 
 1. Deletion job: where it runs (scheduled edge function or `pg_cron`) and whether the coach is warned before an intake is deleted.
+2. Data removal requests: see §10 (Phase 2 – not started). Until it exists, a project administrator deletes the client's Supabase Auth user, which cascades to every owned record (docs/DEPLOY.md).
+3. The Arabic consent statement and note are drafts that need a native speaker's check before launch (§1.10).
+
+---
+
+## 10. Backlog
+
+### 10.1 Data removal requests — Phase 2 – not started
+
+**Goal.** Clients ask their coach to have their data removed (the intake says "To ask for your data to be removed, contact your coach."). Removal is a request handled by people: the coach starts it and an administrator completes it, with a lasting record of both. Data removal rights exist in the UAE, New Zealand and Australia, and the manual route (the developer deletes the Auth user in the Supabase dashboard) stops working once the project is handed over.
+
+**Scope notes.**
+
+1. **A request record that outlives the client.** `panda_events.owner_id` cascades on delete, so every log entry about a client disappears with the client. The record of a removal therefore cannot live only in `panda_events`. Proposed: a new table (for example `panda_removal_requests`) with no cascading foreign key to the client, holding a non-identifying client reference, who requested it, when, how the client asked, its status (`requested`, `completed`, `cancelled`), who completed it and when. A `panda_events` row with no owner can also log each step.
+2. **Coach action.** "Request data removal" on Manage client, with a confirmation. Proposed: the client's access is paused while the request is pending.
+3. **Administrator role.** Today there are only `coach` and `client` accounts. Completion needs service-role rights, and the coach must not be able to complete it on their own. Options: (a) an `admin` account type with a small screen listing pending requests; (b) a command-line script like `npm run bootstrap:coach`. (a) suits a handover better.
+4. **Completion.** An Edge Function action, callable only by the administrator, that:
+   - deletes the client's Supabase Auth user (cascading to their account, intake, check-ins, measurements, photos, chat and events);
+   - removes service-role data that refers to them (`panda_signups` and related signup rows);
+   - marks the request completed.
+
+   The intake retention job (§9, question 1) should reuse the same deletion path.
+5. **Outside its reach, to be documented for clients and coaches.** Supabase backups and point-in-time recovery keep the data until they expire. JSON backups a coach exported to their own devices can't be reached.
+6. **Tests.**
+   - After completion, no row anywhere refers to the client.
+   - The request record survives the deletion.
+   - Only a coach can request a removal, only the administrator can complete it, and a client can do neither.
+
+**Open question: invoice retention.** Invoices (`invoices` records) belong to the client and would be deleted by the cascade. Tax rules in the UAE, New Zealand and Australia may require keeping invoices and related records for a number of years. Decide, with an adviser, whether removal keeps invoices (possibly with personal details stripped), keeps them for a set period and then deletes them, or deletes them. The answer changes step 4: invoices would have to be detached from the client before the Auth user is deleted.
+
+**Rough size.** Comparable to the coach intake rule (migration 025 and its coach view): one migration, one Edge Function action, a coach button and an administrator screen, tests and docs.
 
 Resolved: a `health_flag` intake is the coach's first attention item (`20-attention.js`); lifts store a type with reps for working sets (§1.5); `consent.health_data` is kept (§1.10); retention is 24 months after archive, configurable (§8).
