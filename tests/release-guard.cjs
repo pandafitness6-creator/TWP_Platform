@@ -30,7 +30,7 @@ function run(work,script){
  const r=spawnSync(process.execPath,[path.join(work,'scripts/target.mjs'),action,target],{cwd:work,encoding:'utf8',input:'',env:gitEnv,timeout:60000});
  return {status:r.status,out:(r.stdout||'')+(r.stderr||'')};
 }
-const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','media-schedule prod'];
+const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','media-schedule prod','media-backup prod'];
 
 async function run_({root},pass){
  // Every :prod npm script must be one of the checked commands (or configure:prod, which writes only a local file).
@@ -45,8 +45,10 @@ async function run_({root},pass){
   let r=run(s.work,'deploy prod');
   assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/The project ref was not typed correctly/);
   for(const c of ['db-push prod','media-schedule prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/Supabase CLI is not installed/,c);}
+  r=run(s.work,'media-backup prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/PANDA_BACKUP_SECRET_KEY is empty\. Set up the R2 bucket and keys first/);
+  r=run(s.work,'live-test prod');assert.equal(r.status,1);assert.match(r.out,/The live test runs only on dev/);
   for(const c of ['preview prod','bootstrap-coach prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/The project ref was not typed correctly/,c);}
-  pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod and media:schedule:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
+  pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, media:schedule:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
 
   // Another branch.
   git(s.work,'checkout','--quiet','-b','feat/x');
@@ -56,7 +58,7 @@ async function run_({root},pass){
   git(s.work,'checkout','--quiet','--detach');
   r=run(s.work,'deploy prod');assert.match(r.out,/runs only from the main branch\. This checkout is on "HEAD"/);
   git(s.work,'checkout','--quiet','main');
-  pass('Every production write or publish (db:push, deploy, preview, bootstrap:coach, media:schedule) from another branch or a detached checkout is refused; dev commands and configure:prod are not checked');
+  pass('Every production write or publish (db:push, deploy, preview, bootstrap:coach, media:schedule) and media:backup:prod from another branch or a detached checkout is refused; dev commands and configure:prod are not checked');
 
   // Uncommitted, staged and untracked changes.
   fs.appendFileSync(path.join(s.work,'README.md'),'edit\n');

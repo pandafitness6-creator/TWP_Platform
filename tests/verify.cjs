@@ -21,6 +21,7 @@ const media=require('./media-storage.cjs');
 const releaseGuard=require('./release-guard.cjs');
 const mediaUi=require('./media-ui.cjs');
 const mediaCleanup=require('./media-cleanup.cjs');
+const mediaBackup=require('./media-backup.cjs');
 const root=process.argv[2]||path.resolve(__dirname,'..');
 const checks=[];function pass(label){checks.push(label);console.log('PASS',label)}
 (async()=>{
@@ -44,6 +45,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await bootstrapCoach.sql({PGlite,bootstrap,migrations,root},pass);
  await supabaseKeys.run({root},pass);
  await releaseGuard.run({root},pass);
+ await mediaBackup.sql({root},pass);
  await packageDefaults.sql({PGlite,bootstrap,migrations},pass);
  await signupMapping.sql({PGlite,bootstrap,migrations,root},pass);
  await intakeConsent.sql({PGlite,bootstrap,migrations},pass);

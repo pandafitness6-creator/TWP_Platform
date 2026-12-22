@@ -3,7 +3,8 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach, media-schedule. Without a target it stops.
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, media-schedule, media-backup, live-test.
+// Without a target it stops.
 //
 // Each environment has its own file: dev → .env.local, prod → .env.production (both gitignored; the
 // templates are .env.example and .env.production.example). Only that file is loaded. The other
@@ -12,7 +13,7 @@
 // project ref first. The Supabase CLI and Wrangler are the project's pinned copies in node_modules.
 //
 // Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach,
-// media:schedule)
+// media:schedule), and media:backup:prod, which reads production with a secret key,
 // also runs only from what is on origin: the main branch, a clean working tree (no uncommitted or untracked
 // files) and main the same commit as origin/main, fetched just before. configure:prod only writes the local
 // deployment-config.json, so it is not checked.
@@ -26,7 +27,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','media-schedule':'media:schedule'};
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','media-schedule':'media:schedule','media-backup':'media:backup','live-test':'test:live'};
 const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -178,7 +179,7 @@ function buildAndCheck(t){
  if(new URL(baked.supabaseUrl).origin!==t.url||baked.publishableKey!==t.key)
   stop(`public/index.html is wired to ${baked.supabaseUrl}, not ${t.url}. Nothing was deployed.`);
  // No secret from the env file, and no secret key of any project, may be in what is published.
- const secrets=['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].map(k=>String(t.env[k]||'').trim()).filter(v=>v.length>=8);
+ const secrets=['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD','PANDA_BACKUP_SECRET_KEY','PANDA_R2_ACCESS_KEY_ID','PANDA_R2_SECRET_ACCESS_KEY'].map(k=>String(t.env[k]||'').trim()).filter(v=>v.length>=8);
  const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);
  for(const file of walk(path.join(root,'public'))){
   const text=fs.readFileSync(file,'latin1');
@@ -208,6 +209,27 @@ async function bootstrapCoach(t){
   ...pick('PANDA_BOOTSTRAP_USERNAME'),...pick('PANDA_BOOTSTRAP_PASSWORD')},`Creating the coach on ${t.target} (${t.ref})`);
 }
 
+// Copies both Storage buckets straight to the R2 bucket in the env file (scripts/media-backup.mjs); nothing is
+// written on this machine. Only these values are passed on; the R2 address always comes from the account id.
+const BACKUP=['PANDA_BACKUP_SECRET_KEY','PANDA_R2_ACCOUNT_ID','PANDA_R2_BUCKET','PANDA_R2_ACCESS_KEY_ID','PANDA_R2_SECRET_ACCESS_KEY'];
+async function mediaBackup(t){
+ requirePushedMain(t,'media:backup:prod');
+ for(const k of BACKUP)if(!String(t.env[k]||'').trim())stop(`${t.file}: ${k} is empty. Set up the R2 bucket and keys first (see .env.production.example). Nothing was copied.`);
+ const pick=k=>t.env[k]===undefined?{}:{[k]:t.env[k]};
+ node('scripts/media-backup.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,...Object.assign({},...BACKUP.map(pick)),...pick('PANDA_R2_JURISDICTION'),...pick('PANDA_R2_KEEP_REMOVED_DAYS')},
+  `Copying the ${t.target} Storage buckets to R2 bucket ${String(t.env.PANDA_R2_BUCKET).trim()}`);
+}
+// The live media test (tests/live-media-dev.mjs) against the dev project and the deployed dev portal. It
+// creates throwaway accounts and removes them again. Never on production.
+async function liveTest(t){
+ if(t.target!=='dev')stop('The live test runs only on dev. Nothing was done.');
+ const key=String(t.env.PANDA_SERVER_SECRET_KEY||t.env.PANDA_SERVER_SERVICE_ROLE_KEY||'').trim();
+ if(!key)stop(`${t.file}: the live test needs PANDA_SERVER_SECRET_KEY (or PANDA_SERVER_SERVICE_ROLE_KEY) to create its throwaway accounts.`);
+ if(!t.portal)stop(`${t.file}: PANDA_PORTAL_URL is empty.`);
+ link(t);
+ run(process.execPath,[path.join(root,'tests/live-media-dev.mjs')],{env:childEnv({PANDA_LIVE_REF:t.ref,PANDA_LIVE_URL:t.url,PANDA_LIVE_PUBLIC_KEY:t.key,PANDA_LIVE_SECRET_KEY:key,PANDA_LIVE_PORTAL:t.portal,PANDA_LIVE_SUPABASE_CLI:SUPABASE}),label:`Live media test on ${t.target} (${t.ref}) and ${t.portal}`});
+}
+
 // --- Entry point --------------------------------------------------------------------------------------
 async function main(){
  const [action,target,...extra]=process.argv.slice(2);
@@ -220,7 +242,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'media-schedule':mediaSchedule};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'media-schedule':mediaSchedule,'media-backup':mediaBackup,'live-test':liveTest};
  await actions[action](t);
 }
 main().catch(err=>{

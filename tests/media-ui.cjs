@@ -283,7 +283,13 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
   // --- Demo: no uploads ----------------------------------------------------------------------------------
   const demo=portal(html);windows.push(demo);await tick(150);demo.w.PandaCloud.demo();
   await assert.rejects(()=>demo.w.PandaMedia.upload(P,ids.a,new demo.w.File([JPEG],'x.jpg',{type:'image/jpeg'})),/Photos are available in your coaching portal/);
-  pass('In the local demo, uploading a photo is refused with "Photos are available in your coaching portal."');
+  demo.w.location.hash='#/progress';await until(()=>demo.w.document.querySelector('[data-photos-off]'),'demo progress page');
+  assert.equal(demo.w.document.querySelector('[data-action="photo"]'),null,'no Add photograph button in the demo');
+  assert.equal(demo.w.document.querySelector('[data-photos-off]').textContent,'Photos are available in your coaching portal.');
+  assert.equal(demo.w.document.querySelectorAll('input[type="file"][accept^="image/"]').length,0);
+  await demo.w.PandaServices.commit(s=>{s.preferences.role='coach';},'Coach demo');demo.w.location.hash='#/content';await tick(300);
+  assert.equal(demo.w.document.querySelectorAll('input[type="file"][accept^="image/"]').length,0,'no image upload control anywhere in the coach demo content page');
+  pass('In the local demo, photo uploads are off: no Add photograph button or image file input, the note "Photos are available in your coaching portal." instead, and an upload is refused with the same message');
  }finally{for(const w of windows)w.close();await db.close();}
 }
 module.exports={ui};

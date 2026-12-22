@@ -84,11 +84,16 @@
     "Edge Function keys: the \"default\" entry of SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS is used first, the legacy SUPABASE_SERVICE_ROLE_KEY / SUPABASE_ANON_KEY when a new key is missing or unreadable; a new-style key is sent only as apikey, a legacy JWT key also as the bearer",
     "panda-accounts answers 503 not_configured without a project URL or keys, and makes no request; it uses the new keys first (secret only as apikey, the caller's token as bearer with the publishable key) and falls back to the legacy keys",
     "panda-signup answers 503 not_configured without keys and logs which ones are missing; it uses the new secret key only as apikey and falls back to the legacy keys",
-    "Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod and media:schedule:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)",
-    "Every production write or publish (db:push, deploy, preview, bootstrap:coach, media:schedule) from another branch or a detached checkout is refused; dev commands and configure:prod are not checked",
+    "Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, media:schedule:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)",
+    "Every production write or publish (db:push, deploy, preview, bootstrap:coach, media:schedule) and media:backup:prod from another branch or a detached checkout is refused; dev commands and configure:prod are not checked",
     "Uncommitted, staged or untracked files (such as a new migration) make every production write or publish refuse; ignored env files do not",
     "Every production write or publish refuses while main has commits not pushed to origin, or origin/main has commits not pulled (origin is fetched first)",
     "If origin cannot be fetched, every production write or publish refuses rather than assume main is pushed",
+    "R2 signing matches AWS's published Signature V4 examples (GET, list, PUT); the backup script does not import the file system module",
+    "media:backup refuses to start with a missing or wrong setting (R2 bucket, account id, a publishable key, an R2 address that is not Cloudflare, plain http, retention); nothing is read or written",
+    "media:backup copies both buckets straight to R2 (same bytes and type, under bucket/path), writes nothing on this machine, prints counts only, and copies nothing again on the next run",
+    "A file deleted in Supabase (a removed photo, a deleted client) is moved to removed/<date>/ in R2 and deleted after 30 days, so a mistake can be undone and data removal reaches the backup",
+    "With a wrong R2 key the signature is refused, the run exits with an error and R2 is unchanged; with a wrong Supabase key it stops before copying",
     "Migration 030 sets the seeded packages to Starter (library, training, progress, activity, education), Pro (+ nutrition, supplements) and Elite (all nine), keeping weeks, price and currency and bumping the revision; a re-run changes nothing",
     "On an existing project migration 030 leaves a renamed package and one with customised features exactly as they are; a package still as seeded (features in any order) is set, keeping archived and price; a re-run changes nothing",
     "Migration 030 never recreates a package that no longer exists",
@@ -194,7 +199,7 @@
     "Delete client and all data: the coach finds it under the client's access settings, sees what is deleted and what is kept, must type the client's name (a wrong name sends nothing); the account and the client's files are gone at once, the invoice stays (read-only, printable, marked \"deleted client\")",
     "Large views ask for the full image and everything else for the thumbnail; only bucket paths are treated as stored files; sizes fit 1600 px / 400 px without enlarging; the metadata check finds EXIF and XMP blocks and passes a clean JPEG",
     "HEIC: a photo Chrome or Edge cannot open (no type, or renamed .jpg) is recognised from its header and refused with a message that says so, with nothing uploaded or saved; where the browser opens HEIC (Safari) it is converted to JPEG like any photo",
-    "In the local demo, uploading a photo is refused with \"Photos are available in your coaching portal.\""
+    "In the local demo, photo uploads are off: no Add photograph button or image file input, the note \"Photos are available in your coaching portal.\" instead, and an upload is refused with the same message"
   ],
   "limits": [
     "No live deployment performed",
