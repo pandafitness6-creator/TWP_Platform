@@ -1,0 +1,175 @@
+// Dev/prod guard. Every command that writes to a Supabase project or to Cloudflare Pages runs through
+// here, so nothing can reach the wrong project by accident.
+//
+//   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
+//
+// Actions: db-push, deploy, preview, configure, bootstrap-coach. Without a target it stops.
+//
+// Each environment has its own file: dev → .env.local, prod → .env.production (both gitignored; the
+// templates are .env.example and .env.production.example). Only that file is loaded. The other
+// environment's file is read for two values only (PANDA_PROJECT_REF and PANDA_PAGES_PROJECT) to make sure
+// the two environments never point at the same project. Production steps that write ask you to type the
+// project ref first. The Supabase CLI and Wrangler are the project's pinned copies in node_modules.
+import fs from 'node:fs';
+import path from 'node:path';
+import readline from 'node:readline/promises';
+import {parseEnv} from 'node:util';
+import {spawnSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const FILES={dev:'.env.local',prod:'.env.production'};
+const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach'};
+const FUNCTIONS=['panda-accounts','panda-signup'];
+const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
+const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
+
+class Stop extends Error{}
+const stop=message=>{throw new Stop(message);};
+const say=message=>console.log('[target] '+message);
+
+// --- Environment --------------------------------------------------------------------------------------
+function readFile(target){
+ const file=path.join(root,FILES[target]);
+ if(!fs.existsSync(file))return null;
+ return parseEnv(fs.readFileSync(file,'utf8'));
+}
+function load(target){
+ const env=readFile(target),file=FILES[target];
+ if(!env)stop(`${file} is missing. Copy ${TEMPLATES[target]} to ${file} and fill it in.`);
+ for(const name of ['PANDA_ENV','PANDA_PROJECT_REF','PANDA_PUBLIC_SUPABASE_URL','PANDA_PUBLIC_SUPABASE_KEY','PANDA_PAGES_PROJECT'])
+  if(!String(env[name]||'').trim())stop(`${file}: ${name} is empty.`);
+ const ref=env.PANDA_PROJECT_REF.trim(),pages=env.PANDA_PAGES_PROJECT.trim(),key=env.PANDA_PUBLIC_SUPABASE_KEY.trim();
+ if(env.PANDA_ENV.trim()!==target)stop(`${file} says PANDA_ENV=${env.PANDA_ENV.trim()}, but this is the ${target} command. Nothing was done.`);
+ if(!/^[a-z]{20}$/.test(ref))stop(`${file}: PANDA_PROJECT_REF must be the 20-letter project ref.`);
+ let url;try{url=new URL(env.PANDA_PUBLIC_SUPABASE_URL.trim());}catch{stop(`${file}: PANDA_PUBLIC_SUPABASE_URL is not a URL.`);}
+ if(url.protocol!=='https:'||url.hostname!==ref+'.supabase.co'||url.pathname!=='/'||url.search||url.hash)
+  stop(`${file}: PANDA_PUBLIC_SUPABASE_URL (${url.href}) is not https://${ref}.supabase.co, the project in PANDA_PROJECT_REF. Nothing was done.`);
+ if(key.startsWith('sb_secret_'))stop(`${file}: PANDA_PUBLIC_SUPABASE_KEY holds a secret key. It must be the publishable key (sb_publishable_…).`);
+ if(!/^[a-z0-9][a-z0-9-]{0,57}$/.test(pages))stop(`${file}: PANDA_PAGES_PROJECT is not a Cloudflare Pages project name.`);
+ // The other environment must not share the project or the Pages project.
+ const otherTarget=target==='dev'?'prod':'dev',other=readFile(otherTarget);
+ if(other){
+  if(String(other.PANDA_PROJECT_REF||'').trim()===ref)stop(`${FILES.dev} and ${FILES.prod} name the same Supabase project (${ref}). Dev and prod must be different projects. Nothing was done.`);
+  if(String(other.PANDA_PAGES_PROJECT||'').trim()===pages)stop(`${FILES.dev} and ${FILES.prod} name the same Cloudflare Pages project (${pages}). Nothing was done.`);
+ }
+ return {target,file,env,ref,pages,url:url.origin,key,portal:String(env.PANDA_PORTAL_URL||'').trim()};
+}
+
+// Child processes get the inherited environment without any PANDA_* value, plus only what they need.
+function childEnv(extra={}){
+ const out={};
+ for(const [k,v] of Object.entries(process.env))if(!/^PANDA_/i.test(k))out[k]=v;
+ return {...out,...extra};
+}
+function run(command,args,{env=childEnv(),label}={}){
+ if(label)say(label);
+ const r=spawnSync(command,args,{cwd:root,stdio:'inherit',env});
+ if(r.error)stop(`${label||command} could not start: ${r.error.message}`);
+ if(r.status!==0)stop(`${label||command} failed (exit ${r.status}). Stopped here; later steps were not run.`);
+}
+function supabase(args,label){
+ if(!fs.existsSync(SUPABASE))stop('The project\'s Supabase CLI is not installed. Run npm ci.');
+ run(process.execPath,[SUPABASE,...args],{label});
+}
+function wrangler(args,label){
+ if(!fs.existsSync(WRANGLER))stop('The project\'s Wrangler is not installed. Run npm ci.');
+ run(process.execPath,[WRANGLER,...args],{label});
+}
+const node=(script,env,label)=>run(process.execPath,[path.join(root,script)],{env:childEnv(env),label});
+
+async function confirmProduction(t,what){
+ if(t.target!=='prod')return;
+ console.log(`\n  PRODUCTION: ${what}\n  Project ${t.url}  ·  Pages project ${t.pages}\n`);
+ // End of input (no terminal, Ctrl+D) counts as not confirmed: without this the process would just exit 0.
+ const typed=await new Promise(resolve=>{
+  const rl=readline.createInterface({input:process.stdin,output:process.stdout});let done=false;
+  const finish=value=>{if(done)return;done=true;rl.close();resolve(String(value||'').trim());};
+  rl.on('close',()=>finish(''));
+  rl.question('  Type the production project ref to continue: ').then(finish,()=>finish(''));
+ });
+ if(typed!==t.ref)stop('The project ref was not typed correctly. Nothing was done.');
+}
+
+// --- Actions ------------------------------------------------------------------------------------------
+async function dbPush(t){
+ try{
+  supabase(['link','--project-ref',t.ref],`Linking the Supabase CLI to ${t.target} (${t.ref})`);
+  const linkFile=path.join(root,'supabase/.temp/project-ref');
+  const linked=fs.existsSync(linkFile)?fs.readFileSync(linkFile,'utf8').trim():'';
+  if(linked!==t.ref)stop(`The CLI is linked to "${linked||'nothing'}", not ${t.ref}. Nothing was pushed.`);
+  say(`Linked project read back: ${linked}`);
+  supabase(['migration','list','--linked'],'Migrations: local and remote');
+  supabase(['db','push','--linked','--dry-run'],'Dry run: what would be applied');
+  await confirmProduction(t,'apply the migrations listed above');
+  supabase(['db','push','--linked','--yes'],`Applying migrations to ${t.target} (${t.ref})`);
+  say(`Database up to date on ${t.target}.`);
+ }finally{
+  // Do not leave the CLI pointing at production: a plain `supabase db push` would go there.
+  if(t.target==='prod'){spawnSync(process.execPath,[SUPABASE,'unlink'],{cwd:root,stdio:'ignore',env:childEnv()});say('Unlinked the Supabase CLI from production.');}
+ }
+}
+
+function configure(t){
+ node('scripts/configure-portal.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,PANDA_PUBLIC_SUPABASE_KEY:t.key},`Writing deployment-config.json for ${t.target}`);
+}
+function buildAndCheck(t){
+ configure(t);
+ node('scripts/assemble.mjs',{},'Assembling the standalone page');
+ node('scripts/build.mjs',{},'Building public/');
+ node('scripts/check.mjs',{},'Checking public/');
+ // The connection baked into the page must be this environment's.
+ const html=fs.readFileSync(path.join(root,'public/index.html'),'utf8');
+ const m=/window\.PANDA_CONFIG = (\{.*?\});/.exec(html);
+ if(!m)stop('public/index.html has no connection settings. Nothing was deployed.');
+ const baked=JSON.parse(m[1]);
+ if(new URL(baked.supabaseUrl).origin!==t.url||baked.publishableKey!==t.key)
+  stop(`public/index.html is wired to ${baked.supabaseUrl}, not ${t.url}. Nothing was deployed.`);
+ // No secret from the env file, and no secret key of any project, may be in what is published.
+ const secrets=['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].map(k=>String(t.env[k]||'').trim()).filter(v=>v.length>=8);
+ const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);
+ for(const file of walk(path.join(root,'public'))){
+  const text=fs.readFileSync(file,'latin1');
+  if(/sb_secret_[A-Za-z0-9_-]{8,}/.test(text)||secrets.some(s=>text.includes(s)))stop(`${path.relative(root,file)} contains a secret key or password. Nothing was deployed.`);
+ }
+ say(`public/index.html is wired to ${t.url} and contains no secret.`);
+}
+async function deploy(t){
+ await confirmProduction(t,`deploy the portal to Pages project ${t.pages} and the Edge Functions to ${t.ref}`);
+ buildAndCheck(t);
+ for(const fn of FUNCTIONS)supabase(['functions','deploy',fn,'--project-ref',t.ref,'--use-api'],`Deploying Edge Function ${fn} to ${t.ref}`);
+ wrangler(['pages','deploy','public','--project-name',t.pages,'--branch','main'],`Deploying public/ to Pages project ${t.pages}`);
+ say(`Deployed ${t.target}.${t.portal?' Portal: '+t.portal:''}`);
+}
+async function preview(t){
+ await confirmProduction(t,`publish a preview (branch panda-review) of Pages project ${t.pages}, connected to the production database`);
+ buildAndCheck(t);
+ wrangler(['pages','deploy','public','--project-name',t.pages,'--branch','panda-review'],`Deploying a preview to Pages project ${t.pages}`);
+}
+async function bootstrapCoach(t){
+ await confirmProduction(t,'create the first coach account');
+ const pick=k=>t.env[k]===undefined?{}:{[k]:t.env[k]};
+ node('scripts/bootstrap-coach.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,...pick('PANDA_SERVER_SECRET_KEY'),...pick('PANDA_SERVER_SERVICE_ROLE_KEY'),
+  ...pick('PANDA_BOOTSTRAP_USERNAME'),...pick('PANDA_BOOTSTRAP_PASSWORD')},`Creating the coach on ${t.target} (${t.ref})`);
+}
+
+// --- Entry point --------------------------------------------------------------------------------------
+async function main(){
+ const [action,target,...extra]=process.argv.slice(2);
+ if(extra.length)stop(`Unexpected arguments: ${extra.join(' ')}. The environment comes from the script name (for example npm run deploy:dev).`);
+ if(!ACTIONS[action])stop(`Unknown action "${action||''}". Use one of: ${Object.keys(ACTIONS).join(', ')}.`);
+ const script=ACTIONS[action];
+ if(!target)stop(`Choose an environment: npm run ${script}:dev or npm run ${script}:prod.`);
+ if(!FILES[target])stop(`Unknown environment "${target}". Use dev or prod.`);
+ const t=load(target);
+ say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages} · settings from ${t.file}`);
+ if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
+  say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach};
+ await actions[action](t);
+}
+main().catch(err=>{
+ if(err instanceof Stop){console.error('[target] STOPPED: '+err.message);process.exit(1);}
+ console.error(err);process.exit(1);
+});

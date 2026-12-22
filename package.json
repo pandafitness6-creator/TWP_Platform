@@ -14,15 +14,27 @@
     "check": "node scripts/check.mjs",
     "manifest": "node scripts/manifest.mjs",
     "dev": "wrangler pages dev public",
-    "prepreview": "npm run build && npm run check",
-    "preview": "wrangler pages deploy public --branch=panda-review",
-    "predeploy": "npm run build && npm run check",
-    "deploy": "wrangler pages deploy public",
-    "configure": "node --env-file=.env.local scripts/configure-portal.mjs",
-    "bootstrap:coach": "node --env-file=.env.local scripts/bootstrap-coach.mjs"
+    "test": "cd tests && node verify.cjs ..",
+    "configure": "node scripts/target.mjs configure",
+    "configure:dev": "node scripts/target.mjs configure dev",
+    "configure:prod": "node scripts/target.mjs configure prod",
+    "bootstrap:coach": "node scripts/target.mjs bootstrap-coach",
+    "bootstrap:coach:dev": "node scripts/target.mjs bootstrap-coach dev",
+    "bootstrap:coach:prod": "node scripts/target.mjs bootstrap-coach prod",
+    "db:push": "node scripts/target.mjs db-push",
+    "db:push:dev": "node scripts/target.mjs db-push dev",
+    "db:push:prod": "node scripts/target.mjs db-push prod",
+    "preview": "node scripts/target.mjs preview",
+    "preview:dev": "node scripts/target.mjs preview dev",
+    "preview:prod": "node scripts/target.mjs preview prod",
+    "deploy": "node scripts/target.mjs deploy",
+    "deploy:dev": "node scripts/target.mjs deploy dev",
+    "deploy:prod": "node scripts/target.mjs deploy prod",
+    "supabase": "supabase"
   },
   "devDependencies": {
     "node-fetch": "^3.3.2",
+    "supabase": "2.119.0",
     "wrangler": "4.131.1"
   }
 }
