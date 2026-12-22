@@ -3,3 +3,6 @@ verify_jwt = false
 
 [functions.panda-signup]
 verify_jwt = false
+
+[functions.panda-media-sweep]
+verify_jwt = false

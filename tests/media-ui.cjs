@@ -36,7 +36,16 @@ function backend(db,user,log){
   if(p==='/rest/v1/rpc/panda_save'){log.saves.push(body.changes);
    try{return [200,(await run(()=>one(db,'select panda_save($1::jsonb,$2) r',[JSON.stringify(body.changes),body.label]))).r];}
    catch(e){return [400,{code:e.code,message:e.message}];}}
-  let m=/^\/storage\/v1\/object\/sign\/([a-z-]+)$/.exec(p);
+  if(p==='/rest/v1/rpc/panda_media_unused'){log.unused.push([...body.p_paths]);
+   try{return [200,(await run(()=>one(db,'select panda_media_unused($1::text[]) r',[body.p_paths]))).r];}catch(e){return [400,{code:e.code,message:e.message}];}}
+  if(p==='/rest/v1/rpc/panda_delete_client'){log.deleteClient.push(body);
+   try{return [200,(await run(()=>one(db,'select panda_delete_client($1,$2) r',[body.p_user,body.p_name]))).r];}catch(e){return [400,{code:e.code,message:e.message}];}}
+  // Storage delete, as the user: the storage rules decide which of the named objects go.
+  let m=/^\/storage\/v1\/object\/([a-z-]+)$/.exec(p);
+  if(m&&method==='DELETE'){log.deletes.push({bucket:m[1],names:[...body.prefixes]});
+   const gone=await run(async()=>{await db.exec("set storage.allow_delete_query='true'");try{return (await db.query('delete from storage.objects where bucket_id=$1 and name=any($2) returning name',[m[1],body.prefixes])).rows;}finally{await db.exec('reset storage.allow_delete_query');}});
+   return [200,gone.map(r=>({name:r.name,bucket_id:m[1]}))];}
+  m=/^\/storage\/v1\/object\/sign\/([a-z-]+)$/.exec(p);
   if(m&&method==='POST'){
    log.signs.push({bucket:m[1],expiresIn:body.expiresIn,paths:[...body.paths]});
    const visible=new Set((await run(()=>db.query('select name from storage.objects where bucket_id=$1 and name = any($2::text[])',[m[1],body.paths]))).rows.map(r=>r.name));
@@ -59,7 +68,7 @@ function backend(db,user,log){
 
 // A browser signed in as `uid`.
 async function session(html,db,uid,login){
- const t=portal(html),log={saves:[],signs:[],uploads:[]},route=backend(db,uid,log);await tick(150);
+ const t=portal(html),log={saves:[],signs:[],uploads:[],deletes:[],unused:[],deleteClient:[]},route=backend(db,uid,log);await tick(150);
  const watched=new Set();
  t.w.IntersectionObserver=class{constructor(cb){this.cb=cb;this.els=new Set();}observe(el){this.els.add(el);watched.add(this);}unobserve(el){this.els.delete(el);}disconnect(){this.els.clear();}};
  t.w.fetch=async(url,options={})=>{
@@ -177,6 +186,55 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
   await assert.rejects(()=>b.w.PandaMedia.upload(C,'recipes',new b.w.File([JPEG],'x.jpg',{type:'image/jpeg'})),/permission/);
   await assert.rejects(async()=>coach.w.PandaServices.commit(s=>{s.recipe_images['recipe-image:bad']='data:image/jpeg;base64,/9j/AAAA';},'Bad'),/Invalid recipe image payload/);
   pass('Coach media: the coach uploads under recipes/ and the record keeps the path; a client reads it through a 1-hour signed link but cannot upload; inline image data is refused online');
+
+  // --- Deleting files ----------------------------------------------------------------------------------
+  const isStored=async(bucket,name)=>(await one(db,'select count(*)::int n from storage.objects where bucket_id=$1 and name=$2',[bucket,name])).n===1;
+  // The client removes a photo: the record is saved first, then both files are deleted.
+  await a.go('#/progress',()=>card(a,second.id),'progress page for removal');
+  a.log.deletes.length=0;card(a,second.id).querySelector('[data-action="delete-record"]').click();
+  await until(()=>!card(a,second.id)&&a.log.unused.length,'photo removed');await a.w.PandaCloud.cleaning;
+  assert.equal((await one(db,"select count(*)::int n from panda_records where kind='photos' and id=$1",[second.id])).n,0);
+  assert.deepEqual(a.log.deletes,[{bucket:P,names:[second.path,thumb(second.path)]}]);assert.equal(await isStored(P,second.path),false);
+  // The coach removes a photo from the client's page (the coach clause of the delete rule).
+  coach.log.deletes.length=0;await coach.go('#/progress',()=>card(coach,byCoach.id),'client progress for removal (coach)');
+  card(coach,byCoach.id).querySelector('[data-action="delete-record"]').click();
+  await until(()=>!card(coach,byCoach.id)&&coach.log.deletes.length,'coach removed the photo');await coach.w.PandaCloud.cleaning;
+  assert.equal(await isStored(P,byCoach.path),false);assert.equal(await isStored(P,thumb(byCoach.path)),false);assert.equal(await isStored(P,added.path),true,'other photos stay');
+  // The coach replaces the recipe image: the old files go, the new ones stay.
+  const recipe2=await coach.w.PandaMedia.upload(C,'recipes',new coach.w.File([JPEG],'meal2.jpg',{type:'image/jpeg'}));
+  coach.log.deletes.length=0;await coach.w.PandaServices.commit(s=>{s.recipe_images['recipe-image:media_ui']=recipe2;},'Replaced meal photograph');await coach.w.PandaCloud.cleaning;
+  assert.deepEqual(coach.log.deletes,[{bucket:C,names:[recipe,thumb(recipe)]}]);assert.equal(await isStored(C,recipe),false);assert.equal(await isStored(C,recipe2),true);
+  // A file another record still uses is not deleted.
+  await coach.w.PandaServices.commit(s=>{s.recipe_images['recipe-image:media_ui_copy']=recipe2;},'Same photograph on a second recipe');
+  coach.log.deletes.length=0;coach.log.unused.length=0;
+  await coach.w.PandaServices.commit(s=>{delete s.recipe_images['recipe-image:media_ui'];},'Removed meal photograph');await coach.w.PandaCloud.cleaning;
+  assert.deepEqual(coach.log.unused,[[recipe2]]);assert.deepEqual(coach.log.deletes,[],'still used by the second recipe');assert.equal(await isStored(C,recipe2),true);
+  pass('Deleting: when a client or the coach removes a progress photo, or the coach replaces an image, the record is saved first and then the file and its thumbnail are deleted straight away; a file that another record still uses is kept');
+
+  // --- Delete client and all data ---------------------------------------------------------------------------
+  await b.go('#/progress',()=>b.$('[data-action="photo"]'),'progress page (client B)');
+  const bPhoto=await b.addPhoto('Front'),bLost=`${ids.b}/${uuid()}.jpg`;
+  await db.query('insert into storage.objects(bucket_id,name) values($1,$2)',[P,bLost]);
+  const inv={id:'invoice_b1',client_id:ids.b,number:'TWP-2026-900',date:'2026-12-01',currency:'AED',lines:[{name:'Coaching',quantity:1,price:400}],discount:0,tax:5,notes:''};
+  await db.query("insert into panda_records(kind,id,owner_id,data) values('invoices',$1,$2,$3)",[inv.id,ids.b,JSON.stringify(inv)]);
+  await coach.w.PandaCloud.refresh();await coach.go('#/clients',()=>coach.$(`[data-action="account-access"][data-id="${ids.b}"]`),'clients page');
+  coach.$(`[data-action="account-access"][data-id="${ids.b}"]`).click();await until(()=>coach.modal()?.querySelector('[data-auth-form="delete-client"]'),'delete section');
+  const section=coach.modal().querySelector('[data-delete-client]'),dform=section.querySelector('form');
+  assert.match(section.textContent,/Client 03.*client\.b/s);assert.match(section.textContent,/cannot be undone/);assert.match(section.textContent,/Invoices are kept/);assert.match(section.textContent,/Website orders are not affected/);
+  assert.match(dform.querySelector('label').textContent,/Type Client 03 to confirm/);
+  const typeAndSubmit=name=>{dform.querySelector('[name="confirm_name"]').value=name;dform.dispatchEvent(new coach.w.Event('submit',{bubbles:true,cancelable:true}));};
+  typeAndSubmit('client 03');await until(()=>dform.querySelector('.form-error').textContent,'name check');
+  assert.equal(dform.querySelector('.form-error').textContent,'Type the client’s name exactly as shown to confirm.');assert.equal(coach.log.deleteClient.length,0,'nothing is sent');
+  typeAndSubmit(' Client 03 ');await until(()=>!coach.modal()&&coach.log.deleteClient.length,'client deleted');await tick(80);
+  assert.equal((await one(db,'select count(*)::int n from panda_accounts where user_id=$1',[ids.b])).n,0);
+  assert.equal((await one(db,"select count(*)::int n from storage.objects where bucket_id=$1 and name like $2",[P,ids.b+'/%'])).n,0,'the client\'s files are deleted straight away');
+  assert.deepEqual(coach.log.deletes.at(-1),{bucket:P,names:[bLost,bPhoto.path,thumb(bPhoto.path)].sort()});
+  assert.match([...coach.d.querySelectorAll('.toast')].map(x=>x.textContent).join('|'),/Client client\.b and all their data were deleted\. 1 invoice was kept\./);
+  assert.equal(coach.w.PandaServices.get().clients.some(c=>c.id===ids.b),false);
+  await coach.go('#/invoices',()=>coach.$('[data-deleted-client]'),'invoices page');
+  const row=coach.$('[data-deleted-client]').closest('tr');
+  assert.match(row.textContent,/TWP-2026-900.*Client 03.*deleted client/s);assert.equal(row.querySelector('[data-action="invoice-edit"]'),null,'read-only');assert(row.querySelector('[data-action="invoice-print"]'));
+  pass('Delete client and all data: the coach finds it under the client\'s access settings, sees what is deleted and what is kept, must type the client\'s name (a wrong name sends nothing); the account and the client\'s files are gone at once, the invoice stays (read-only, printable, marked "deleted client")');
 
   // --- Sizes, paths and the metadata check -------------------------------------------------------------
   const M=a.w.PandaMedia;

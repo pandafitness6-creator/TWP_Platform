@@ -470,6 +470,9 @@ dialog::backdrop { background:#020505b8; backdrop-filter:blur(3px); }
 .connection-note .btn { font-size:13px; padding-inline:12px; }
 .account-heading,.success-confirmation { display:flex; align-items:center; gap:var(--space-4); margin-bottom:var(--space-6); }
 .account-heading h3,.success-confirmation h3 { margin:0 0 var(--space-2); }
+.danger-zone { margin-top:var(--space-6); padding-top:var(--space-5); border-top:1px solid #77504a; }
+.danger-zone h3 { margin:0 0 var(--space-2); color:var(--danger); }
+.danger-zone form .btn.danger { margin-top:var(--space-3); }
 .success-confirmation>svg { width:40px; height:40px; color:var(--success); flex:none; }
 .success-confirmation p { font-size:14px; color:var(--muted); line-height:1.6; }
 .account-menu { display:grid; gap:var(--space-4); }

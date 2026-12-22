@@ -234,6 +234,18 @@ async function sync(){
  if(next.password){passwordRequired();return {changed:true,apply:()=>true};}
  return {changed:next.changed,apply(){if(busy||saving||epoch!==next.at||!connected)return false;apply(next);return true;}};
 }
+// Files this save stopped using (a deleted photo, a replaced or removed image) are deleted straight away,
+// once the database confirms no record uses them any more (migration 035). Best effort: the scheduled
+// sweep removes whatever this misses. A client deletes only in their own photo folder; the storage rules
+// decide either way.
+function cleanMedia(before,changes){
+ const M=window.PandaMedia;if(!M)return;const gone=new Set();
+ for(const c of changes){const old=before.get(key(c.kind,c.id));if(!old)continue;const now=M.paths(c.data);for(const p of M.paths(old.data))if(!now.has(p))gone.add(p);}
+ const mine=[...gone].filter(p=>account.role==='coach'||(M.bucketOf(p)==='progress-photos'&&p.startsWith(account.user_id+'/'))).slice(0,200);
+ if(!mine.length)return;
+ cleaning=api('/rest/v1/rpc/panda_media_unused',{method:'POST',body:{p_paths:mine}}).then(unused=>unused?.length?M.remove(unused):null).catch(()=>{});
+}
+let cleaning=Promise.resolve();
 async function commit(before,after,label){
  if(busy)throw Error('A save is already in progress. Please wait.');
  if(!connected)throw Error('Sign in again before saving.');
@@ -252,6 +264,7 @@ async function commit(before,after,label){
   const result=await request;
   for(const r of result)if(r.revision)revisions.set(key(r.kind,r.id),r.revision);else revisions.delete(key(r.kind,r.id));
   signal('saved');
+  cleanMedia(a,changes);
   // The server also changes things this save did not send: a client's status sets their sign-in
   // access, and the intake trigger fills in its own fields. Those screens need the server's copy.
   if(changes.some(c=>c.kind==='clients'||c.kind==='client_intake'))window.dispatchEvent?.(new CustomEvent('panda:cloud-stale'));
@@ -277,6 +290,16 @@ async function changePassword(current,password){
 }
 async function createClient(profile,login,password){const check=PandaServices.get();check.clients.push(clone(profile));if(!check.preferences.client_id)check.preferences.client_id=profile.id;PandaServices.validate(check);const result=await accountCommand('create_client',{profile,username:username(login),password});try{await snapshot();}catch(err){result.refresh_error=err.message;}return result;}
 async function resetPassword(user_id,password){return accountCommand('reset_password',{user_id,password});}
+// Delete client and all data (migration 035): the database checks the typed name and removes the account
+// in one step, then this browser deletes the client's photo files (the sweep removes any it cannot).
+async function deleteClient(user_id,name){
+ if(account?.role!=='coach')throw Error('Coach access required.');if(busy)throw Error('Wait for the current save to finish.');
+ const result=await api('/rest/v1/rpc/panda_delete_client',{method:'POST',body:{p_user:user_id,p_name:name}});
+ const files=Array.isArray(result?.files)?result.files:[];result.files_left=0;
+ try{await window.PandaMedia.drop('progress-photos',files);}catch{result.files_left=files.length;}
+ try{await snapshot();}catch(err){result.refresh_error=err.message;}
+ return result;
+}
 // Setup link: check_setup only reads; complete_setup consumes the token, sets the password and signs in.
 async function setupCommand(action,body={}){if(!configured())throw Error('The portal has not been connected yet.');if(!setupToken)throw Error('This setup link is no longer available. Open the link from your email again.');return raw('/functions/v1/panda-signup',{method:'POST',body:{action,token:setupToken,...body}},false);}
 async function checkSetup(){return setupCommand('check_setup');}
@@ -322,7 +345,7 @@ function watchChat(onChange,onStatus){
  connect();return ()=>{stopped=true;clearTimeout(retry);cleanup();};
 }
 
-window.PandaCloud={chatRPC,watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+window.PandaCloud={chatRPC,watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain}}};
 })();

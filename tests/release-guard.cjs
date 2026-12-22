@@ -1,5 +1,5 @@
 // Release check in scripts/target.mjs: every :prod command that writes to production or publishes
-// (db:push, deploy, preview, bootstrap:coach) refuses unless the checkout is on main, the working tree is
+// (db:push, deploy, preview, bootstrap:coach, media:schedule) refuses unless the checkout is on main, the working tree is
 // clean and main is the same commit as origin/main. configure:prod (local file only) and dev commands are
 // not affected. Runs the real script in a throwaway repository with a local bare "origin"; nothing reaches
 // Supabase or Cloudflare (the sandbox has no CLI installed, and the production prompt gets no input).
@@ -30,7 +30,7 @@ function run(work,script){
  const r=spawnSync(process.execPath,[path.join(work,'scripts/target.mjs'),action,target],{cwd:work,encoding:'utf8',input:'',env:gitEnv,timeout:60000});
  return {status:r.status,out:(r.stdout||'')+(r.stderr||'')};
 }
-const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod'];
+const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','media-schedule prod'];
 
 async function run_({root},pass){
  // Every :prod npm script must be one of the checked commands (or configure:prod, which writes only a local file).
@@ -44,10 +44,9 @@ async function run_({root},pass){
   // Passing: on main, clean, pushed. Each command gets past the check and stops at its next step.
   let r=run(s.work,'deploy prod');
   assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/The project ref was not typed correctly/);
-  r=run(s.work,'db-push prod');
-  assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/Supabase CLI is not installed/);
+  for(const c of ['db-push prod','media-schedule prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/Supabase CLI is not installed/,c);}
   for(const c of ['preview prod','bootstrap-coach prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/The project ref was not typed correctly/,c);}
-  pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod and bootstrap:coach:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
+  pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod and media:schedule:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
 
   // Another branch.
   git(s.work,'checkout','--quiet','-b','feat/x');
@@ -57,7 +56,7 @@ async function run_({root},pass){
   git(s.work,'checkout','--quiet','--detach');
   r=run(s.work,'deploy prod');assert.match(r.out,/runs only from the main branch\. This checkout is on "HEAD"/);
   git(s.work,'checkout','--quiet','main');
-  pass('Every production write or publish (db:push, deploy, preview, bootstrap:coach) from another branch or a detached checkout is refused; dev commands and configure:prod are not checked');
+  pass('Every production write or publish (db:push, deploy, preview, bootstrap:coach, media:schedule) from another branch or a detached checkout is refused; dev commands and configure:prod are not checked');
 
   // Uncommitted, staged and untracked changes.
   fs.appendFileSync(path.join(s.work,'README.md'),'edit\n');

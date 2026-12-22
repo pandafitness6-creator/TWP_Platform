@@ -149,6 +149,26 @@ async function flush(){
  }));
 }
 function forget(){links.clear();}
+
+// --- Removing files ----------------------------------------------------------------------------------
+// Every stored-image path in a value, at any depth (main paths; a thumbnail path is not a bucket path).
+function paths(value,out=new Set()){
+ if(typeof value==='string'){if(bucketOf(value))out.add(value);}
+ else if(Array.isArray(value))for(const v of value)paths(v,out);
+ else if(value&&typeof value==='object')for(const v of Object.values(value))paths(v,out);
+ return out;
+}
+// Deletes files through the Storage API as the signed-in user (the storage rules decide). drop() takes
+// object names as they are; remove() takes main paths and deletes each with its thumbnail.
+async function drop(bucket,names){
+ if(!LIFETIME[bucket])throw Error('Unknown image store.');
+ for(const n of names)links.delete(bucket+'/'+n);
+ for(let i=0;i<names.length;i+=500)await PandaCloud.storage('DELETE','/object/'+bucket,{json:{prefixes:names.slice(i,i+500)}});
+}
+async function remove(list){
+ const by=new Map();for(const p of list){const b=bucketOf(p);if(b)(by.get(b)||by.set(b,[]).get(b)).push(p,thumbOf(p));}
+ for(const [bucket,names] of by)await drop(bucket,names);
+}
 window.addEventListener?.('panda:cloud-status',event=>{if(['signed-out','demo','password-required'].includes(event.detail))forget();});
 
 // --- Showing ---------------------------------------------------------------------------------------------
@@ -181,6 +201,6 @@ document.addEventListener?.('error',event=>{
 },true);
 if(typeof MutationObserver==='function'&&document.documentElement)new MutationObserver(records=>{for(const r of records)for(const node of r.addedNodes)if(node.nodeType===1){if(node.matches?.('img[data-panda-media]'))watch(node);else scan(node);}}).observe(document.documentElement,{childList:true,subtree:true});
 
-const api={bucketOf,thumbOf,fit,metadata,heic,choosable,prepare,upload,link,slot,scan,forget,LIFETIME,FULL,THUMB,LIMIT};
+const api={bucketOf,thumbOf,fit,metadata,heic,choosable,paths,drop,remove,prepare,upload,link,slot,scan,forget,LIFETIME,FULL,THUMB,LIMIT};
 window.PandaMedia=api;
 })();

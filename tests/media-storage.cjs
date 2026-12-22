@@ -263,4 +263,4 @@ async function sql({PGlite,bootstrap,migrations},pass){
  pass('Migration 033 stops, changing nothing, if bucket versioning is on (deleted photos would be kept as old versions)');
 }
 
-module.exports={sql,storageStandIn,helpers:{install,accounts,ids,uuid,thumb}};
+module.exports={sql,storageStandIn,helpers:{install,accounts,ids,uuid,thumb,as,one,save,stored,photo,trash,exists,profile}};

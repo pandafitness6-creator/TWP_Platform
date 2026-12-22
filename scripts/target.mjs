@@ -3,7 +3,7 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach. Without a target it stops.
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, media-schedule. Without a target it stops.
 //
 // Each environment has its own file: dev → .env.local, prod → .env.production (both gitignored; the
 // templates are .env.example and .env.production.example). Only that file is loaded. The other
@@ -11,7 +11,8 @@
 // the two environments never point at the same project. Production steps that write ask you to type the
 // project ref first. The Supabase CLI and Wrangler are the project's pinned copies in node_modules.
 //
-// Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach)
+// Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach,
+// media:schedule)
 // also runs only from what is on origin: the main branch, a clean working tree (no uncommitted or untracked
 // files) and main the same commit as origin/main, fetched just before. configure:prod only writes the local
 // deployment-config.json, so it is not checked.
@@ -25,8 +26,8 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach'};
-const FUNCTIONS=['panda-accounts','panda-signup'];
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','media-schedule':'media:schedule'};
+const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
 
@@ -126,23 +127,39 @@ function requirePushedMain(t,what){
 }
 
 // --- Actions ------------------------------------------------------------------------------------------
+// Links the CLI to the target and reads the link back; production is unlinked again in unlink().
+function link(t){
+ supabase(['link','--project-ref',t.ref],`Linking the Supabase CLI to ${t.target} (${t.ref})`);
+ const linkFile=path.join(root,'supabase/.temp/project-ref');
+ const linked=fs.existsSync(linkFile)?fs.readFileSync(linkFile,'utf8').trim():'';
+ if(linked!==t.ref)stop(`The CLI is linked to "${linked||'nothing'}", not ${t.ref}. Nothing was done.`);
+ say(`Linked project read back: ${linked}`);
+}
+// Do not leave the CLI pointing at production: a plain `supabase db push` would go there.
+function unlink(t){if(t.target==='prod'){spawnSync(process.execPath,[SUPABASE,'unlink'],{cwd:root,stdio:'ignore',env:childEnv()});say('Unlinked the Supabase CLI from production.');}}
 async function dbPush(t){
  requirePushedMain(t,'db:push:prod');
  try{
-  supabase(['link','--project-ref',t.ref],`Linking the Supabase CLI to ${t.target} (${t.ref})`);
-  const linkFile=path.join(root,'supabase/.temp/project-ref');
-  const linked=fs.existsSync(linkFile)?fs.readFileSync(linkFile,'utf8').trim():'';
-  if(linked!==t.ref)stop(`The CLI is linked to "${linked||'nothing'}", not ${t.ref}. Nothing was pushed.`);
-  say(`Linked project read back: ${linked}`);
+  link(t);
   supabase(['migration','list','--linked'],'Migrations: local and remote');
   supabase(['db','push','--linked','--dry-run'],'Dry run: what would be applied');
   await confirmProduction(t,'apply the migrations listed above');
   supabase(['db','push','--linked','--yes'],`Applying migrations to ${t.target} (${t.ref})`);
   say(`Database up to date on ${t.target}.`);
- }finally{
-  // Do not leave the CLI pointing at production: a plain `supabase db push` would go there.
-  if(t.target==='prod'){spawnSync(process.execPath,[SUPABASE,'unlink'],{cwd:root,stdio:'ignore',env:childEnv()});say('Unlinked the Supabase CLI from production.');}
- }
+ }finally{unlink(t);}
+}
+// The safety net for stored files (migration 035): a random key in Vault and two pg_cron jobs that call
+// panda-media-sweep (every 15 minutes for the queue, daily for old unused files). Deploy the function first
+// (deploy:<env>); running this again replaces the key and the jobs.
+async function mediaSchedule(t){
+ requirePushedMain(t,'media:schedule:prod');
+ const url=`https://${t.ref}.supabase.co/functions/v1/panda-media-sweep`;
+ try{
+  link(t);
+  await confirmProduction(t,'create the sweep key in Vault and schedule panda-media-sweep (pg_cron: every 15 minutes, and daily)');
+  supabase(['db','query','--linked',`select panda_private.media_sweep_schedule('${url}')`],`Scheduling panda-media-sweep on ${t.target} (${t.ref})`);
+  say(`panda-media-sweep is scheduled on ${t.target}.`);
+ }finally{unlink(t);}
 }
 
 function configure(t){
@@ -203,7 +220,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'media-schedule':mediaSchedule};
  await actions[action](t);
 }
 main().catch(err=>{

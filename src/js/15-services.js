@@ -33,7 +33,9 @@ for(const a of s.activity)if(!clientIds.has(a.client_id)||!validDate(a.date)||(a
 const storedPhoto=p=>window.PandaMedia?.bucketOf(p.path)==='progress-photos'&&p.path.startsWith(p.client_id+'/')&&p.data===undefined&&(p.uploaded_by===undefined||['client','coach'].includes(p.uploaded_by)),demoPhoto=p=>!cloud&&p.path===undefined&&typeof p.data==='string'&&/^data:image\/(?:jpeg|png|webp);base64,/.test(p.data)&&p.data.length<=500000;
 for(const p of s.photos)if(!clientIds.has(p.client_id)||!validDate(p.date)||!(storedPhoto(p)||demoPhoto(p)))fail('Invalid progress image.');
 for(const a of s.articles)if(!text(a.title,160)||!a.title.trim()||!text(a.summary,600)||!Array.isArray(a.sections)||a.sections.some(x=>!Array.isArray(x)||!text(x[0],200)||!text(x[1],20000)))fail('Invalid education article.');
-for(const i of s.invoices)if(!clientIds.has(i.client_id)||!validDate(i.date)||!text(i.number,80)||!Array.isArray(i.lines)||!i.lines.length||i.lines.some(l=>!text(l.name,150)||!number(l.quantity,.01,1000)||!number(l.price))||!number(i.discount)||!number(i.tax))fail('Check the invoice fields.');
+// An invoice of a deleted client (migration 035) keeps a copy of the name and email instead.
+const deletedClient=i=>!!i.client_deleted&&typeof i.client_deleted==='object'&&text(i.client_deleted.name,80)&&!!i.client_deleted.name.trim()&&text(i.client_deleted.email||'',160)&&text(i.client_deleted.at,40);
+for(const i of s.invoices)if(!(clientIds.has(i.client_id)||deletedClient(i))||!validDate(i.date)||!text(i.number,80)||!Array.isArray(i.lines)||!i.lines.length||i.lines.some(l=>!text(l.name,150)||!number(l.quantity,.01,1000)||!number(l.price))||!number(i.discount)||!number(i.tax))fail('Check the invoice fields.');
 if(!s.drafts||typeof s.drafts!=='object'||!s.exercise_edits||typeof s.exercise_edits!=='object')fail('Invalid draft data.');
 // Reject malformed backups before they can replace a working local dataset.
 const strings=(a,max=200)=>Array.isArray(a)&&a.length<=1000&&a.every(x=>text(x,max));
