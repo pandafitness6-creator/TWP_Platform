@@ -12,6 +12,7 @@ const signup=require('./website-signup.cjs');
 const accessStart=require('./signup-access-start.cjs');
 const products=require('./signup-products.cjs');
 const bootstrapCoach=require('./bootstrap-coach.cjs');
+const supabaseKeys=require('./supabase-keys.cjs');
 const packageDefaults=require('./package-defaults.cjs');
 const signupMapping=require('./signup-mapping.cjs');
 const intakeConsent=require('./intake-consent.cjs');
@@ -37,6 +38,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await accessStart.sql({PGlite,bootstrap,migrations,root},pass);
  await products.sql({PGlite,bootstrap,migrations,root},pass);
  await bootstrapCoach.sql({PGlite,bootstrap,migrations,root},pass);
+ await supabaseKeys.run({root},pass);
  await packageDefaults.sql({PGlite,bootstrap,migrations},pass);
  await signupMapping.sql({PGlite,bootstrap,migrations,root},pass);
  await intakeConsent.sql({PGlite,bootstrap,migrations},pass);

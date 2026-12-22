@@ -13,7 +13,9 @@ const COACH='00000000-0000-4000-9000-000000000001';
 const FUNCTION_URL='https://test.supabase.co/functions/v1/panda-signup';
 const PORTAL='https://panda.test';
 const KEY=crypto.randomBytes(32),OLD_KEY=crypto.randomBytes(32),TOKEN_KEY=crypto.randomBytes(32);
-const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'service-key',SUPABASE_ANON_KEY:'anon-key',PANDA_ALLOWED_ORIGINS:PORTAL,
+// The functions get the new API keys as JSON dictionaries (SUPABASE_SECRET_KEYS, SUPABASE_PUBLISHABLE_KEYS).
+const SECRET='sb_secret_test',PUBLISHABLE='sb_publishable_test';
+const env={SUPABASE_URL:'https://test.supabase.co',SUPABASE_SECRET_KEYS:JSON.stringify({default:SECRET}),SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:PUBLISHABLE}),PANDA_ALLOWED_ORIGINS:PORTAL,
  PANDA_SIGNUP_HMAC_KEYS:'k2:'+KEY.toString('base64')+',k1:'+OLD_KEY.toString('base64'),PANDA_SETUP_TOKEN_KEY:TOKEN_KEY.toString('base64'),PANDA_PORTAL_URL:PORTAL};
 const sha256=x=>crypto.createHash('sha256').update(x).digest('hex');
 const zoneDay=(tz,offset=0)=>{const d=new Intl.DateTimeFormat('en-CA',{timeZone:tz,year:'numeric',month:'2-digit',day:'2-digit'}).format(Date.now()),[y,m,dd]=d.split('-').map(Number);return new Date(Date.UTC(y,m-1,dd+offset)).toISOString().slice(0,10);};
@@ -30,7 +32,8 @@ function supabase(db,run){
   state.calls.push(method+' '+p);
   if(state.down?.(method,p))return json(503,{message:'Service unavailable'});
   await state.before?.(method,p);
-  const serviceKey=h.apikey==='service-key'&&h.Authorization==='Bearer service-key';
+  // The secret key is accepted only in the apikey header: it is not a JWT and must not be sent as a bearer token.
+  const serviceKey=h.apikey===SECRET&&!('Authorization' in h);
   if(p.startsWith('/rest/v1/rpc/')){
    if(!serviceKey)return json(401,{message:'Invalid API key'});
    const fn=p.slice('/rest/v1/rpc/'.length);assert.match(fn,/^panda_[a-z_]+$/);
@@ -53,7 +56,7 @@ function supabase(db,run){
    if(method==='DELETE'){users.delete(m[1]);await run(()=>db.query('delete from auth.users where id=$1',[m[1]]));return json(200,{});}
   }
   if(p==='/auth/v1/token'&&u.searchParams.get('grant_type')==='password'){
-   if(h.apikey!=='anon-key')return json(401,{msg:'Invalid API key'});
+   if(h.apikey!==PUBLISHABLE||'Authorization' in h)return json(401,{msg:'Invalid API key'});
    const found=[...users].find(([,x])=>x.email===body.email&&x.password===body.password);
    return found?json(200,session(found[0])):json(400,{error:'invalid_grant',error_description:'Invalid login credentials'});
   }
@@ -403,4 +406,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
  }
  await tick(100);await db.close();
 }
-module.exports={sql,ui,helpers:{reactivateLevels,queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,signup,accountRow,zoneDay,sha256}};
+module.exports={sql,ui,helpers:{SECRET,PUBLISHABLE,supabase,env,reactivateLevels,queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,signup,accountRow,zoneDay,sha256}};

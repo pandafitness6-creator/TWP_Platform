@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,record,definition,plans,profile,coachAccount,install}}=require('./client-intake.cjs');
-const {helpers:{reactivateLevels,queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,zoneDay}}=require('./website-signup.cjs');
+const {helpers:{SECRET,PUBLISHABLE,reactivateLevels,queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,zoneDay}}=require('./website-signup.cjs');
 const MIGRATION='202611290027_signup_access_on_password.sql';
 const COACH='00000000-0000-4000-9000-000000000001';
 const DOMAIN='accounts.panda.invalid';
@@ -21,9 +21,10 @@ function accountsBackend(db,run,sb){
  const service=task=>run(async()=>{await db.exec('set role service_role');try{return await task();}finally{await db.exec('reset role');}});
  return async function fetch(url,init={}){
   const u=new URL(url),p=u.pathname,method=init.method||'GET',body=init.body?JSON.parse(init.body):undefined,h=init.headers||{};
-  const serviceKey=h.apikey==='service-key'&&h.Authorization==='Bearer service-key';
+  // As in website-signup.cjs: the secret key only in apikey, never as a bearer token.
+  const serviceKey=h.apikey===SECRET&&!('Authorization' in h);
   if(p==='/auth/v1/user'){
-   const id=subject(h),user=sb.users.get(id);if(h.apikey!=='anon-key'||!user)return json(401,{msg:'Invalid JWT'});
+   const id=subject(h),user=sb.users.get(id);if(h.apikey!==PUBLISHABLE||!user)return json(401,{msg:'Invalid JWT'});
    if(method==='GET')return json(200,{id,email:user.email});
    if(method==='PUT'){user.password=body.password;return json(200,{id,email:user.email});}
   }
@@ -46,7 +47,7 @@ function accountsBackend(db,run,sb){
  };
 }
 async function accountsFunction(root,fetchImpl){
- globalThis.Deno={env:{get:k=>({SUPABASE_URL:'https://test.supabase.co',SUPABASE_SERVICE_ROLE_KEY:'service-key',SUPABASE_ANON_KEY:'anon-key',PANDA_AUTH_DOMAIN:DOMAIN})[k]},serve(h){handler=h;}};
+ globalThis.Deno={env:{get:k=>({SUPABASE_URL:'https://test.supabase.co',SUPABASE_SECRET_KEYS:JSON.stringify({default:SECRET}),SUPABASE_PUBLISHABLE_KEYS:JSON.stringify({default:PUBLISHABLE}),PANDA_AUTH_DOMAIN:DOMAIN})[k]},serve(h){handler=h;}};
  let handler=null;
  await import(pathToFileURL(path.join(root,'supabase/functions/panda-accounts/index.ts')).href+'?test='+Date.now());
  delete globalThis.Deno;assert(handler,'panda-accounts did not register a handler');

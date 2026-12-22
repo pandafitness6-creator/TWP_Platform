@@ -8,6 +8,8 @@
 // Every response: {ok, code, retryable, message, request_id, ...}. No request bodies, passwords,
 // tokens, names or email addresses are logged.
 
+import {supabaseKeys,keyHeaders} from '../_shared/keys.js';
+
 const enc=new TextEncoder();
 const SIGNED=new Set(['create_client','resend_setup']);
 const TOKEN=new Set(['check_setup','complete_setup']);
@@ -78,7 +80,8 @@ function parseKeys(value){
 }
 
 export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date.now(),log=(...a)=>console.error(...a)}){
- const base=String(env.SUPABASE_URL||'').replace(/\/$/,''),service=env.SUPABASE_SERVICE_ROLE_KEY,anon=env.SUPABASE_ANON_KEY;
+ // The secret and publishable keys (SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS), else the legacy ones.
+ const base=String(env.SUPABASE_URL||'').replace(/\/$/,''),{secret:service,publishable:anon}=supabaseKeys(name=>env[name]);
  const domain=env.PANDA_AUTH_DOMAIN||'accounts.panda.invalid';
  const origins=String(env.PANDA_ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
  const maxPerHour=Number(env.PANDA_SIGNUP_MAX_PER_HOUR||60);
@@ -88,15 +91,17 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   if(portal.protocol!=='https:'||portal.search||portal.hash)throw Error('PANDA_PORTAL_URL must be an https address without query or fragment');
   const tokenKey=fromBase64(String(env.PANDA_SETUP_TOKEN_KEY||''));
   if(tokenKey.length<32)throw Error('PANDA_SETUP_TOKEN_KEY needs at least 32 bytes');
-  if(!base||!service||!anon)throw Error('Supabase URL and keys are missing');
+  if(!base||!service||!anon)throw Error('SUPABASE_URL, the secret key (SUPABASE_SECRET_KEYS or SUPABASE_SERVICE_ROLE_KEY) or the publishable key (SUPABASE_PUBLISHABLE_KEYS or SUPABASE_ANON_KEY) is missing');
   config={keys:parseKeys(env.PANDA_SIGNUP_HMAC_KEYS),tokenKey,portal:portal.origin+portal.pathname.replace(/\/$/,'')};
   if(!config.keys.size)throw Error('PANDA_SIGNUP_HMAC_KEYS is empty');
  }catch(err){configError=err.message;}
 
  // --- Supabase calls ------------------------------------------------------------------------
- async function call(path,{method='GET',body,token=service,apikey=service}={}){
+ // Every call here is made with an API key alone (no user session): the key goes only in the apikey
+ // header, not as a bearer token (see _shared/keys.js).
+ async function call(path,{method='GET',body,apikey=service}={}){
   let res;
-  try{res=await fetchImpl(base+path,{method,headers:{apikey,Authorization:'Bearer '+token,'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});}
+  try{res=await fetchImpl(base+path,{method,headers:{...keyHeaders(apikey),'Content-Type':'application/json'},...(body===undefined?{}:{body:JSON.stringify(body)}),signal:AbortSignal.timeout(15000)});}
   catch{throw new Fail('upstream_unavailable');}
   const text=await res.text();let data=null;try{data=text?JSON.parse(text):null;}catch{}
   return {status:res.status,ok:res.ok,data};
@@ -211,7 +216,7 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   try{finished=await rpc('panda_setup_finish',{p_token_hash:hash});}catch{throw new Fail('setup_incomplete');}
   if(finished.code!=='ok')throw new Fail('setup_incomplete');
   // Sign the client in with the password they just chose, as change_password does in panda-accounts.
-  const s=await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:r.username+'@'+domain,password:body.password},token:anon,apikey:anon}).catch(()=>null);
+  const s=await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:r.username+'@'+domain,password:body.password},apikey:anon}).catch(()=>null);
   return {code:'setup_complete',username:r.username,access_expires_on:finished.access_expires_on,session:s?.ok?s.data:null};
  }
 

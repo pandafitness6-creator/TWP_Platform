@@ -9,7 +9,9 @@ const {pathToFileURL}=require('node:url');
 const {helpers:{one,definition,install}}=require('./client-intake.cjs');
 const MIGRATION='202611290029_account_timezone_guard_definer.sql';
 const GUARD='panda_private.guard_account_timezone()';
-const URL_BASE='https://test.supabase.co',SERVICE='service-key';
+const URL_BASE='https://test.supabase.co',SECRET='sb_secret_test';
+// A legacy service_role key is a JWT (only its shape matters here).
+const LEGACY='eyJhbGciOiJIUzI1NiJ9.'+Buffer.from(JSON.stringify({role:'service_role'})).toString('base64url')+'.signature';
 
 // --- Stand-in: exactly the calls bootstrap-coach.mjs makes ------------------------------------------
 function backend(db){
@@ -17,7 +19,9 @@ function backend(db){
  const asService=async task=>{await db.exec('set role service_role');try{return await task();}finally{await db.exec('reset role');}};
  return async(url,init={})=>{
   const u=new URL(url),p=u.pathname,method=init.method||'GET',body=init.body?JSON.parse(init.body):undefined,h=init.headers||{};
-  if(h.apikey!==SERVICE||h.Authorization!=='Bearer '+SERVICE)return json(401,{message:'Invalid API key'});
+  // A secret key is accepted only in apikey (it is not a JWT); a legacy JWT key also as the bearer token.
+  const secretKey=h.apikey===SECRET&&!('Authorization' in h),legacyKey=h.apikey===LEGACY&&h.Authorization==='Bearer '+LEGACY;
+  if(!secretKey&&!legacyKey)return json(401,{message:'Invalid API key'});
   if(p==='/rest/v1/panda_accounts'&&method==='GET'){
    const role=/^eq\.(.+)$/.exec(u.searchParams.get('role')||'')?.[1];
    return json(200,await asService(async()=>(await db.query('select user_id from panda_accounts'+(role?' where role=$1':''),role?[role]:[])).rows));
@@ -34,10 +38,11 @@ function backend(db){
  };
 }
 let runs=0;
-async function bootstrapCoach(root,db,username='coach.owner'){
- const env={PANDA_PUBLIC_SUPABASE_URL:URL_BASE,PANDA_SERVER_SERVICE_ROLE_KEY:SERVICE,PANDA_BOOTSTRAP_USERNAME:username,PANDA_BOOTSTRAP_PASSWORD:'initial-coach-password-1'};
- const saved=Object.fromEntries(Object.keys(env).map(k=>[k,process.env[k]])),fetch=globalThis.fetch,log=console.log,logs=[];
- Object.assign(process.env,env);globalThis.fetch=backend(db);console.log=(...a)=>logs.push(a.join(' '));
+async function bootstrapCoach(root,db,username='coach.owner',keys={PANDA_SERVER_SECRET_KEY:SECRET}){
+ const env={PANDA_PUBLIC_SUPABASE_URL:URL_BASE,PANDA_BOOTSTRAP_USERNAME:username,PANDA_BOOTSTRAP_PASSWORD:'initial-coach-password-1',...keys};
+ const names=[...new Set([...Object.keys(env),'PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY'])];
+ const saved=Object.fromEntries(names.map(k=>[k,process.env[k]])),fetch=globalThis.fetch,log=console.log,logs=[];
+ for(const k of names)delete process.env[k];Object.assign(process.env,env);globalThis.fetch=backend(db);console.log=(...a)=>logs.push(a.join(' '));
  try{await import(pathToFileURL(path.join(root,'scripts/bootstrap-coach.mjs')).href+'?run='+(++runs));return {ok:true,logs};}
  catch(error){return {ok:false,error,logs};}
  finally{globalThis.fetch=fetch;console.log=log;for(const [k,v] of Object.entries(saved))if(v===undefined)delete process.env[k];else process.env[k]=v;}
@@ -87,6 +92,20 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  const again=await bootstrapCoach(root,db,'second.coach');assert.equal(again.ok,false);assert.match(again.error.message,/A coach already exists/);
  assert.deepEqual({...await counts(db)},{coaches:1,users:1});
  pass('After a clean install of all migrations, bootstrap:coach creates the coach (must change password at first sign-in) and refuses a second one; the service role still has no USAGE on panda_private and can execute none of its functions, the guard is SECURITY DEFINER with search_path pinned to empty, and so is every SECURITY DEFINER panda function');
+
+ // 3b. The key: the legacy name and a legacy JWT key still work; a publishable key is refused before any call.
+ {
+  const legacyDb=await install(PGlite,bootstrap,migrations);await supabaseLike(legacyDb);
+  const legacy=await bootstrapCoach(root,legacyDb,'legacy.coach',{PANDA_SERVER_SERVICE_ROLE_KEY:LEGACY});
+  assert.equal(legacy.ok,true,legacy.error?.message);assert.deepEqual({...await counts(legacyDb)},{coaches:1,users:1});await legacyDb.close();
+  const emptyDb=await install(PGlite,bootstrap,migrations);await supabaseLike(emptyDb);
+  const publishable=await bootstrapCoach(root,emptyDb,'wrong.key',{PANDA_SERVER_SECRET_KEY:'sb_publishable_test'});
+  assert.equal(publishable.ok,false);assert.match(publishable.error.message,/holds the publishable key/);
+  const missing=await bootstrapCoach(root,emptyDb,'no.key',{});
+  assert.equal(missing.ok,false);assert.match(missing.error.message,/Missing project URL or secret key/);
+  assert.deepEqual({...await counts(emptyDb)},{coaches:0,users:0});await emptyDb.close();
+  pass('bootstrap:coach sends the secret key (PANDA_SERVER_SECRET_KEY) only as the apikey header; the old PANDA_SERVER_SERVICE_ROLE_KEY name with a legacy JWT key still works; a publishable or missing key is refused before any request');
+ }
 
  // 4. The guard still validates every writer, the service role included.
  const ids=[1,2,3,4].map(n=>'00000000-0000-4000-9000-00000000e00'+n);

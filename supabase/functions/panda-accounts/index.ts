@@ -1,16 +1,21 @@
 // Train With Panda · No email delivery, public signup or credentials in browser code.
 // verify_jwt=false at the gateway: every call is verified here with Auth /user.
-const base = Deno.env.get('SUPABASE_URL')!;
-const secret = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-const publicKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+import {supabaseKeys, keyHeaders} from '../_shared/keys.js';
+const base = (Deno.env.get('SUPABASE_URL') || '').replace(/\/$/, '');
+// The secret and publishable keys (SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS), else the legacy ones.
+const {secret, publishable: publicKey} = supabaseKeys(name => Deno.env.get(name));
+const configured = !!(base && secret && publicKey);
 const domain = Deno.env.get('PANDA_AUTH_DOMAIN') || 'accounts.panda.invalid';
 const origins = (Deno.env.get('PANDA_ALLOWED_ORIGINS') || '').split(',').map(x => x.trim()).filter(Boolean);
 const usernamePattern = /^[a-z0-9][a-z0-9._-]{2,31}$/;
 function passwordCheck(value: unknown) {
   if (typeof value !== 'string' || value.length < 12 || value.length > 128) throw new Error('Use a password with 12–128 characters.');
 }
-async function request(path: string, method = 'GET', body?: unknown, token = secret, apikey = secret) {
-  const res = await fetch(base + path, {method, headers: {apikey, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json'}, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
+// token: the signed-in user's access token, sent as the bearer with the publishable key. Without a user
+// token the call is made with the API key alone, which goes only in the apikey header (see _shared/keys.js).
+async function request(path: string, method = 'GET', body?: unknown, token: string | null = null, apikey = secret) {
+  const auth = token ? {apikey, Authorization: 'Bearer ' + token} : keyHeaders(apikey);
+  const res = await fetch(base + path, {method, headers: {...auth, 'Content-Type': 'application/json'}, ...(body === undefined ? {} : {body: JSON.stringify(body)})});
   const text = await res.text(); let data; try {data = text ? JSON.parse(text) : null;} catch {throw new Error('The account service is unavailable.');}
   if (!res.ok) throw new Error(data?.msg || data?.message || data?.error_description || 'Account operation failed.');
   return data;
@@ -26,6 +31,10 @@ Deno.serve(async req => {
   if (!allowed) return reply({error:'This portal address is not enabled.'},403);
   if (req.method === 'OPTIONS') return new Response(null,{status:204,headers});
   if (req.method !== 'POST') return reply({error:'POST required.'},405);
+  if (!configured) {
+    console.error('panda-accounts not configured: SUPABASE_URL, the secret key (SUPABASE_SECRET_KEYS or SUPABASE_SERVICE_ROLE_KEY) or the publishable key (SUPABASE_PUBLISHABLE_KEYS or SUPABASE_ANON_KEY) is missing');
+    return reply({error:'The account service is not configured.', code:'not_configured'},503);
+  }
   try {
     const authorization = req.headers.get('Authorization') || '';
     if (!authorization.startsWith('Bearer ')) return reply({error:'Sign in first.'},401);
@@ -48,7 +57,7 @@ Deno.serve(async req => {
       passwordCheck(body.password);
       // Re-authenticate with the CURRENT password; possession of a stale reset JWT is insufficient.
       if (typeof body.current_password !== 'string') throw new Error('Enter your current password.');
-      const verified = await request('/auth/v1/token?grant_type=password','POST',{email:caller.email,password:body.current_password},publicKey,publicKey);
+      const verified = await request('/auth/v1/token?grant_type=password','POST',{email:caller.email,password:body.current_password},null,publicKey);
       if (verified.user?.id !== caller.id) return reply({error:'Unable to verify this account.'},403);
       await request('/auth/v1/user','PUT',{password:body.password},verified.access_token,publicKey);
       await request('/rest/v1/panda_accounts?user_id=eq.'+encodeURIComponent(caller.id),'PATCH',{must_change_password:false});
