@@ -14,3 +14,7 @@
 @keyframes portal-loading-pulse { 0%,100% { opacity:.45; } 50% { opacity:1; } }
 .reduced-motion .portal-loading,.reduced-motion .portal-loading-mark { animation:none; }
 @media (prefers-reduced-motion:reduce) { .portal-loading,.portal-loading-mark { animation:none; } }
+/* Stored images (16-media.js): a neutral placeholder until the signed link loads, "Image unavailable" if it cannot. */
+img.media-pending { background:#151b1c; }
+img.media-unavailable { object-fit:contain; background:#151b1c; }
+.photo-uploader { display:block; margin-top:var(--space-1, 4px); }

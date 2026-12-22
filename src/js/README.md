@@ -35,6 +35,7 @@ The "Lines" column gives the line numbers of the v0.9.16 standalone.
 | 14-cardio-options.js | 5600–5604 | `PANDA_CARDIO_METHODS`, `PANDA_CARDIO_INTENSITIES`, `PANDA_CARDIO_DEFAULTS` (data markers) |
 | 15-services.js | 5605–5674 | `PandaServices`: local state and records |
 | 16-cloud.js | 5675–5827 | `PANDA_TIMEZONES` (data marker: country → IANA zones), `PandaCloud`: Supabase connection and client access expiry rules |
+| 16-media.js | — (new, media storage) | `PandaMedia`: photo preparation (resize to 1600 px and a 400 px thumbnail, JPEG re-encode, metadata check), upload to Storage, signed links that re-sign when they expire, lazy image slots |
 | 17-chat-badge.js | 5828–5842 | `PandaChatBadge` |
 | 18-chat.js | 5843–5901 | `PandaChat` |
 | 19-guides.js | 5902–6102 | `PandaGuides`: exercise technique guides |

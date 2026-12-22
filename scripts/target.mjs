@@ -11,8 +11,10 @@
 // the two environments never point at the same project. Production steps that write ask you to type the
 // project ref first. The Supabase CLI and Wrangler are the project's pinned copies in node_modules.
 //
-// db:push:prod and deploy:prod also run only from what is on origin: the main branch, a clean working tree
-// (no uncommitted or untracked files) and main the same commit as origin/main, fetched just before.
+// Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach)
+// also runs only from what is on origin: the main branch, a clean working tree (no uncommitted or untracked
+// files) and main the same commit as origin/main, fetched just before. configure:prod only writes the local
+// deployment-config.json, so it is not checked.
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
@@ -176,11 +178,13 @@ async function deploy(t){
  say(`Deployed ${t.target}.${t.portal?' Portal: '+t.portal:''}`);
 }
 async function preview(t){
+ requirePushedMain(t,'preview:prod');
  await confirmProduction(t,`publish a preview (branch panda-review) of Pages project ${t.pages}, connected to the production database`);
  buildAndCheck(t);
  wrangler(['pages','deploy','public','--project-name',t.pages,'--branch','panda-review'],`Deploying a preview to Pages project ${t.pages}`);
 }
 async function bootstrapCoach(t){
+ requirePushedMain(t,'bootstrap:coach:prod');
  await confirmProduction(t,'create the first coach account');
  const pick=k=>t.env[k]===undefined?{}:{[k]:t.env[k]};
  node('scripts/bootstrap-coach.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,...pick('PANDA_SERVER_SECRET_KEY'),...pick('PANDA_SERVER_SERVICE_ROLE_KEY'),

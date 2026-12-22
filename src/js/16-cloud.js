@@ -53,6 +53,28 @@ async function validSession(){
  await refreshPromise;
 }
 async function api(path,options){await validSession();return raw(path,options,true);}
+// Supabase Storage (migration 033), as the signed-in user: the storage rules decide. json is sent as JSON,
+// blob as the file itself (never overwriting: x-upsert false). Storage reports rule failures as HTTP 400
+// with the real status in statusCode, so both are read.
+function storageMessage(code,data){
+ if(code==='403'||code==='401')return 'You do not have permission to store or open this image.';
+ if(code==='413')return 'This photo is still larger than 1 MB after resizing. Choose a smaller photo.';
+ if(code==='415')return 'Only JPEG and WebP images can be stored.';
+ if(code==='409')return 'An image with this name already exists. Try again.';
+ return data?.message||data?.error||'The image could not be stored.';
+}
+async function storage(method,path,{json,blob}={}){
+ if(mode==='demo'||!connected)throw Error('Photos are available in your coaching portal.');
+ await validSession();
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),blob?60000:20000);
+ const headers={apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,...(json!==undefined?{'Content-Type':'application/json'}:{}),...(blob?{'Content-Type':blob.type||'image/jpeg','x-upsert':'false','cache-control':'max-age=31536000'}:{})};
+ try{
+  const res=await fetch(config.supabaseUrl+'/storage/v1'+path,{method,headers,...(json!==undefined?{body:JSON.stringify(json)}:blob?{body:blob}:{}),cache:'no-store',signal:controller.signal});
+  const text=await res.text();let data=null;try{data=text?JSON.parse(text):null;}catch{}
+  if(!res.ok){const code=String(data?.statusCode||res.status),err=Error(storageMessage(code,data));err.status=Number(code)||res.status;throw err;}
+  return data;
+ }catch(err){if(err.name==='AbortError')throw Object.assign(Error('The upload timed out. Check your connection and try again.'),{offline:true});if(err instanceof TypeError)throw Object.assign(Error('No connection. Reconnect and try again.'),{offline:true});throw err;}finally{clearTimeout(timer);}
+}
 async function list(table){const all=[];for(let offset=0;;offset+=500){const rows=await api('/rest/v1/'+table+'?select=*&order='+ (table==='panda_records'?'kind.asc,id.asc':table==='panda_events'?'id.desc':'created_at.asc')+'&limit=500&offset='+offset);all.push(...rows);if(rows.length<500||table==='panda_events')break;if(all.length>20000)throw Error('The portal contains too many records for this view.');}return all;}
 function username(value){const v=String(value||'').trim().toLowerCase();if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(v))throw Error('Enter the username from your coach (3–32 characters).');return v;}
 // Access expiry. RLS (panda_private.ready) enforces it; this code only explains it.
@@ -300,7 +322,7 @@ function watchChat(onChange,onStatus){
  connect();return ()=>{stopped=true;clearTimeout(retry);cleanup();};
 }
 
-window.PandaCloud={chatRPC,watchChat,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+window.PandaCloud={chatRPC,watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain}}};
 })();

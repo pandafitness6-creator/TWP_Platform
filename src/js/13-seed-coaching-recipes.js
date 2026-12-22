@@ -137,7 +137,8 @@ window.PandaRecipes=(()=>{
  function validate(s){
   for(const k of ['recipes','recipe_assignments'])if(!Array.isArray(s[k])||s[k].length>5000||new Set(s[k].map(r=>r?.id)).size!==s[k].length)fail('Invalid or duplicate '+k+' records.');
   if(!s.recipe_images||typeof s.recipe_images!=='object'||Array.isArray(s.recipe_images)||Object.keys(s.recipe_images).length>500)fail('Invalid recipe images.');
-  for(const [key,data]of Object.entries(s.recipe_images))if(!/^recipe-image:[a-zA-Z0-9_-]+$/.test(key)||!str(data,180000)||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(data))fail('Invalid recipe image payload.');
+  // A stored coach-media path under recipes/ (migration 033); inline images only in the local demo, for data saved before 033.
+  for(const [key,data]of Object.entries(s.recipe_images))if(!/^recipe-image:[a-zA-Z0-9_-]+$/.test(key)||!((window.PandaMedia?.bucketOf(data)==='coach-media'&&data.startsWith('recipes/'))||(!window.PandaServices?.online&&str(data,180000)&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(data))))fail('Invalid recipe image payload.');
   s.recipes.forEach(r=>validateRecipe(r,s));
   for(const a of s.recipe_assignments){if(!a||!str(a.id,100)||!a.id||!s.clients.some(c=>c.id===a.client_id)||!str(a.recipe_id,100)||a.recipe?.id!==a.recipe_id||a.recipe_version!==a.recipe?.version||!finite(a.servings,.25,10)||!str(a.time,100)||!str(a.note,2000)||!/^\d{4}-\d{2}-\d{2}$/.test(a.assigned_at))fail('Invalid recipe assignment.');validateRecipe(a.recipe,s);}
   if(new Set(s.recipe_assignments.map(a=>a.client_id+'|'+a.recipe_id)).size!==s.recipe_assignments.length)fail('A client can have one active assignment of each recipe.');

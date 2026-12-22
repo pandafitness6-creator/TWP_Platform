@@ -50,7 +50,7 @@ async function plans(db){
   nut:(await one(db,"select id from panda_records where kind='nutrition_plans' and data->>'status'='published' order by id limit 1")).id,
  };
 }
-const profile=(uid,pkg,p)=>({id:uid,name:'Client '+uid.slice(-2),email:'',location:'',goal:'Strength',occupation:'',activity_level:'',preferences:'',allergies:'',limitations:'',sex:'Not specified',age:30,height:170,weight:70,goal_weight:70,package_id:pkg,program_id:p.prog,nutrition_id:p.nut,status:'active',start_date:'2026-01-01',end_date:'2026-12-31',checkin_day:'Sunday',training_days:3,favorites:[],read_articles:[],onboarding:{profile:true,guidelines:true,plans:true}});
+const profile=(uid,pkg,p)=>({id:uid,name:'Client '+uid.slice(-2),email:'',location:'',goal:'Strength',occupation:'',activity_level:'',preferences:'',allergies:'',limitations:'',sex:'Not specified',age:30,height:170,weight:70,goal_weight:70,package_id:pkg,program_id:p.prog,nutrition_id:p.nut,status:'active',start_date:'2026-01-01',end_date:'2026-12-31',checkin_day:'Sunday',training_days:3,steps_target:8000,sleep_target:8,cardio_minutes:0,cardio_days:0,favorites:[],read_articles:[],onboarding:{profile:true,guidelines:true,plans:true}});
 async function accounts(db){
  await db.query('insert into auth.users(id) values($1)',[ids.coach]);
  await db.query("insert into panda_accounts(user_id,username,role,active,must_change_password) values($1,'coach','coach',true,false)",[ids.coach]);
@@ -165,7 +165,7 @@ async function sql({PGlite,bootstrap,migrations},pass){
  // --- panda_save: progress photo records --------------------------------------------------------
  const good=photo(a,aMain);
  await save(db,a,[{kind:'photos',id:good.id,data:good,revision:0}]);
- assert.deepEqual((await one(db,"select data from panda_records where kind='photos' and id=$1",[good.id])).data,good);
+ assert.deepEqual((await one(db,"select data from panda_records where kind='photos' and id=$1",[good.id])).data,{...good,uploaded_by:'client'});
  const noThumb=`${a}/${uuid()}.jpg`;await db.query('insert into storage.objects(bucket_id,name) values($1,$2)',[P,noThumb]);
  const rejects=async(uid,changes,pattern,label)=>{await assert.rejects(()=>save(db,uid,changes),pattern,label);};
  const p1=photo(a,noThumb);await rejects(a,[{kind:'photos',id:p1.id,data:p1,revision:0}],/did not finish uploading/,'thumbnail missing');
@@ -179,6 +179,22 @@ async function sql({PGlite,bootstrap,migrations},pass){
  const forA=photo(a,coachForA);await save(db,coach,[{kind:'photos',id:forA.id,data:forA,revision:0}]);
  const bad=photo(b,aMain);await rejects(coach,[{kind:'photos',id:bad.id,data:bad,revision:0}],/Invalid progress photo/,"coach: A's path on B's record");
  pass("panda_save takes a progress photo record only with a path in the owner's folder whose file and thumbnail are stored; image data, thumbnails, other folders and extra fields are refused");
+
+ // --- Who added a photo (migration 034): set by the server, never by the browser ---------------------
+ const by=async rid=>(await one(db,"select data->>'uploaded_by' u from panda_records where kind='photos' and id=$1",[rid])).u;
+ const fromClient=photo(a,await stored(db,P,`${a}/${uuid()}.jpg`),{uploaded_by:'coach'});
+ await save(db,a,[{kind:'photos',id:fromClient.id,data:fromClient,revision:0}]);
+ const fromCoach=photo(a,await stored(db,P,`${a}/${uuid()}.jpg`),{uploaded_by:'client'});
+ await save(db,coach,[{kind:'photos',id:fromCoach.id,data:fromCoach,revision:0}]);
+ assert.equal(await by(fromClient.id),'client','client upload claiming coach');assert.equal(await by(fromCoach.id),'coach','coach upload claiming client');
+ assert.equal(await by(forA.id),'coach');
+ await save(db,coach,[{kind:'photos',id:fromClient.id,data:{...fromClient,pose:'Side',uploaded_by:'coach'},revision:await rev(db,'photos',fromClient.id)}]);
+ assert.equal(await by(fromClient.id),'client','a later save keeps the first value');
+ await save(db,a,[{kind:'photos',id:fromCoach.id,data:{...fromCoach,uploaded_by:'client'},revision:await rev(db,'photos',fromCoach.id)}]);
+ assert.equal(await by(fromCoach.id),'coach','the client cannot relabel a coach upload');
+ const direct=photo(a,await stored(db,P,`${a}/${uuid()}.jpg`));
+ await assert.rejects(()=>db.query("insert into panda_records(kind,id,owner_id,data) values('photos',$1,$2,$3)",[direct.id,a,JSON.stringify(direct)]),/Only the client or the coach can add a progress photo/);
+ pass('Each progress photo records who added it (client or coach), set by the database from the signed-in account: a value sent by the browser is replaced, later saves keep the first value, and a write by anyone else is refused');
 
  // --- panda_save: coach images --------------------------------------------------------------------
  const rMain=await stored(db,C,`recipes/${uuid()}.jpg`),rid='recipe-image:test1';
@@ -247,4 +263,4 @@ async function sql({PGlite,bootstrap,migrations},pass){
  pass('Migration 033 stops, changing nothing, if bucket versioning is on (deleted photos would be kept as old versions)');
 }
 
-module.exports={sql,storageStandIn};
+module.exports={sql,storageStandIn,helpers:{install,accounts,ids,uuid,thumb}};

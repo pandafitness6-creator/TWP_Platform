@@ -31,3 +31,4 @@
 202612110031_signup_mapping.sql
 202612170032_intake_consent_record.sql
 202612220033_media_storage.sql
+202612220034_photo_uploader.sql

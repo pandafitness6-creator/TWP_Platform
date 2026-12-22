@@ -15,6 +15,7 @@
     "manifest": "node scripts/manifest.mjs",
     "dev": "wrangler pages dev public",
     "test": "cd tests && node verify.cjs ..",
+    "test:browser": "node tests/browser-media.mjs",
     "configure": "node scripts/target.mjs configure",
     "configure:dev": "node scripts/target.mjs configure dev",
     "configure:prod": "node scripts/target.mjs configure prod",
