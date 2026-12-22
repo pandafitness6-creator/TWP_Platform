@@ -6,6 +6,7 @@
 // returns two small JPEG blobs; tests/browser-media.mjs checks the real prepare() in Edge or Chrome.
 // IntersectionObserver is under the test's control: reveal() marks every watched image as visible.
 const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
 const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
 const {helpers:{install,accounts,ids,uuid,thumb}}=require('./media-storage.cjs');
 
@@ -13,6 +14,9 @@ const P='progress-photos',C='coach-media';
 const one=async(db,sql,args)=>(await db.query(sql,args)).rows[0];
 // The smallest well-formed JPEG header: SOI, an APP0 JFIF segment, EOI.
 const JPEG=Buffer.from('ffd8ffe000104a46494600010100000100010000ffd9','hex');
+// A real HEIC photo (480 x 360, with EXIF GPS), made with libheif; see tests/fixtures/README.md.
+const HEIC=fs.readFileSync(path.join(__dirname,'fixtures/photo.heic'));
+const HEIC_MESSAGE='This photo is in HEIC format (the iPhone camera format), which this browser cannot open. Save it as a JPG and choose it again, or add it from your iPhone.';
 
 // One backend per browser: REST, RPC and Storage, all as `user`, one request at a time.
 function backend(db,user,log){
@@ -64,7 +68,8 @@ async function session(html,db,uid,login){
   const [status,data]=await route(options.method||'GET',u.pathname+u.search,body,options.headers||{});
   return {ok:status<300,status,text:async()=>data===undefined?'':JSON.stringify(data)};
  };
- // Instead of resizing: a full image and a thumbnail as small JPEG blobs.
+ // Instead of resizing: a full image and a thumbnail as small JPEG blobs. The real one is kept for the HEIC checks.
+ t.realPrepare=t.w.PandaMedia.prepare;
  t.w.PandaMedia.prepare=async()=>({full:{blob:new t.w.Blob([JPEG],{type:'image/jpeg'}),width:1600,height:1200},thumb:{blob:new t.w.Blob([JPEG],{type:'image/jpeg'}),width:400,height:300}});
  await until(()=>t.w.document.querySelector('[data-auth-form="login"]'),'login form');
  const f=t.w.document.querySelector('[data-auth-form="login"]');f.querySelector('[name="username"]').value=login;f.querySelector('[name="password"]').value='correct-password';
@@ -184,6 +189,38 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
   assert.deepEqual([...M.metadata(new Uint8Array(exif))],['exif']);assert.deepEqual([...M.metadata(new Uint8Array(xmp))],['xmp']);assert.deepEqual([...M.metadata(new Uint8Array(JPEG))],[]);
   assert.throws(()=>M.metadata(new Uint8Array([0x89,0x50,0x4e,0x47])),/not a JPEG/);
   pass('Large views ask for the full image and everything else for the thumbnail; only bucket paths are treated as stored files; sizes fit 1600 px / 400 px without enlarging; the metadata check finds EXIF and XMP blocks and passes a clean JPEG');
+
+  // --- HEIC ------------------------------------------------------------------------------------------------
+  // What Chrome 159 and Edge 159 on Windows do with an iPhone HEIC photo (measured with tests/fixtures/photo.heic):
+  // the file has no type, createImageBitmap rejects and <img> fires error.
+  const w=a.w,stubs={prepare:M.prepare,createImageBitmap:w.createImageBitmap,Image:w.Image,getContext:w.HTMLCanvasElement.prototype.getContext,toBlob:w.HTMLCanvasElement.prototype.toBlob};
+  try{
+   w.PandaMedia.prepare=a.realPrepare;
+   w.createImageBitmap=()=>Promise.reject(new w.DOMException('The source image could not be decoded.','InvalidStateError'));
+   w.Image=class{set src(v){setTimeout(()=>this.onerror?.(),0);}};
+   assert.equal(await M.heic(new w.File([HEIC],'IMG_0001',{type:''})),true,'recognised from the header alone');
+   assert.equal(await M.heic(new w.File([JPEG],'phone.jpg',{type:'image/jpeg'})),false);
+   assert.equal(await M.heic(new w.File([Buffer.from('0000001c667479706176696600000000617669666d696631','hex')],'x',{type:''})),false,'AVIF is not HEIC');
+   assert.equal(M.choosable(new w.File([HEIC],'IMG_0001.HEIC',{type:''})),true);assert.equal(M.choosable(new w.File(['x'],'notes.pdf',{type:'application/pdf'})),false);
+   await a.go('#/progress',()=>a.$('[data-action=photo]'),'progress page again');
+   for(const file of [new w.File([HEIC],'IMG_0001.HEIC',{type:''}),new w.File([HEIC],'IMG_0001.jpg',{type:'image/jpeg'})]){
+    const uploads=a.log.uploads.length,saves=a.log.saves.length;
+    a.$('[data-action=photo]').click();await until(()=>a.modal()?.querySelector('[data-form=photo]'),'photo form');
+    const form=a.modal().querySelector('[data-form=photo]');Object.defineProperty(form.querySelector('[name=file]'),'files',{value:[file]});
+    form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
+    const shown=()=>[...a.d.querySelectorAll('#modal .form-error,.toast,[role=alert]')].map(x=>x.textContent).find(x=>x.includes('HEIC'));
+    await until(shown,'HEIC message for '+file.name);assert.equal(shown(),HEIC_MESSAGE,file.name);
+    assert.equal(a.log.uploads.length,uploads,'nothing is uploaded');assert.equal(a.log.saves.length,saves,'nothing is saved');
+    a.d.querySelector('#modal').close();await tick(40);
+   }
+   // Safari opens HEIC: there the photo is converted like any other, to a 1600 px JPEG and a 400 px thumbnail.
+   w.createImageBitmap=async()=>({width:3024,height:4032,close(){}});
+   w.HTMLCanvasElement.prototype.getContext=function(){return {fillRect(){},drawImage(){},fillStyle:''};};
+   w.HTMLCanvasElement.prototype.toBlob=function(cb){setTimeout(()=>cb(new w.Blob([JPEG],{type:'image/jpeg'})),0);};
+   const out=await M.prepare(new w.File([HEIC],'IMG_0001.HEIC',{type:'image/heic'}));
+   assert.deepEqual([out.full.blob.type,out.full.width,out.full.height,out.thumb.width,out.thumb.height],['image/jpeg',1200,1600,300,400]);
+  }finally{w.PandaMedia.prepare=stubs.prepare;w.createImageBitmap=stubs.createImageBitmap;w.Image=stubs.Image;w.HTMLCanvasElement.prototype.getContext=stubs.getContext;w.HTMLCanvasElement.prototype.toBlob=stubs.toBlob;}
+  pass('HEIC: a photo Chrome or Edge cannot open (no type, or renamed .jpg) is recognised from its header and refused with a message that says so, with nothing uploaded or saved; where the browser opens HEIC (Safari) it is converted to JPEG like any photo');
 
   // --- Demo: no uploads ----------------------------------------------------------------------------------
   const demo=portal(html);windows.push(demo);await tick(150);demo.w.PandaCloud.demo();

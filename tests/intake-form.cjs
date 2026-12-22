@@ -81,6 +81,9 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  // 5. Field-level validation names the question, never the answer, and nothing is sent.
  t.set('experience_years','2.5');t.set('squat.type','1rm');t.set('squat.value','100');t.tick('squat.estimated');
  t.set('bench_press.type','working_set');t.set('bench_press.value','60');t.set('bench_press.reps','25');
+ // The hashchange that sign-in queued (#/dashboard) can arrive after the form is shown: it must not redraw the form.
+ const shown=t.form();t.w.dispatchEvent(new t.w.HashChangeEvent('hashchange',{oldURL:'https://panda.test/',newURL:'https://panda.test/#/dashboard'}));await tick(60);
+ assert.equal(t.form(),shown,'a late hashchange for the address already shown must not redraw the form');assert.equal(t.form().elements.namedItem('bench_press.reps').value,'25');
  const sent=t.saves.length;t.click('[data-action="intake-save"]');await until(()=>t.error(),'reps error');
  assert.equal(t.error(),'Enter 1–20 reps for your bench press working set.');assert(!t.error().includes('25'));assert.equal(t.saves.length,sent);
  t.set('bench_press.reps','8');t.next();await until(()=>t.step()===3,'step 4');
@@ -88,7 +91,7 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  assert.deepEqual(x.training.lifts.squat,{type:'1rm',value:100,unit:'kg',reps:null,estimated:true});
  assert.deepEqual(x.training.lifts.bench_press,{type:'working_set',value:60,unit:'kg',reps:8,estimated:false});
  assert.deepEqual(x.training.lifts.deadlift,{type:'unknown',value:null,unit:'kg',reps:null,estimated:false});
- pass('Invalid answers are refused in the browser with a message that names the question (not the value); valid lifts save in the agreed shape');
+ pass('Invalid answers are refused in the browser with a message that names the question (not the value); valid lifts save in the agreed shape; a late hashchange from sign-in does not redraw the form or lose typed answers');
 
  // 6. Steps 4–6 can be skipped; submit is blocked until everything required, including consent, is answered.
  t.box('focus_muscles','Glutes');t.box('focus_muscles','Back');t.next();await until(()=>t.step()===4,'step 5');
@@ -104,8 +107,12 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  t.set('days_per_week','3');t.set('minutes_per_session','60');t.next();await until(()=>t.step()===5,'gym again');
  before=t.saves.length;t.click('[data-action="intake-submit"]');await until(()=>t.error(),'consent required');
  assert.equal(t.error(),'Before you submit, answer: Health information consent (step 6).');
+ // A background refresh that brings a change must not redraw the page while that message is shown.
+ const blocked=t.form();await db.query("update panda_records set data=jsonb_set(data,'{name}','\"TRAIN WITH PANDA · refreshed\"'),revision=revision+1,updated_at=now() where kind='settings' and id='brand'");
+ t.w.dispatchEvent(new t.w.Event('panda:cloud-stale'));await tick(300);
+ assert.equal(t.form(),blocked,'a refresh must wait while an error message is shown');assert.equal(t.error(),'Before you submit, answer: Health information consent (step 6).');
  assert.equal(t.saves.length,before);assert.equal((await intakeRow(db,ids.kai)).status,'draft');
- pass('Steps 4–6 can be skipped and finished later; Submit is blocked in the browser, with nothing sent, until consent (and the rest of what the database requires) is answered');
+ pass('Steps 4–6 can be skipped and finished later; Submit is blocked in the browser, with nothing sent, until consent (and the rest of what the database requires) is answered; a background refresh waits while that message is shown');
 
  // 7. Submit, then read-only.
  t.tick('consent');t.click('[data-action="intake-submit"]');await until(()=>t.d.querySelector('.intake-locked'),'read-only after submit');

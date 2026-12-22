@@ -19,6 +19,10 @@ const FOLDER=new RegExp('^(?:'+UUID+'|exercises|recipes|articles)$');
 const LIFETIME={'progress-photos':300,'coach-media':3600};
 const FULL=1600,THUMB=400,LIMIT=1048576,MARGIN=30000;
 const TYPES=['image/jpeg','image/png','image/webp'],MAX_INPUT=25*1024*1024;
+// HEIC/HEIF, the iPhone camera's format. Safari opens it; Chrome and Edge do not (on Windows they also report
+// no type for it). Safari on iPhone usually hands over a JPEG copy, because the file inputs do not list HEIC.
+const HEIC_TYPES=['image/heic','image/heif','image/heic-sequence','image/heif-sequence'],HEIC_BRANDS=['heic','heix','hevc','hevx','heim','heis','hevm','hevs'];
+const HEIC_MESSAGE='This photo is in HEIC format (the iPhone camera format), which this browser cannot open. Save it as a JPG and choose it again, or add it from your iPhone.';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const svg=body=>'data:image/svg+xml,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120">${body}</svg>`);
 const PENDING=svg('<rect width="160" height="120" fill="#151b1c"/>');
@@ -52,11 +56,23 @@ function metadata(input){
  }
  return found;
 }
+// A first check when a file is chosen: a JPG, PNG or WebP, or something that may be HEIC (named or typed so, or with
+// no type, as Chrome and Edge on Windows report it). prepare() decides from the file itself.
+const choosable=file=>!!file&&(TYPES.includes(file.type)||HEIC_TYPES.includes(file.type)||file.type===''||/\.(?:heic|heif|hif)$/i.test(file.name||''));
+// Recognised by type, by name, or by the file's own header (ftyp box), so a renamed or untyped file counts too.
+async function heic(file){
+ if(HEIC_TYPES.includes(file.type)||/\.(?:heic|heif|hif)$/i.test(file.name||''))return true;
+ const b=new Uint8Array(await file.slice(0,64).arrayBuffer());
+ if(b.length<16||String.fromCharCode(...b.subarray(4,8))!=='ftyp')return false;
+ const end=Math.min(b.length,(b[0]<<24|b[1]<<16|b[2]<<8|b[3])>>>0),brands=[];
+ for(let i=8;i+4<=end;i+=4)if(i!==12)brands.push(String.fromCharCode(...b.subarray(i,i+4)));
+ return brands.some(x=>HEIC_BRANDS.includes(x))||(brands.some(x=>x==='mif1'||x==='msf1')&&!brands.some(x=>x==='avif'||x==='avis'));
+}
 async function decode(file){
  // from-image applies the phone's rotation while drawing, so the stored photo is the right way up.
  if(typeof createImageBitmap==='function'){try{return await createImageBitmap(file,{imageOrientation:'from-image'});}catch{}}
  const url=URL.createObjectURL(file);
- try{const im=new Image();await new Promise((resolve,reject)=>{im.onload=resolve;im.onerror=()=>reject(Error('This image could not be opened. Choose a JPG, PNG or WebP photo.'));im.src=url;});return im;}
+ try{const im=new Image();await new Promise((resolve,reject)=>{const fail=()=>reject(Error('This image could not be opened. Choose a JPG, PNG or WebP photo.')),timer=setTimeout(fail,30000);im.onload=()=>{clearTimeout(timer);resolve();};im.onerror=()=>{clearTimeout(timer);fail();};im.src=url;});return im;}
  finally{URL.revokeObjectURL(url);}
 }
 const toBlob=(canvas,quality)=>new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('This browser could not prepare the photo.')),'image/jpeg',quality));
@@ -74,9 +90,13 @@ async function encode(source,width,height,max,qualities){
 }
 // The photo and its thumbnail, as metadata-free JPEG blobs no larger than the bucket's 1 MiB.
 async function prepare(file){
- if(!file||!TYPES.includes(file.type))throw Error('Choose a JPG, PNG or WebP photo.');
+ if(!file)throw Error('Choose a JPG, PNG or WebP photo.');
+ const isHeic=await heic(file);
+ if(!TYPES.includes(file.type)&&!isHeic)throw Error('Choose a JPG, PNG or WebP photo.');
  if(file.size>MAX_INPUT)throw Error('Choose a photo smaller than 25 MB.');
- const source=await decode(file),width=source.width||source.naturalWidth,height=source.height||source.naturalHeight;
+ // A HEIC photo goes through like any other where the browser can open it (Safari), and comes out as JPEG.
+ let source;try{source=await decode(file);}catch(err){throw isHeic?Error(HEIC_MESSAGE):err;}
+ const width=source.width||source.naturalWidth,height=source.height||source.naturalHeight;
  try{
   if(width<100||height<100)throw Error('Choose an image at least 100 × 100 pixels.');
   const full=await encode(source,width,height,FULL,[.82,.74,.66,.58,.5])||await encode(source,width,height,Math.round(FULL*.75),[.7,.55,.45]);
@@ -161,6 +181,6 @@ document.addEventListener?.('error',event=>{
 },true);
 if(typeof MutationObserver==='function'&&document.documentElement)new MutationObserver(records=>{for(const r of records)for(const node of r.addedNodes)if(node.nodeType===1){if(node.matches?.('img[data-panda-media]'))watch(node);else scan(node);}}).observe(document.documentElement,{childList:true,subtree:true});
 
-const api={bucketOf,thumbOf,fit,metadata,prepare,upload,link,slot,scan,forget,LIFETIME,FULL,THUMB,LIMIT};
+const api={bucketOf,thumbOf,fit,metadata,heic,choosable,prepare,upload,link,slot,scan,forget,LIFETIME,FULL,THUMB,LIMIT};
 window.PandaMedia=api;
 })();

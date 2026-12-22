@@ -139,8 +139,8 @@
     "Save draft on a step sends one atomic batch (clients, then client_intake) with the fixed event label; continuing without changes saves nothing",
     "Save and continue on step 2 saves only the intake and opens step 3; unticked conditions are saved as \"no\" once the list is confirmed",
     "Returning to the intake resumes at the first unfinished step (step 3), with steps 1 and 2 marked complete",
-    "Invalid answers are refused in the browser with a message that names the question (not the value); valid lifts save in the agreed shape",
-    "Steps 4–6 can be skipped and finished later; Submit is blocked in the browser, with nothing sent, until consent (and the rest of what the database requires) is answered",
+    "Invalid answers are refused in the browser with a message that names the question (not the value); valid lifts save in the agreed shape; a late hashchange from sign-in does not redraw the form or lose typed answers",
+    "Steps 4–6 can be skipped and finished later; Submit is blocked in the browser, with nothing sent, until consent (and the rest of what the database requires) is answered; a background refresh waits while that message is shown",
     "Submitting stores the intake as submitted (server-stamped snapshot); the page becomes read-only and explains that the coach can reopen it; Home no longer redirects",
     "The profile fields and the intake save atomically: when the database refuses the intake, the profile change in the same batch is not saved either",
     "A client who must still change their password sees the password form, not the intake (no records are loaded)",
@@ -185,6 +185,7 @@
     "Another client sees none of the first client's photo records, cannot get a signed link for one, and cannot upload into their folder",
     "Coach media: the coach uploads under recipes/ and the record keeps the path; a client reads it through a 1-hour signed link but cannot upload; inline image data is refused online",
     "Large views ask for the full image and everything else for the thumbnail; only bucket paths are treated as stored files; sizes fit 1600 px / 400 px without enlarging; the metadata check finds EXIF and XMP blocks and passes a clean JPEG",
+    "HEIC: a photo Chrome or Edge cannot open (no type, or renamed .jpg) is recognised from its header and refused with a message that says so, with nothing uploaded or saved; where the browser opens HEIC (Safari) it is converted to JPEG like any photo",
     "In the local demo, uploading a photo is refused with \"Photos are available in your coaching portal.\""
   ],
   "limits": [

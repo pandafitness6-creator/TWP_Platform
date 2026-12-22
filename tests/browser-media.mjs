@@ -3,6 +3,8 @@
 // Opens headless Microsoft Edge or Google Chrome on a page that builds phone-style JPEGs carrying GPS
 // coordinates, an XMP block and a rotation tag, runs them through PandaMedia.prepare(), and checks the
 // output: JPEG, no EXIF/GPS/XMP left, 1600 px / 400 px long edges, under 1 MiB, the right way up.
+// It also gives prepare() a real iPhone-style HEIC photo (tests/fixtures/photo.heic, with no type, and renamed
+// .jpg): a browser that cannot open HEIC must refuse it with the HEIC message; one that can must return clean JPEG.
 // Nothing leaves this machine: the page is a local file and makes no network request.
 import fs from 'node:fs';
 import os from 'node:os';
@@ -16,6 +18,7 @@ const browser=candidates.find(p=>fs.existsSync(p));
 if(!browser){console.log('SKIP no Edge or Chrome found (set PANDA_BROWSER to a Chromium-based browser).');process.exit(0);}
 
 const media=fs.readFileSync(path.join(root,'src/js/16-media.js'),'utf8');
+const heic=fs.readFileSync(path.join(root,'tests/fixtures/photo.heic')).toString('base64');
 const page=`<!doctype html><meta charset="utf-8"><title>panda-media-check</title><pre id="out">running</pre><script>${media}</script><script>
 // A TIFF/EXIF block: IFD0 with Orientation=6 (rotate 90° clockwise) and a GPS IFD (25°12'N, 55°16'E).
 function exifBlock(){
@@ -59,6 +62,12 @@ window.checkDone=(async()=>{const results=[];
      has_exif_text:raw.includes('Exif\\0'),has_gps_text:/GPS|xmpmeta|25,12N/.test(raw),top:await pixel(part.blob,.5,.1),bottom:await pixel(part.blob,.5,.9)};}
    results.push(r);
   }
+  const heic=Uint8Array.from(atob('${heic}'),c=>c.charCodeAt(0));
+  for(const [name,type] of [['IMG_0001.HEIC',''],['IMG_0001.jpg','image/jpeg']]){
+   try{const {full,thumb}=await PandaMedia.prepare(new File([heic],name,{type}));
+    results.push({heic:name,opened:true,parts:await Promise.all([full,thumb].map(async p=>({type:p.blob.type,width:p.width,height:p.height,metadata:PandaMedia.metadata(new Uint8Array(await p.blob.arrayBuffer()))})))});}
+   catch(err){results.push({heic:name,opened:false,message:String(err&&err.message||err)});}
+  }
  }catch(err){results.push({error:String(err&&err.message||err)});}
  document.getElementById('out').textContent='done';return results;
 })();
@@ -90,6 +99,12 @@ try{
  const results=await evaluate();
  for(const r of results){
   if(r.error){check(false,r.error);continue;}
+  if(r.heic){
+   console.log(`\nHEIC photo as ${r.heic}: ${r.opened?'opened by this browser and converted':'not opened: '+r.message}`);
+   if(r.opened)check(r.parts.every(p=>p.type==='image/jpeg'&&!p.metadata.length),'HEIC '+r.heic+' comes out as JPEG without metadata');
+   else check(/HEIC format/.test(r.message),'HEIC '+r.heic+' is refused with the HEIC message');
+   continue;
+  }
   console.log(`\n${r.label}: input ${r.input_bytes} bytes, metadata ${JSON.stringify(r.input_metadata)}`);
   for(const k of ['full','thumb'])console.log(`  ${k}: ${r[k].width}x${r[k].height}, ${r[k].bytes} bytes, ${r[k].type}, quality ${r[k].quality}, metadata ${JSON.stringify(r[k].metadata)}, top ${r[k].top}, bottom ${r[k].bottom}`);
   check(r.input_metadata.includes('exif')&&r.input_metadata.includes('xmp'),'the test input carries EXIF (GPS) and XMP');
