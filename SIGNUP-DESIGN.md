@@ -33,7 +33,7 @@ Status: **built** (2026-11-16): `supabase/functions/panda-signup/` (logic in `ha
 
 | Variable | Line | Use |
 |---|---|---|
-| `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `SUPABASE_ANON_KEY` | 3–5 | Built in. The service key is the default credential for `request()` (`:12`). |
+| `SUPABASE_URL`, `SUPABASE_SECRET_KEYS` / `SUPABASE_PUBLISHABLE_KEYS` (the `default` entry), else the legacy `SUPABASE_SERVICE_ROLE_KEY` / `SUPABASE_ANON_KEY` | `_shared/keys.js` | Built in. The secret key is the default credential for `request()`, sent only in the `apikey` header (a legacy JWT key also as the bearer). Without a URL or keys the function answers 503 `not_configured`. |
 | `PANDA_AUTH_DOMAIN` | 6 | Defaults to `accounts.panda.invalid`. Auth "emails" are `username@domain`. **These are not real addresses.** |
 | `PANDA_ALLOWED_ORIGINS` | 7 | A comma-separated list, trimmed, with empty entries dropped. |
 
@@ -149,7 +149,7 @@ Verification in `panda-signup`, before any database work:
 
 | Secret | Portal side | Website side |
 |---|---|---|
-| `PANDA_SIGNUP_HMAC_KEYS` (for example `k1:<base64 32 bytes>,k0:<old>`) | `supabase secrets set … --project-ref …`, read with `Deno.env.get`. Never in `config.toml`, the repo or `.env.local`. **Do not name it `PANDA_PUBLIC_*`**: the build copies public values into the frontend (`.env.example:1`, `scripts/public-config.mjs`). | Laravel `.env` (`PANDA_SIGNUP_KEY_ID`, `PANDA_SIGNUP_KEY`), read only in `config/services.php`. The `.env` file must sit **outside the web root** (the cPanel document root must be Laravel's `/public`), with mode 600/640 and not in git. After `config:cache` the value also sits in `bootstrap/cache/config.php`, which needs the same protection. Never pass it to Blade or JavaScript, and never log request headers. |
+| `PANDA_SIGNUP_HMAC_KEYS` (for example `k1:<base64 32 bytes>,k0:<old>`; key id `k1` on development, `prod1` on production, see DEPLOY.md section 0) | `supabase secrets set … --project-ref …`, read with `Deno.env.get`. Never in `config.toml` or the repo, and not kept in `.env.local` or `.env.production` (`.env.production.example` lists the name only, as a reminder). **Do not name it `PANDA_PUBLIC_*`**: the build copies public values into the frontend (`.env.example:1`, `scripts/public-config.mjs`). | Laravel `.env` (`PANDA_SIGNUP_KEY_ID`, `PANDA_SIGNUP_KEY`), read only in `config/services.php`. The `.env` file must sit **outside the web root** (the cPanel document root must be Laravel's `/public`), with mode 600/640 and not in git. After `config:cache` the value also sits in `bootstrap/cache/config.php`, which needs the same protection. Never pass it to Blade or JavaScript, and never log request headers. |
 | `PANDA_SETUP_TOKEN_KEY` (§4.3) | Supabase secret only | **Not shared** with the website |
 | `PANDA_PORTAL_URL` (base for setup links) | Supabase secret or variable | – |
 | Service-role key | Edge Function built-in only (as now) | **Never** |

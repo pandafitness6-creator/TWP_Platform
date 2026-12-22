@@ -1,8 +1,45 @@
 # Deploy to your own Cloudflare and Supabase accounts
 
+## 0. Two environments: development and production
+
+The portal runs in two completely separate environments. Each has its own Supabase project, its own Cloudflare Pages project and its own settings file:
+
+| | Settings file (gitignored) | Template (tracked) | Scripts |
+|---|---|---|---|
+| Development | `.env.local` | `.env.example` | `npm run db:push:dev`, `deploy:dev`, `preview:dev`, `configure:dev`, `bootstrap:coach:dev` |
+| Production | `.env.production` | `.env.production.example` | `npm run db:push:prod`, `deploy:prod`, `preview:prod`, `configure:prod`, `bootstrap:coach:prod` |
+
+Every script that writes to a Supabase project or to Cloudflare goes through `scripts/target.mjs`. It loads only that environment's file and stops, doing nothing, when:
+
+- `PANDA_ENV` in the file is not the environment of the script (`dev` in `.env.local`, `prod` in `.env.production`);
+- `PANDA_PUBLIC_SUPABASE_URL` is not `https://<PANDA_PROJECT_REF>.supabase.co`;
+- the publishable key is a secret key;
+- the two files name the same Supabase project or the same Pages project (it reads only those two values from the other file).
+
+The plain scripts (`npm run deploy`, `preview`, `configure`, `bootstrap:coach`, `db:push`) have no environment and only say which ones to use. Production steps that write show the project and ask you to type the production project ref; anything else, or no answer, stops.
+
+- `db:push:<env>` links the Supabase CLI to that project, reads the link back and stops if it is not that project, lists local and remote migrations, does a dry run, then applies the migrations. After a production push the CLI is unlinked, so a stray plain `supabase db push` cannot reach production.
+- `deploy:<env>` writes `deployment-config.json` for that environment, builds and checks `public/`, stops unless the connection baked into `public/index.html` is that environment's (and no secret key or password is in `public/`), deploys both Edge Functions with `--project-ref`, then publishes `public/` to that environment's Pages project.
+- `preview:<env>` does the same build and checks and publishes a preview (branch `panda-review`) of that environment's Pages project. It deploys no functions.
+
+The Supabase CLI is a pinned devDependency (`supabase` 2.119.0) and the scripts always use that copy; Wrangler is pinned too. For a CLI command of your own, use the project's copy: `npx supabase …`. Always pass `--project-ref` to commands that accept it.
+
+The settings in each file:
+
+- `PANDA_ENV`: `dev` or `prod`.
+- `PANDA_PROJECT_REF`: the project's 20-letter ref.
+- `PANDA_PAGES_PROJECT`: the Cloudflare Pages project for this environment.
+- `PANDA_PORTAL_URL`: the portal's address in this environment.
+- `PANDA_PUBLIC_SUPABASE_URL`, `PANDA_PUBLIC_SUPABASE_KEY`: the project URL and its publishable key (`sb_publishable_…`). These are published in the page.
+- `PANDA_SERVER_SECRET_KEY`, `PANDA_BOOTSTRAP_USERNAME`, `PANDA_BOOTSTRAP_PASSWORD`: only while creating the first coach. Delete the key and the password afterwards. The old name `PANDA_SERVER_SERVICE_ROLE_KEY` is still accepted.
+
+Edge Function secrets are set on each project with `npx supabase secrets set NAME=value --project-ref <ref>`; no script reads them from these files. `.env.production.example` lists them so none is forgotten.
+
+**Website signing key ids.** Development keeps its current key id, `k1`. Production uses key id `prod1` (`PANDA_SIGNUP_HMAC_KEYS="prod1:<base64>"`, and `PANDA_SIGNUP_KEY_ID=prod1` on the live website). No code change is involved: any id of 1–32 letters, digits, `_` or `-` works. Separate ids make a mix-up obvious: a request signed for development that reaches production is refused as `unknown_key`, not as a bad signature.
+
 ## 1. Requirements and location
 
-Install Node.js >=22.13, npm and the official Supabase CLI. Use a supported current Node release. Install Git only if you want to explore the history bundle. Open a terminal INSIDE the extracted Train-With-Panda directory. Do not publish the whole package.
+Install Node.js >=22.13 and npm. Use a supported current Node release. Install Git only if you want to explore the history bundle. Open a terminal INSIDE the extracted Train-With-Panda directory. Do not publish the whole package.
 
 Run:
 
@@ -10,48 +47,49 @@ Run:
 npm ci
 ```
 
-## 2. Create and install your database
-
-In your Supabase account create a new project, choose a region and retain its database password privately. Obtain the project reference, HTTPS project URL, public Publishable (or legacy anon) key and legacy service_role key from the project settings. Only public URL/key belong in the browser. The service_role key is used locally once to create the coach.
-
-With the Supabase CLI installed:
+This also installs the pinned Supabase CLI and Wrangler. Sign the CLIs in to your own accounts once:
 
 ```sh
-supabase login
-supabase link --project-ref YOUR_PROJECT_REF
-supabase migration list
-supabase db push --dry-run
-supabase db push
+npx supabase login
+npx wrangler login
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 32 migrations in supabase/migrations/. These commands are for your linked project; inspect the project reference before applying them. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+## 2. Create and install your database
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 32 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using supabase migration repair --status applied VERSION (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+In your Supabase account create a new project, choose a region and retain its database password privately. From the project settings obtain the project reference, the HTTPS project URL, the publishable key (`sb_publishable_…`) and the secret key (`sb_secret_…`). New projects have only these keys; projects with the legacy `anon` / `service_role` keys work too. Only the URL and the publishable key belong in the browser. The secret key is used locally once, to create the coach.
 
-Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app.
+Copy the template for the environment (`.env.example` to `.env.local`, or `.env.production.example` to `.env.production`) and fill in the guard and public values (section 0). Then:
+
+```sh
+npm run db:push:dev      # or: npm run db:push:prod
+```
+
+This creates all tables, RLS rules, database functions and shipped library content using the 32 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 32 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+
+Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
 ## 3. Reserve your Cloudflare Pages project
 
-Authenticate with YOUR Cloudflare account and create a Pages project. Replace panda-customer-portal consistently with a unique name you choose; update name in wrangler.jsonc as well.
+Create one Pages project per environment, with different names, and put each name in that environment's `PANDA_PAGES_PROJECT`:
 
 ```sh
-npx wrangler login
 npx wrangler whoami
-npx wrangler pages project create panda-customer-portal --production-branch main
+npx wrangler pages project create YOUR_PAGES_PROJECT --production-branch main
 ```
 
-This handover uses static Cloudflare Pages, with no Worker API, KV, D1 or R2 binding. Its backend is Supabase. The production origin will normally be https://panda-customer-portal.pages.dev; use the actual address reported for YOUR project.
+This handover uses static Cloudflare Pages, with no Worker API, KV, D1 or R2 binding. Its backend is Supabase. The portal's address will normally be https://YOUR_PAGES_PROJECT.pages.dev; use the actual address reported for YOUR project as `PANDA_PORTAL_URL`.
 
-## 4. Deploy the account-management function
+## 4. Edge Function secrets
 
 Allow your exact app origin (scheme and hostname, no trailing slash):
 
 ```sh
-supabase secrets set PANDA_ALLOWED_ORIGINS=https://panda-customer-portal.pages.dev --project-ref YOUR_PROJECT_REF
-supabase functions deploy panda-accounts --project-ref YOUR_PROJECT_REF
+npx supabase secrets set PANDA_ALLOWED_ORIGINS=https://YOUR_PAGES_PROJECT.pages.dev --project-ref YOUR_PROJECT_REF
 ```
 
-supabase/config.toml sets verify_jwt=false at the gateway. The function itself validates each request token against Supabase Auth and checks the authoritative account/role table. Keep these checks intact. Its built-in server environment uses SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and SUPABASE_ANON_KEY. Do not copy server keys into Cloudflare static assets.
+The functions themselves are deployed by `npm run deploy:<env>` (section 6). supabase/config.toml sets verify_jwt=false at the gateway. The function itself validates each request token against Supabase Auth and checks the authoritative account/role table. Keep these checks intact. The functions get the project's keys from Supabase: the `default` entries of `SUPABASE_SECRET_KEYS` and `SUPABASE_PUBLISHABLE_KEYS` first, the legacy `SUPABASE_SERVICE_ROLE_KEY` and `SUPABASE_ANON_KEY` if those are missing. Without a URL or keys both functions answer 503 `not_configured`. Calls made with an API key alone send it only in the `apikey` header. Do not copy server keys into Cloudflare static assets.
 
 If using multiple origins, pass the complete comma-separated PANDA_ALLOWED_ORIGINS value in quotes. Do not allow '*'. When adding a custom domain, update the allowed origins and Supabase Auth URL configuration (Site URL and any needed redirect URLs) to your own addresses. For a separate preview deployment allow that exact preview origin too.
 
@@ -59,13 +97,12 @@ If using multiple origins, pass the complete comma-separated PANDA_ALLOWED_ORIGI
 
 Only needed if your website creates client accounts after payment (SIGNUP-DESIGN.md). The website's server calls `panda-signup` with an HMAC-signed request; the function creates an onboarding client and returns a one-time setup link (48 hours) that the website emails to the customer. The portal itself still sends no email.
 
-Generate two separate random keys (for example `openssl rand -base64 32`, twice). The signing key is shared with the website; the token key never leaves Supabase.
+Generate two separate random keys (for example `openssl rand -base64 32`, twice). The signing key is shared with the website; the token key never leaves Supabase. Use a new pair for each environment. The key id is `k1` on development and `prod1` on production (section 0).
 
 ```sh
-supabase secrets set PANDA_SIGNUP_HMAC_KEYS="k1:SIGNING_KEY_BASE64" --project-ref YOUR_PROJECT_REF
-supabase secrets set PANDA_SETUP_TOKEN_KEY="TOKEN_KEY_BASE64" --project-ref YOUR_PROJECT_REF
-supabase secrets set PANDA_PORTAL_URL=https://panda-customer-portal.pages.dev --project-ref YOUR_PROJECT_REF
-supabase functions deploy panda-signup --project-ref YOUR_PROJECT_REF
+npx supabase secrets set PANDA_SIGNUP_HMAC_KEYS="prod1:SIGNING_KEY_BASE64" --project-ref YOUR_PROJECT_REF
+npx supabase secrets set PANDA_SETUP_TOKEN_KEY="TOKEN_KEY_BASE64" --project-ref YOUR_PROJECT_REF
+npx supabase secrets set PANDA_PORTAL_URL=https://YOUR_PAGES_PROJECT.pages.dev --project-ref YOUR_PROJECT_REF
 ```
 
 PANDA_ALLOWED_ORIGINS (section 4) must include the portal address, because the setup page calls this function from the browser. Do NOT add the website's address: its call is server-to-server. Optional: PANDA_SIGNUP_MAX_PER_HOUR (default 60) caps new accounts per hour. Never name these secrets PANDA_PUBLIC_*.
@@ -73,7 +110,7 @@ PANDA_ALLOWED_ORIGINS (section 4) must include the portal address, because the s
 Website side (Laravel): keep the key id and signing key in the website's `.env` (outside the web root, not in git), read them only in `config/services.php`, and never log request headers or response bodies (the response contains the setup link). Each request:
 
 - `POST https://YOUR_PROJECT.supabase.co/functions/v1/panda-signup` with a JSON body, for example `{"action":"create_client","order_ref":"WEB-1001","email":"…","name":"…","slug":"elite-3-months","paid_at":"2026-11-16T10:00:00Z","amount":499,"currency":"AED"}` (amount, currency and paid_at are optional) or `{"action":"resend_setup","order_ref":"WEB-1001"}`.
-- Headers `X-Panda-Key-Id: k1`, `X-Panda-Timestamp: <unix seconds>`, `X-Panda-Nonce: <new UUID per attempt>` and `X-Panda-Signature: v1=<hex HMAC-SHA256(key, canonical)>`, where canonical is `"v1
+- Headers `X-Panda-Key-Id: <key id>` (`k1` on development, `prod1` on production), `X-Panda-Timestamp: <unix seconds>`, `X-Panda-Nonce: <new UUID per attempt>` and `X-Panda-Signature: v1=<hex HMAC-SHA256(key, canonical)>`, where canonical is `"v1
 " + timestamp + "
 " + nonce + "
 POST
@@ -81,52 +118,45 @@ POST
 " + hex(SHA-256(exact body bytes))`. In PHP: `hash_hmac('sha256', $canonical, base64_decode($key))`.
 - Branch on the response's `code` and `retryable`, never on `message`. `created` (201) and `already_created` (200) are success; send the email with `setup_url`. Retry `retryable: true` responses (409/429/5xx, honour `Retry-After`) with a new nonce; a timeout is also safe to retry. `email_exists`, `unknown_package` and `order_conflict` need a person.
 
-Rotate the signing key by setting `PANDA_SIGNUP_HMAC_KEYS="k2:NEW,k1:OLD"`, switching the website to k2, then removing k1. The package mapping lives in the `panda_signup_products` table (slug, package, default plans, check-in day, access days); edit it in the Supabase table editor or SQL. An unknown or inactive slug is refused, never given a default package. The website slugs are `starter-`, `pro-` and `elite-` followed by `1-month`, `3-months`, `6-months` or `12-months` (migration 028); the older `level-*` slugs are inactive from migration 031 and are refused. The coach sees the mapping, read-only, on the Packages page.
+Rotate the signing key by adding a new id in front, for example on production `PANDA_SIGNUP_HMAC_KEYS="prod2:NEW,prod1:OLD"`, switching the website to prod2, then removing prod1. The package mapping lives in the `panda_signup_products` table (slug, package, default plans, check-in day, access days); edit it in the Supabase table editor or SQL. An unknown or inactive slug is refused, never given a default package. The website slugs are `starter-`, `pro-` and `elite-` followed by `1-month`, `3-months`, `6-months` or `12-months` (migration 028); the older `level-*` slugs are inactive from migration 031 and are refused. The coach sees the mapping, read-only, on the Packages page.
 
-## 5. Configure the app and create the initial coach
+## 5. Create the initial coach
 
-Copy .env.example to .env.local. On PowerShell:
+Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
 
-```powershell
-Copy-Item .env.example .env.local
-```
-
-On macOS/Linux use cp .env.example .env.local. Edit locally:
-
-- PANDA_PUBLIC_SUPABASE_URL: your HTTPS project URL.
-- PANDA_PUBLIC_SUPABASE_KEY: public Publishable or legacy anon key.
-- PANDA_SERVER_SERVICE_ROLE_KEY: your legacy service_role key (private).
+- PANDA_SERVER_SECRET_KEY: the project's secret key (`sb_secret_…`, private). A legacy service_role key in PANDA_SERVER_SERVICE_ROLE_KEY also works.
 - PANDA_BOOTSTRAP_USERNAME: your chosen coach username (3–32 characters, lowercase letters/numbers/dots/underscores/hyphens).
 - PANDA_BOOTSTRAP_PASSWORD: your own random 12–128 character password.
 
 Then run:
 
 ```sh
-npm run configure
-npm run bootstrap:coach
-npm run build
-npm run check
+npm run bootstrap:coach:dev      # or: npm run bootstrap:coach:prod
 ```
 
-Run the bootstrap only after all migrations are applied (migration 029 is required for it on a new project). The bootstrap refuses to create a second coach. If a coach already exists, skip it. After success remove the private service_role key and bootstrap password from .env.local. Retain the two public values for future configuration. Change the initial password at first sign-in. Keep deployment-config.json locally; it contains only the public connection. The source remains unconnected; the build inserts your connection into public/index.html. No old backend is contacted.
+The bootstrap refuses to create a second coach. If a coach already exists, skip it. After success remove the secret key and the bootstrap password from the settings file; the deploy scripts warn while they are still there. Change the initial password at first sign-in.
+
+`npm run configure:<env>` writes deployment-config.json (gitignored) with that environment's public connection only; the deploy scripts do this themselves every time. The source remains unconnected; the build inserts the connection into public/index.html. `npm run build` on its own uses whichever environment was configured last, so never publish public/ by hand: use the deploy scripts, which check it.
 
 `npm run build` first runs `npm run assemble`. That step regenerates standalone/Train-With-Panda-Portal.html from the source of truth, src/portal.template.html plus src/media/; the build then reads that file. The standalone is gitignored and overwritten on every build, so editing it directly has no effect. Make frontend changes in src/, then build and check.
 
-## 6. Publish only public/
+## 6. Publish
 
 ```sh
-npx wrangler pages deploy public --project-name panda-customer-portal --branch main
+npm run deploy:dev      # or: npm run deploy:prod
 ```
 
-Upload the entire public directory, including all media, article pictures and _headers. Uploading index.html alone breaks media. Build/check keep each public asset below Cloudflare's 25 MiB file limit. Do not upload .env.local, database files, scripts, the history bundle, src/ or the generated standalone HTML. This build is meant for CLI Pages upload; dashboard drag-and-drop has a smaller per-file limit and is not the recommended route for these media bundles.
+This builds and checks public/, deploys both Edge Functions to that environment's project and publishes public/ to its Pages project (section 0). It uploads the entire public directory, including all media, article pictures and _headers; uploading index.html alone breaks media. Build/check keep each public asset below Cloudflare's 25 MiB file limit. Never upload .env.local, .env.production, database files, scripts, the history bundle, src/ or the generated standalone HTML. This build is meant for CLI Pages upload; dashboard drag-and-drop has a smaller per-file limit and is not the recommended route for these media bundles.
 
-For future releases: back up the database/Auth privately, check migration history, apply only missing migrations, rebuild/check, and deploy public/ with --branch main. For frontend rollback use a previous Cloudflare deployment. Do not reverse database changes blindly; historical frontend snapshots are for inspection and are not guaranteed compatible with a newer schema.
+For future releases: back up the database/Auth privately, run `npm run db:push:dev`, test, `npm run deploy:dev`, test again, then the same with `:prod`. For frontend rollback use a previous Cloudflare deployment. Do not reverse database changes blindly; historical frontend snapshots are for inspection and are not guaranteed compatible with a newer schema.
 
 ## 7. Verify and operate
 
-Use docs/ACCEPTANCE.md before handing access to users. If login works but coach account operations fail, check Edge Function deployment, allowed origin and function logs. Missing articles usually indicate unapplied database migrations; missing images indicate an incomplete public upload. If the app reports no connection, configure and rebuild.
+Use docs/ACCEPTANCE.md before handing access to users. If login works but coach account operations fail, check Edge Function deployment, allowed origin and function logs. Missing articles usually indicate unapplied database migrations; missing images indicate an incomplete public upload. If the app reports no connection, deploy again with the environment's deploy script.
 
-**Updating an existing installation to client access expiry (migrations 021 and 022).** Order: `supabase db push` (applies whichever of 021/022 is missing; both are additive), then `supabase functions deploy panda-accounts --project-ref YOUR_PROJECT_REF`, then `npm run build`, `npm run check` and `npx wrangler pages deploy public`. Deploy the database first: an app built from this version still works against an older database, but not the other way round.
+In the update notes below, "apply it with `supabase db push`" means `npm run db:push:dev`, then (after testing) `npm run db:push:prod`; "build, check and deploy" and "deploy the function" mean `npm run deploy:dev`, then `npm run deploy:prod`.
+
+**Updating an existing installation to client access expiry (migrations 021 and 022).** Order: `npm run db:push:<env>` (applies whichever of 021/022 is missing; both are additive), then `npm run deploy:<env>` (deploys panda-accounts and the app). Deploy the database first: an app built from this version still works against an older database, but not the other way round.
 
 How expiry works: "Access expires on" is the client's last day of access. The client keeps full access until the end of that calendar day in the client's own timezone; access ends at 00:00 on the next day there (for example, 3 November for a client in Asia/Dubai ends at 00:00 on 4 November Dubai time, which is 20:00 UTC on 3 November). An empty date means no expiry. Paused and archived take precedence over the date. The coach chooses each client's country (and, for countries with several timezones, the city); this sets the client's timezone, which can also be overridden manually. The browser's own timezone is never used. Clients without a timezone use the default from Settings → Client access timezone (Asia/Colombo unless changed). The rule is enforced by the database on every request (RLS), with daylight saving handled by PostgreSQL time zones, so no scheduled job is needed and renewal works immediately. Clients see the coach's Email, Phone and WhatsApp from the Contact settings in the warning banner and when access ends, so fill those in.
 
@@ -150,7 +180,7 @@ update public.panda_signup_products set active=false,updated_at=now() where slug
 
 From then on an order with an old slug gets 422 `unknown_package` (it needs a person, see section 4b); clients already created from old-slug orders are unaffected.
 
-**Updating to the account timezone guard fix (migration 029).** Apply it with `supabase db push`; no app build or Edge Function deploy is needed. Without it, `npm run bootstrap:coach` on a newly installed database (for example after `supabase db reset --linked`) fails with "permission denied for schema panda_private", because 022's timezone check on `panda_accounts` ran with the service role's rights. Projects whose coach was created before 022 never saw the error. 029 makes that check run with its owner's rights (SECURITY DEFINER, search_path pinned to empty), grants no privilege and changes no validation. It stops with "review migration 029" and changes nothing if 022 is missing or the check is not 022's version. Do not work around the error by granting the service role access to `panda_private`; the service role is meant to have none. If 022 is ever re-run, re-run 029 afterwards. Safe to re-run.
+**Updating to the account timezone guard fix (migration 029).** Apply it with `supabase db push`; no app build or Edge Function deploy is needed. Without it, `npm run bootstrap:coach:<env>` on a newly installed database (for example after `supabase db reset --linked`) fails with "permission denied for schema panda_private", because 022's timezone check on `panda_accounts` ran with the service role's rights. Projects whose coach was created before 022 never saw the error. 029 makes that check run with its owner's rights (SECURITY DEFINER, search_path pinned to empty), grants no privilege and changes no validation. It stops with "review migration 029" and changes nothing if 022 is missing or the check is not 022's version. Do not work around the error by granting the service role access to `panda_private`; the service role is meant to have none. If 022 is ever re-run, re-run 029 afterwards. Safe to re-run.
 
 **Updating to the package defaults (migration 030).** Apply it with `supabase db push`. On a new project it names the three packages Starter (`essential`), Pro (`nutrition_only`) and Elite (`coaching`) and sets their features. It only changes a package that is still exactly as migration 002 seeded it (original name and features); a package someone has renamed or whose features were changed is left alone and named in a notice, so on a project where the packages were already set up by hand it changes nothing. Set those in the portal under Packages. Safe to re-run. Deploy the app version from the same release too: it lets clients without the roadmap feature complete the onboarding checklist, and shows links to fixed articles only when the client can open them.
 
