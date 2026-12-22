@@ -3,7 +3,6 @@ tests/node_modules/
 .wrangler/
 supabase/.temp/
 supabase/.branches/
-!.env.example
 deployment-config.json
 public/
 release.json
@@ -13,4 +12,9 @@ standalone/Train-With-Panda-Portal.html
 test-signup.mjs
 config.bat
 
+# Environment files hold secrets: never commit them. Only the templates are tracked.
+# Order matters: the ! lines must come after .env.* or they are overridden.
+.env
+.env.*
 !.env.example
+!.env.production.example
