@@ -30,3 +30,4 @@
 202612110030_package_defaults.sql
 202612110031_signup_mapping.sql
 202612170032_intake_consent_record.sql
+202612220033_media_storage.sql

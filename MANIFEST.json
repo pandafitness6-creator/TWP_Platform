@@ -53,18 +53,18 @@
     },
     {
       "path": "database/FRESH-INSTALL.sql",
-      "bytes": 1029176,
-      "sha256": "c794a14d23a40a5a55fe22834c23713cdd27144de8e73511107b1da807f5d318"
+      "bytes": 1045638,
+      "sha256": "f2920035169d3818e5c397d2a976b5c3fded377b8424385cc95779387022eeae"
     },
     {
       "path": "database/MIGRATION-ORDER.txt",
-      "bytes": 1112,
-      "sha256": "aa5f440dd080b70edb8648a6a800be288391eb2605962091ed5fb60b54f04caa"
+      "bytes": 1143,
+      "sha256": "04c50384f9a2a00764e086b603e6743245b939c21187958e2d7e142185fc3fc1"
     },
     {
       "path": "database/README.md",
-      "bytes": 13068,
-      "sha256": "91c939fffaea9dd7c8a0ae1761eac325395024d7fe48f02c12c98ee805281e5b"
+      "bytes": 15183,
+      "sha256": "cc6b81a1348f4f8bef95173aca9c518b9d5899957fbe717732c2ee391bb4a7d1"
     },
     {
       "path": "docs/ACCEPTANCE.md",
@@ -73,8 +73,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 29538,
-      "sha256": "a9adf3e7fee4fb0a5cd64008b9e3524dfb53a9558b811c3c4e8b95cd9904c1dd"
+      "bytes": 31645,
+      "sha256": "ae50179dc1c5a3643203ef06885a0b9aa2a6ae586b7e9c51f2a1f0a9d08869e2"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -88,8 +88,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 25652,
-      "sha256": "f3868217ae813a1a2a61269910d2b559f203da5e29dd79adca6462c181ae935b"
+      "bytes": 28247,
+      "sha256": "45658cbe7068c6eef08b766c824c333cef9a08cbd8b66372ae957cfc73bb0536"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -198,8 +198,8 @@
     },
     {
       "path": "scripts/target.mjs",
-      "bytes": 11226,
-      "sha256": "14c51de6723d56ebb13ecad94ad125220e29ab990a4917caccb0b0395addceea"
+      "bytes": 13608,
+      "sha256": "cfd859e2c3c352595f1dcb368136a054c633fcfe1e98d558bb0e69da4fdd669f"
     },
     {
       "path": "SIGNUP-DESIGN.md",
@@ -5972,6 +5972,11 @@
       "sha256": "4b4cfae69d5c7ae1b42ee5916e587a07f236a0d32c77ae599b48766831caa285"
     },
     {
+      "path": "supabase/migrations/202612220033_media_storage.sql",
+      "bytes": 16415,
+      "sha256": "a7323725244ab86ea15db6c7b987cfcf33e5e41e9d0fe1c7e62e12397f62b41b"
+    },
+    {
       "path": "tests/access-expiry.cjs",
       "bytes": 37281,
       "sha256": "c0de189e7581453fb122a52e981bb4169ec84acf28f9f336439851dfac410ffc"
@@ -6017,6 +6022,11 @@
       "sha256": "87f5f1f85af06ebdae179bb8a169b43156b13a9dbce4b5352e656de6e0501dbd"
     },
     {
+      "path": "tests/media-storage.cjs",
+      "bytes": 23141,
+      "sha256": "965c7d2f2823416a0db97bd11d20fe14bab0f23c7fd49d251ce6e6fcecbf5c57"
+    },
+    {
       "path": "tests/package-defaults.cjs",
       "bytes": 10895,
       "sha256": "49b94340f31cd20370e3d0f8085f5f2269167119b9642292337dc4854bd501ee"
@@ -6030,6 +6040,11 @@
       "path": "tests/page-behaviour.cjs",
       "bytes": 20811,
       "sha256": "1d8479a7fcad224c0ea6ba82244f6f19468fdb10abf88a67d0b845539f06fb58"
+    },
+    {
+      "path": "tests/release-guard.cjs",
+      "bytes": 6659,
+      "sha256": "c676e7e3f9573d2aa2b65d118677256db3e2d2731af6530fd56ad2756cc634b4"
     },
     {
       "path": "tests/signup-access-start.cjs",
@@ -6053,8 +6068,8 @@
     },
     {
       "path": "tests/verify.cjs",
-      "bytes": 7416,
-      "sha256": "d66c46818b182cee129c7b6e178cdcf96264876e7ccbbf47c9ce0fbda5d75dba"
+      "bytes": 7649,
+      "sha256": "29962e870621a67f82680de8953701e29a780742c582a6397602cfe53cfebf36"
     },
     {
       "path": "tests/website-signup.cjs",

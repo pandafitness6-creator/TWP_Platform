@@ -10,6 +10,9 @@
 // environment's file is read for two values only (PANDA_PROJECT_REF and PANDA_PAGES_PROJECT) to make sure
 // the two environments never point at the same project. Production steps that write ask you to type the
 // project ref first. The Supabase CLI and Wrangler are the project's pinned copies in node_modules.
+//
+// db:push:prod and deploy:prod also run only from what is on origin: the main branch, a clean working tree
+// (no uncommitted or untracked files) and main the same commit as origin/main, fetched just before.
 import fs from 'node:fs';
 import path from 'node:path';
 import readline from 'node:readline/promises';
@@ -92,8 +95,37 @@ async function confirmProduction(t,what){
  if(typed!==t.ref)stop('The project ref was not typed correctly. Nothing was done.');
 }
 
+// --- Release check (production) -------------------------------------------------------------------------
+function git(args){
+ const r=spawnSync('git',args,{cwd:root,encoding:'utf8',env:childEnv()});
+ if(r.error)stop(`git could not start (${r.error.message}), so the release check cannot run. Nothing was done.`);
+ return {status:r.status,out:String(r.stdout||'').trim(),err:String(r.stderr||'').trim()};
+}
+function requirePushedMain(t,what){
+ if(t.target!=='prod')return;
+ const branch=git(['rev-parse','--abbrev-ref','HEAD']);
+ if(branch.status!==0)stop(`${what}: this folder is not a git checkout, so the branch cannot be checked. Nothing was done.`);
+ if(branch.out!=='main')stop(`${what} runs only from the main branch. This checkout is on "${branch.out}". Nothing was done.`);
+ const status=git(['status','--porcelain','--untracked-files=all']);
+ if(status.status!==0)stop(`git status failed (${status.err||'exit '+status.status}). Nothing was done.`);
+ if(status.out){
+  const lines=status.out.split('\n');
+  stop(`${what} needs a clean working tree. Commit or remove these first:\n  ${lines.slice(0,10).join('\n  ')}${lines.length>10?`\n  … and ${lines.length-10} more`:''}\nNothing was done.`);
+ }
+ const fetched=git(['fetch','--quiet','origin','main']);
+ if(fetched.status!==0)stop(`Could not fetch main from origin (${fetched.err||'exit '+fetched.status}), so it cannot be confirmed that main is pushed. Nothing was done.`);
+ const local=git(['rev-parse','HEAD']).out,remote=git(['rev-parse','--verify','--quiet','refs/remotes/origin/main']).out;
+ if(!remote)stop('origin has no main branch. Push main first. Nothing was done.');
+ if(local!==remote){
+  const ahead=git(['rev-list','--count','refs/remotes/origin/main..HEAD']).out,behind=git(['rev-list','--count','HEAD..refs/remotes/origin/main']).out;
+  stop(`main is not the same commit as origin/main (${ahead} commit(s) not pushed, ${behind} not pulled). Push or pull first, so production gets exactly what is on origin. Nothing was done.`);
+ }
+ say(`Git: main, clean, same commit as origin/main (${local.slice(0,12)}).`);
+}
+
 // --- Actions ------------------------------------------------------------------------------------------
 async function dbPush(t){
+ requirePushedMain(t,'db:push:prod');
  try{
   supabase(['link','--project-ref',t.ref],`Linking the Supabase CLI to ${t.target} (${t.ref})`);
   const linkFile=path.join(root,'supabase/.temp/project-ref');
@@ -136,6 +168,7 @@ function buildAndCheck(t){
  say(`public/index.html is wired to ${t.url} and contains no secret.`);
 }
 async function deploy(t){
+ requirePushedMain(t,'deploy:prod');
  await confirmProduction(t,`deploy the portal to Pages project ${t.pages} and the Edge Functions to ${t.ref}`);
  buildAndCheck(t);
  for(const fn of FUNCTIONS)supabase(['functions','deploy',fn,'--project-ref',t.ref,'--use-api'],`Deploying Edge Function ${fn} to ${t.ref}`);
