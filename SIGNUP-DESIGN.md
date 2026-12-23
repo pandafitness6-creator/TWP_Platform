@@ -272,7 +272,7 @@ The Edge Function's own range check (`index.ts:67`) is not affected, because `pa
 
 1. Check the password with `passwordCheck` (12–128).
 2. `rpc/panda_setup_consume(hash)` runs as one statement: `update … set consumed_at=now() where token_hash=$1 and consumed_at is null and revoked_at is null and expires_at>now() returning user_id`. It also checks that the account is `role='client'`, `active`, and still has `must_change_password=true`. If no row comes back, it returns `token_invalid`, `token_expired` or `token_used`. Telling these apart is safe, because tokens can't be guessed.
-3. `PUT /auth/v1/admin/users/{id}` with the password. **If this fails, set `consumed_at` back to null** and return 503 retryable, so the link isn't burned by an outage.
+3. `PUT /auth/v1/admin/users/{id}` with the password. **If this fails, set `consumed_at` back to null** and return 503 retryable, so the link isn't burned by an outage. If Supabase refuses the password itself (422 `weak_password`), the link is given back too and the client picks another: `password_breached` (400) when the reasons include `pwned` (leaked password protection, on in production), with "This password has appeared in a data breach. Please choose a different one."; `weak_password` (400) for any other Supabase password rule.
 4. `PATCH panda_accounts set must_change_password=false, session_cutoff=now()`. If this step fails, the client has a password they know and the flag is still set. The existing first-login `change_password` screen then handles it, so the failure is recoverable.
 5. Sign in with the password grant and return `{ok, username, session}`, the same response shape as `change_password` (`index.ts:57`). The client lands signed in, and the intake opens because the client's status is `onboarding` (INTAKE-DESIGN §4).
 
@@ -410,7 +410,7 @@ Every response body has the shape `{ok, code, retryable, message, request_id}`. 
 
 Website retry schedule, suggested: 1 min, 5 min, 30 min, 2 h, 6 h, then every 6 h up to 48 h, then a manual queue. Use a 30 s HTTP timeout. **Treat a timeout as retryable**: the portal may have succeeded, and the retry returns `already_created`. New Edge Function code must map errors to these codes explicitly, rather than reuse the catch-all 400 from `panda-accounts` (`index.ts:94–97`).
 
-`complete_setup` (browser) uses the same envelope: `token_invalid`, `token_expired`, `token_used` and `weak_password` are not retryable, and `upstream_unavailable` (503) is retryable, with the token restored (§4.3).
+`complete_setup` (browser) uses the same envelope: `token_invalid`, `token_expired`, `token_used`, `weak_password` and `password_breached` are not retryable, and `upstream_unavailable` (503) is retryable, with the token restored (§4.3).
 
 ---
 

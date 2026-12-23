@@ -31,6 +31,8 @@ function supabase(db,run){
   const u=new URL(url),p=u.pathname,method=init.method||'GET',body=init.body?JSON.parse(init.body):undefined,h=init.headers||{};
   state.calls.push(method+' '+p);
   if(state.down?.(method,p))return json(503,{message:'Service unavailable'});
+  // A simulated Supabase answer, [status, body], for responses this stand-in cannot produce (leaked password protection).
+  const simulated=state.respond?.(method,p);if(simulated)return json(simulated[0],simulated[1]);
   await state.before?.(method,p);
   // The secret key is accepted only in the apikey header: it is not a JWT and must not be sent as a bearer token.
   const serviceKey=h.apikey===SECRET&&!('Authorization' in h);
@@ -245,6 +247,24 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  sb.state.down=(method,p)=>method==='PUT'&&p.startsWith('/auth/v1/admin/users/');
  const outage=await send(handle,fromBrowser({action:'complete_setup',token,password:'my-new-password-1'}));assert.equal(outage.status,503);assert.equal(outage.body.retryable,true);
  assert.equal((await tokenRow()).consumed_at,null);sb.state.down=null;
+
+ // Leaked password protection (on in production, never on dev): Supabase Auth refuses with 422 weak_password,
+ // reason "pwned", in either of its error formats. The client is told why, the link is given back and the
+ // password is unchanged. Any other Supabase password rule keeps weak_password.
+ const passwordBefore=sb.users.get(uid).password,refuse=body=>(method,p)=>method==='PUT'&&p.startsWith('/auth/v1/admin/users/')?[422,body]:null;
+ const LEAKED='Password is known to be weak and easy to guess, please choose a different one.';
+ for(const body of [{code:422,error_code:'weak_password',msg:LEAKED,weak_password:{reasons:['pwned']}},{code:'weak_password',message:LEAKED,weak_password:{reasons:['pwned']}}]){
+  sb.state.respond=refuse(body);
+  const leaked=await send(handle,fromBrowser({action:'complete_setup',token,password:'password1234'}));
+  assert.equal(leaked.status,400);assert.equal(leaked.body.code,'password_breached');assert.equal(leaked.body.retryable,false);
+  assert.equal(leaked.body.message,'This password has appeared in a data breach. Please choose a different one.');
+  assert.equal((await tokenRow()).consumed_at,null);
+ }
+ sb.state.respond=refuse({code:422,error_code:'weak_password',msg:'Password should contain at least one character of each: 0123456789.',weak_password:{reasons:['characters']}});
+ const ruled=await send(handle,fromBrowser({action:'complete_setup',token,password:'no-digits-in-here'}));assert.equal(ruled.status,400);assert.equal(ruled.body.code,'weak_password');
+ assert.equal((await tokenRow()).consumed_at,null);sb.state.respond=null;assert.equal(sb.users.get(uid).password,passwordBefore);
+ pass('A password Supabase refuses as leaked (422 weak_password, reason "pwned", both error formats) gives password_breached with "This password has appeared in a data breach. Please choose a different one.", not retryable; the link is given back and the password is unchanged; other Supabase password rules stay weak_password');
+
  const done=await send(handle,fromBrowser({action:'complete_setup',token,password:'my-new-password-1'}));
  assert.equal(done.status,200,JSON.stringify(done.body));assert.equal(done.body.code,'setup_complete');assert.equal(done.body.username,first.body.username);assert(done.body.session?.access_token);
  const opened=await accountRow(db,first.body.username),started=zoneDay('Asia/Colombo');
@@ -351,7 +371,7 @@ function wire(db,run,handle,login){
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const db=await install(PGlite,bootstrap,migrations),run=queue();await reactivateLevels(db);
  await coachAccount(db);
- const {handle}=await signupHandler(root,db,run);
+ const {handle,sb}=await signupHandler(root,db,run);
  const made=await send(handle,signed(order(21)));assert.equal(made.status,201);
  const token=tokenOf(made.body.setup_url),uid=(await accountRow(db,made.body.username)).user_id;
 
@@ -386,6 +406,16 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    form().querySelector('[name="password"]').value='client-password-1';form().querySelector('[name="confirm"]').value='client-password-2';
    form().dispatchEvent(new t.w.Event('submit',{bubbles:true,cancelable:true}));
    await until(()=>/do not match/.test(form()?.querySelector('.form-error')?.textContent||''),'mismatch message');
+   // Leaked password protection (production): Supabase refuses the password as leaked. The client is told
+   // so on the form, and the same link still works.
+   sb.state.respond=(method,p)=>method==='PUT'&&p.startsWith('/auth/v1/admin/users/')?[422,{code:422,error_code:'weak_password',msg:'Password is known to be weak and easy to guess, please choose a different one.',weak_password:{reasons:['pwned']}}]:null;
+   form().querySelector('[name="password"]').value='password1234';form().querySelector('[name="confirm"]').value='password1234';
+   form().dispatchEvent(new t.w.Event('submit',{bubbles:true,cancelable:true}));
+   await until(()=>/data breach/.test(form()?.querySelector('.form-error')?.textContent||''),'leaked-password message');
+   assert.equal(form().querySelector('.form-error').textContent,'This password has appeared in a data breach. Please choose a different one.');
+   assert(!form().hidden);assert.equal(t.w.sessionStorage.getItem('panda:setup:v1'),token);assert(!t.w.PandaCloud.account);
+   assert.equal((await one(db,'select consumed_at from panda_setup_tokens where token_hash=$1',[sha256(token)])).consumed_at,null);
+   sb.state.respond=null;
    form().querySelector('[name="password"]').value='client-password-1';form().querySelector('[name="confirm"]').value='client-password-1';
    form().dispatchEvent(new t.w.Event('submit',{bubbles:true,cancelable:true}));
    const S=t.w.PandaServices;await until(()=>t.w.PandaCloud.ready&&S.get()?.clients?.length===1,'client portal');
@@ -402,7 +432,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    await until(()=>t2.w.document.querySelector('[data-auth-form="login"]'),'login form after cancel');
    assert.equal(t2.w.PandaCloud.setupToken,null);
   }finally{await tick(300);t2.close();}
-  pass('The setup link opens a "Set your password" form showing the username (the token leaves the address bar and is not used until submit); saving signs the client in; a used link says so and leads back to sign-in');
+  pass('The setup link opens a "Set your password" form showing the username (the token leaves the address bar and is not used until submit); a password Supabase refuses as leaked shows "This password has appeared in a data breach. Please choose a different one." on the form and keeps the link usable; saving signs the client in; a used link says so and leads back to sign-in');
  }
  await tick(100);await db.close();
 }

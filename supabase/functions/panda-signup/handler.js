@@ -39,6 +39,7 @@ const MESSAGES={
  method_not_allowed:'POST required.',
  origin_not_allowed:'This portal address is not enabled.',
  weak_password:'Use a password with 12–128 characters.',
+ password_breached:'This password has appeared in a data breach. Please choose a different one.',
  token_invalid:'This link is no longer valid. Use the newest link you received, or contact support.',
  token_expired:'This link has expired. Contact support for a new one.',
  token_used:'This link has already been used. Sign in with your username and password.',
@@ -50,7 +51,7 @@ const MESSAGES={
 };
 // HTTP status and retry advice per code. Retryable codes use 409, 429 or 5xx.
 const STATUS={created:201,already_created:200,resent:201,ok:200,setup_complete:200,
- invalid_request:400,weak_password:400,bad_signature:401,stale_timestamp:401,unknown_key:401,
+ invalid_request:400,weak_password:400,password_breached:400,bad_signature:401,stale_timestamp:401,unknown_key:401,
  origin_not_allowed:403,account_inactive:403,not_found:404,method_not_allowed:405,
  nonce_reused:409,in_progress:409,order_conflict:409,email_exists:409,setup_completed:409,
  token_invalid:410,token_expired:410,token_used:410,too_large:413,unknown_package:422,rate_limited:429,
@@ -59,6 +60,10 @@ const RETRYABLE=new Set(['nonce_reused','in_progress','rate_limited','internal',
 const RETRY_AFTER={in_progress:30,rate_limited:600,portal_configuration:3600,upstream_unavailable:60,setup_incomplete:5};
 
 class Fail extends Error{constructor(code,extra={}){super(MESSAGES[code]||code);this.code=code;this.extra=extra;}}
+// Supabase Auth refuses a password with 422 weak_password and lists why in weak_password.reasons. "pwned"
+// is leaked password protection: the password is in a known breach. Without this the client would be told
+// to use 12–128 characters, which their password already has.
+const breached=data=>Array.isArray(data?.weak_password?.reasons)&&data.weak_password.reasons.includes('pwned');
 
 const hex=bytes=>[...new Uint8Array(bytes)].map(b=>b.toString(16).padStart(2,'0')).join('');
 const b64url=bytes=>btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
@@ -209,7 +214,7 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   if(!set.ok){
    // Give the link back so an outage does not burn it.
    await rpc('panda_setup_release',{p_token_hash:hash}).catch(()=>{});
-   if(set.status===422)throw new Fail('weak_password',{detail:set.data?.msg||set.data?.message});
+   if(set.status===422)throw new Fail(breached(set.data)?'password_breached':'weak_password',{detail:set.data?.msg||set.data?.message});
    throw new Fail(set.status>=500||set.status===429?'upstream_unavailable':'setup_incomplete');
   }
   let finished;
