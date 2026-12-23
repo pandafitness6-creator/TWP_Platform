@@ -12,6 +12,10 @@
 // the two environments never point at the same project. Production steps that write ask you to type the
 // project ref first. The Supabase CLI and Wrangler are the project's pinned copies in node_modules.
 //
+// Wrangler works in the Cloudflare account named by PANDA_CLOUDFLARE_ACCOUNT_ID (passed to it as
+// CLOUDFLARE_ACCOUNT_ID, replacing any value in the shell), not whichever account the login defaults to.
+// deploy:prod and preview:prod stop unless it is set: production lives in the coach's account.
+//
 // Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach,
 // media:schedule), and media:backup:prod, which reads production with a secret key,
 // also runs only from what is on origin: the main branch, a clean working tree (no uncommitted or untracked
@@ -55,13 +59,15 @@ function load(target){
   stop(`${file}: PANDA_PUBLIC_SUPABASE_URL (${url.href}) is not https://${ref}.supabase.co, the project in PANDA_PROJECT_REF. Nothing was done.`);
  if(key.startsWith('sb_secret_'))stop(`${file}: PANDA_PUBLIC_SUPABASE_KEY holds a secret key. It must be the publishable key (sb_publishable_…).`);
  if(!/^[a-z0-9][a-z0-9-]{0,57}$/.test(pages))stop(`${file}: PANDA_PAGES_PROJECT is not a Cloudflare Pages project name.`);
+ const account=String(env.PANDA_CLOUDFLARE_ACCOUNT_ID||'').trim();
+ if(account&&!/^[0-9a-f]{32}$/.test(account))stop(`${file}: PANDA_CLOUDFLARE_ACCOUNT_ID must be the 32-character Cloudflare account id (wrangler whoami lists them). Nothing was done.`);
  // The other environment must not share the project or the Pages project.
  const otherTarget=target==='dev'?'prod':'dev',other=readFile(otherTarget);
  if(other){
   if(String(other.PANDA_PROJECT_REF||'').trim()===ref)stop(`${FILES.dev} and ${FILES.prod} name the same Supabase project (${ref}). Dev and prod must be different projects. Nothing was done.`);
   if(String(other.PANDA_PAGES_PROJECT||'').trim()===pages)stop(`${FILES.dev} and ${FILES.prod} name the same Cloudflare Pages project (${pages}). Nothing was done.`);
  }
- return {target,file,env,ref,pages,url:url.origin,key,portal:String(env.PANDA_PORTAL_URL||'').trim()};
+ return {target,file,env,ref,pages,account,url:url.origin,key,portal:String(env.PANDA_PORTAL_URL||'').trim()};
 }
 
 // Child processes get the inherited environment without any PANDA_* value, plus only what they need.
@@ -80,15 +86,19 @@ function supabase(args,label){
  if(!fs.existsSync(SUPABASE))stop('The project\'s Supabase CLI is not installed. Run npm ci.');
  run(process.execPath,[SUPABASE,...args],{label});
 }
-function wrangler(args,label){
+function wrangler(t,args,label){
  if(!fs.existsSync(WRANGLER))stop('The project\'s Wrangler is not installed. Run npm ci.');
- run(process.execPath,[WRANGLER,...args],{label});
+ run(process.execPath,[WRANGLER,...args],{label,env:childEnv(t.account?{CLOUDFLARE_ACCOUNT_ID:t.account}:{})});
+}
+// Production is published only to the coach's Cloudflare account, never to the login's default account.
+function requireAccount(t){
+ if(t.target==='prod'&&!t.account)stop(`${t.file}: PANDA_CLOUDFLARE_ACCOUNT_ID is empty. Set it to the coach's Cloudflare account id; production is never published to the login's default account. Nothing was done.`);
 }
 const node=(script,env,label)=>run(process.execPath,[path.join(root,script)],{env:childEnv(env),label});
 
 async function confirmProduction(t,what){
  if(t.target!=='prod')return;
- console.log(`\n  PRODUCTION: ${what}\n  Project ${t.url}  ·  Pages project ${t.pages}\n`);
+ console.log(`\n  PRODUCTION: ${what}\n  Project ${t.url}  ·  Pages project ${t.pages}${t.account?'  ·  Cloudflare account '+t.account:''}\n`);
  // End of input (no terminal, Ctrl+D) counts as not confirmed: without this the process would just exit 0.
  const typed=await new Promise(resolve=>{
   const rl=readline.createInterface({input:process.stdin,output:process.stdout});let done=false;
@@ -189,17 +199,19 @@ function buildAndCheck(t){
 }
 async function deploy(t){
  requirePushedMain(t,'deploy:prod');
+ requireAccount(t);
  await confirmProduction(t,`deploy the portal to Pages project ${t.pages} and the Edge Functions to ${t.ref}`);
  buildAndCheck(t);
  for(const fn of FUNCTIONS)supabase(['functions','deploy',fn,'--project-ref',t.ref,'--use-api'],`Deploying Edge Function ${fn} to ${t.ref}`);
- wrangler(['pages','deploy','public','--project-name',t.pages,'--branch','main'],`Deploying public/ to Pages project ${t.pages}`);
+ wrangler(t,['pages','deploy','public','--project-name',t.pages,'--branch','main'],`Deploying public/ to Pages project ${t.pages}${t.account?' (Cloudflare account '+t.account+')':''}`);
  say(`Deployed ${t.target}.${t.portal?' Portal: '+t.portal:''}`);
 }
 async function preview(t){
  requirePushedMain(t,'preview:prod');
+ requireAccount(t);
  await confirmProduction(t,`publish a preview (branch panda-review) of Pages project ${t.pages}, connected to the production database`);
  buildAndCheck(t);
- wrangler(['pages','deploy','public','--project-name',t.pages,'--branch','panda-review'],`Deploying a preview to Pages project ${t.pages}`);
+ wrangler(t,['pages','deploy','public','--project-name',t.pages,'--branch','panda-review'],`Deploying a preview to Pages project ${t.pages}${t.account?' (Cloudflare account '+t.account+')':''}`);
 }
 async function bootstrapCoach(t){
  requirePushedMain(t,'bootstrap:coach:prod');
@@ -239,7 +251,7 @@ async function main(){
  if(!target)stop(`Choose an environment: npm run ${script}:dev or npm run ${script}:prod.`);
  if(!FILES[target])stop(`Unknown environment "${target}". Use dev or prod.`);
  const t=load(target);
- say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages} · settings from ${t.file}`);
+ say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages}${t.account?' · Cloudflare account '+t.account:''} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
  const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'media-schedule':mediaSchedule,'media-backup':mediaBackup,'live-test':liveTest};

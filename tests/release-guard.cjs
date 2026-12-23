@@ -7,7 +7,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {spawnSync}=require('node:child_process');
 
-const ENV_PROD=['PANDA_ENV=prod','PANDA_PROJECT_REF=abcdefghijklmnopqrst','PANDA_PAGES_PROJECT=panda-prod','PANDA_PUBLIC_SUPABASE_URL=https://abcdefghijklmnopqrst.supabase.co','PANDA_PUBLIC_SUPABASE_KEY=sb_publishable_test'].join('\n')+'\n';
+const ACCOUNT='0123456789abcdef0123456789abcdef';
+const ENV_PROD=['PANDA_ENV=prod','PANDA_PROJECT_REF=abcdefghijklmnopqrst','PANDA_PAGES_PROJECT=panda-prod','PANDA_PUBLIC_SUPABASE_URL=https://abcdefghijklmnopqrst.supabase.co','PANDA_PUBLIC_SUPABASE_KEY=sb_publishable_test','PANDA_CLOUDFLARE_ACCOUNT_ID='+ACCOUNT].join('\n')+'\n';
 const ENV_DEV=['PANDA_ENV=dev','PANDA_PROJECT_REF=tsrqponmlkjihgfedcba','PANDA_PAGES_PROJECT=panda-dev','PANDA_PUBLIC_SUPABASE_URL=https://tsrqponmlkjihgfedcba.supabase.co','PANDA_PUBLIC_SUPABASE_KEY=sb_publishable_test'].join('\n')+'\n';
 const gitEnv={...process.env,GIT_AUTHOR_NAME:'Test',GIT_AUTHOR_EMAIL:'test@example.invalid',GIT_COMMITTER_NAME:'Test',GIT_COMMITTER_EMAIL:'test@example.invalid',GIT_TERMINAL_PROMPT:'0'};
 
@@ -17,7 +18,7 @@ function sandbox(root){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'panda-guard-')),work=path.join(dir,'work'),origin=path.join(dir,'origin.git');
  fs.mkdirSync(path.join(work,'scripts'),{recursive:true});
  fs.copyFileSync(path.join(root,'scripts/target.mjs'),path.join(work,'scripts/target.mjs'));
- fs.writeFileSync(path.join(work,'.gitignore'),'.env\n.env.*\n!.env.example\n');
+ fs.writeFileSync(path.join(work,'.gitignore'),'.env\n.env.*\n!.env.example\nnode_modules/\npublic/\n');
  fs.writeFileSync(path.join(work,'.env.production'),ENV_PROD);fs.writeFileSync(path.join(work,'.env.local'),ENV_DEV);
  fs.writeFileSync(path.join(work,'README.md'),'sandbox\n');
  git(dir,'init','--quiet','--bare','-b','main',origin);
@@ -25,10 +26,23 @@ function sandbox(root){
  git(work,'remote','add','origin',origin);git(work,'push','--quiet','-u','origin','main');
  return {dir,work,origin};
 }
-function run(work,script){
+function run(work,script,{input='',env={}}={}){
  const [action,target]=script.split(' ');
- const r=spawnSync(process.execPath,[path.join(work,'scripts/target.mjs'),action,target],{cwd:work,encoding:'utf8',input:'',env:gitEnv,timeout:60000});
+ const r=spawnSync(process.execPath,[path.join(work,'scripts/target.mjs'),action,target],{cwd:work,encoding:'utf8',input,env:{...gitEnv,...env},timeout:60000});
  return {status:r.status,out:(r.stdout||'')+(r.stderr||'')};
+}
+// Stand-ins for the build scripts, the Supabase CLI and Wrangler: each records its arguments and the
+// Cloudflare account it was given, so a whole deploy:prod and preview:prod run with nothing leaving this machine.
+function fakeTools(s){
+ const calls=path.join(s.dir,'calls.jsonl'),record=`require('fs').appendFileSync(${JSON.stringify(calls)},JSON.stringify({tool:TOOL,args:process.argv.slice(2),account:process.env.CLOUDFLARE_ACCOUNT_ID??null})+'\\n');`;
+ const write=(file,text)=>{fs.mkdirSync(path.dirname(path.join(s.work,file)),{recursive:true});fs.writeFileSync(path.join(s.work,file),text);};
+ write('node_modules/wrangler/bin/wrangler.js',`const TOOL='wrangler';${record}`);
+ write('node_modules/supabase/dist/supabase.js',`const TOOL='supabase';${record}`);
+ for(const f of ['configure-portal','assemble','check'])write(`scripts/${f}.mjs`,'');
+ write('scripts/build.mjs',`import fs from 'node:fs';fs.mkdirSync('public',{recursive:true});fs.writeFileSync('public/index.html','<script>window.PANDA_CONFIG = {"supabaseUrl":"https://abcdefghijklmnopqrst.supabase.co","publishableKey":"sb_publishable_test"};</script>');`);
+ git(s.work,'add','scripts');git(s.work,'commit','--quiet','-m','build stand-ins');git(s.work,'push','--quiet','origin','main');
+ // Returns the calls made since the last read.
+ return ()=>{if(!fs.existsSync(calls))return [];const out=fs.readFileSync(calls,'utf8').trim().split('\n').map(l=>JSON.parse(l));fs.rmSync(calls);return out;};
 }
 const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','media-schedule prod','media-backup prod'];
 
@@ -86,6 +100,31 @@ async function run_({root},pass){
   for(const c of PROD){r=run(s.work,c);assert.equal(r.status,1);assert.match(r.out,/Could not fetch main from origin/,c);}
   pass('If origin cannot be fetched, every production write or publish refuses rather than assume main is pushed');
  }finally{fs.rmSync(s.dir,{recursive:true,force:true});}
+
+ // The Cloudflare account: Wrangler gets PANDA_CLOUDFLARE_ACCOUNT_ID as CLOUDFLARE_ACCOUNT_ID, replacing the shell's.
+ const c=sandbox(root);
+ try{
+  const calls=fakeTools(c),REF='abcdefghijklmnopqrst\n',shell={CLOUDFLARE_ACCOUNT_ID:'ffffffffffffffffffffffffffffffff'};
+  let r=run(c.work,'preview prod',{input:REF,env:shell});assert.equal(r.status,0,r.out);
+  assert.match(r.out,new RegExp('Pages project panda-prod  ·  Cloudflare account '+ACCOUNT));
+  let made=calls();assert.deepEqual(made.map(x=>x.tool),['wrangler']);
+  assert.deepEqual(made[0].args,['pages','deploy','public','--project-name','panda-prod','--branch','panda-review']);assert.equal(made[0].account,ACCOUNT);
+  r=run(c.work,'deploy prod',{input:REF,env:shell});assert.equal(r.status,0,r.out);
+  made=calls();assert.deepEqual(made.map(x=>x.tool),['supabase','supabase','supabase','wrangler']);
+  for(const x of made.slice(0,3)){assert.equal(x.args[0],'functions');assert.equal(x.args[x.args.indexOf('--project-ref')+1],'abcdefghijklmnopqrst');}
+  assert.deepEqual(made[3].args,['pages','deploy','public','--project-name','panda-prod','--branch','main']);assert.equal(made[3].account,ACCOUNT);
+  pass('deploy:prod and preview:prod run Wrangler in the Cloudflare account from PANDA_CLOUDFLARE_ACCOUNT_ID (as CLOUDFLARE_ACCOUNT_ID, replacing a different one in the shell) and show it before asking for the project ref');
+
+  fs.writeFileSync(path.join(c.work,'.env.production'),ENV_PROD.replace(/^PANDA_CLOUDFLARE_ACCOUNT_ID=.*\n/m,''));
+  for(const cmd of ['deploy prod','preview prod']){
+   r=run(c.work,cmd,{input:REF,env:shell});assert.equal(r.status,1);
+   assert.match(r.out,/PANDA_CLOUDFLARE_ACCOUNT_ID is empty\. Set it to the coach's Cloudflare account id[\s\S]*Nothing was done\./,cmd);
+   assert.doesNotMatch(r.out,/Type the production project ref/,cmd);assert.deepEqual(calls(),[],cmd);
+  }
+  fs.writeFileSync(path.join(c.work,'.env.production'),ENV_PROD.replace(ACCOUNT,'not-an-account'));
+  r=run(c.work,'deploy prod',{input:REF});assert.equal(r.status,1);assert.match(r.out,/PANDA_CLOUDFLARE_ACCOUNT_ID must be the 32-character Cloudflare account id/);assert.deepEqual(calls(),[]);
+  pass('Without PANDA_CLOUDFLARE_ACCOUNT_ID, deploy:prod and preview:prod stop before asking anything and call nothing, so production is never published to the login\'s default account; a malformed account id stops every command');
+ }finally{fs.rmSync(c.dir,{recursive:true,force:true});}
 }
 
 module.exports={run:run_};

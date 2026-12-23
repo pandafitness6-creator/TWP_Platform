@@ -14,7 +14,8 @@ Every script that writes to a Supabase project or to Cloudflare goes through `sc
 - `PANDA_ENV` in the file is not the environment of the script (`dev` in `.env.local`, `prod` in `.env.production`);
 - `PANDA_PUBLIC_SUPABASE_URL` is not `https://<PANDA_PROJECT_REF>.supabase.co`;
 - the publishable key is a secret key;
-- the two files name the same Supabase project or the same Pages project (it reads only those two values from the other file).
+- the two files name the same Supabase project or the same Pages project (it reads only those two values from the other file);
+- `PANDA_CLOUDFLARE_ACCOUNT_ID` is set but is not a 32-character account id, or (for `deploy:prod` and `preview:prod`) is empty.
 
 The plain scripts (`npm run deploy`, `preview`, `configure`, `bootstrap:coach`, `db:push`, `media:schedule`) have no environment and only say which ones to use. Production steps that write show the project and ask you to type the production project ref; anything else, or no answer, stops.
 
@@ -37,6 +38,7 @@ The settings in each file:
 - `PANDA_ENV`: `dev` or `prod`.
 - `PANDA_PROJECT_REF`: the project's 20-letter ref.
 - `PANDA_PAGES_PROJECT`: the Cloudflare Pages project for this environment.
+- `PANDA_CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account that holds that Pages project. Wrangler is always run in this account (it is passed as `CLOUDFLARE_ACCOUNT_ID`, replacing any value in your shell), never in the login's default account, and the account is shown before the production prompt. Required for production, where it is the coach's account; optional for dev. Your Wrangler login must be able to reach it: `npx wrangler whoami` lists the accounts it can.
 - `PANDA_PORTAL_URL`: the portal's address in this environment.
 - `PANDA_PUBLIC_SUPABASE_URL`, `PANDA_PUBLIC_SUPABASE_KEY`: the project URL and its publishable key (`sb_publishable_…`). These are published in the page.
 - `PANDA_SERVER_SECRET_KEY`, `PANDA_BOOTSTRAP_USERNAME`, `PANDA_BOOTSTRAP_PASSWORD`: only while creating the first coach. Delete the key and the password afterwards. The old name `PANDA_SERVER_SERVICE_ROLE_KEY` is still accepted.
@@ -80,7 +82,7 @@ Enable the email/password Auth provider. Disable public user signup and anonymou
 
 ## 3. Reserve your Cloudflare Pages project
 
-Create one Pages project per environment, with different names, and put each name in that environment's `PANDA_PAGES_PROJECT`:
+Create one Pages project per environment, with different names, and put each name in that environment's `PANDA_PAGES_PROJECT` (and the account that holds it in `PANDA_CLOUDFLARE_ACCOUNT_ID`; for production, create it in the coach's account with `CLOUDFLARE_ACCOUNT_ID` set to that id):
 
 ```sh
 npx wrangler whoami
