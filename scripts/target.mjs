@@ -3,7 +3,8 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach, media-schedule, media-backup, live-test.
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, media-schedule, media-backup, live-test,
+// and the dev-only promo demo actions demo-seed, demo-clear, demo-capture and packages-match-prod.
 // Without a target it stops.
 //
 // Each environment has its own file: dev → .env.local, prod → .env.production (both gitignored; the
@@ -31,7 +32,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','media-schedule':'media:schedule','media-backup':'media:backup','live-test':'test:live'};
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','media-schedule':'media:schedule','media-backup':'media:backup','live-test':'test:live','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
 const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -242,6 +243,20 @@ async function liveTest(t){
  run(process.execPath,[path.join(root,'tests/live-media-dev.mjs')],{env:childEnv({PANDA_LIVE_REF:t.ref,PANDA_LIVE_URL:t.url,PANDA_LIVE_PUBLIC_KEY:t.key,PANDA_LIVE_SECRET_KEY:key,PANDA_LIVE_PORTAL:t.portal,PANDA_LIVE_SUPABASE_CLI:SUPABASE}),label:`Live media test on ${t.target} (${t.ref}) and ${t.portal}`});
 }
 
+// Promo demo data and screen capture (scripts/demo/). Dev only: production is refused here and again in
+// scripts/demo/guard.mjs. Uses the dev secret key from .env.local, passed to the script only.
+const PROD_REF='lvqgcwqpgjmmbmlzpppa';
+function demoAction(script,label){
+ return async t=>{
+  if(t.target!=='dev'||t.ref===PROD_REF)stop(`${label} runs only on dev, never on production. Nothing was done.`);
+  const key=String(t.env.PANDA_SERVER_SECRET_KEY||t.env.PANDA_SERVER_SERVICE_ROLE_KEY||'').trim();
+  if(!key)stop(`${t.file}: ${label} needs PANDA_SERVER_SECRET_KEY (or PANDA_SERVER_SERVICE_ROLE_KEY).`);
+  node(script,{PANDA_DEMO_REF:t.ref,PANDA_DEMO_URL:t.url,PANDA_DEMO_PUBLIC_KEY:t.key,PANDA_DEMO_SECRET_KEY:key,PANDA_DEMO_PORTAL:t.portal},`${label} on ${t.target} (${t.ref})`);
+ };
+}
+const demoSeed=demoAction('scripts/demo/seed.mjs','Seeding the promo demo data'),demoClear=demoAction('scripts/demo/clear.mjs','Removing the promo demo data');
+const demoCapture=demoAction('scripts/demo/capture.mjs','Capturing the promo screenshots and recordings'),packagesMatchProd=demoAction('scripts/demo/packages.mjs','Matching the dev packages to production');
+
 // --- Entry point --------------------------------------------------------------------------------------
 async function main(){
  const [action,target,...extra]=process.argv.slice(2);
@@ -254,7 +269,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages}${t.account?' · Cloudflare account '+t.account:''} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'media-schedule':mediaSchedule,'media-backup':mediaBackup,'live-test':liveTest};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'media-schedule':mediaSchedule,'media-backup':mediaBackup,'live-test':liveTest,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
  await actions[action](t);
 }
 main().catch(err=>{
