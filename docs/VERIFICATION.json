@@ -133,6 +133,9 @@
     "Migration 035 can be run again: same functions, one trigger, the sweep key kept",
     "Migration 036 clears both advisor findings: the four read policies work out auth.uid() once per query and the five foreign keys have an index; the coach and two clients read exactly the same accounts, events, chat threads and read marks as before; a re-run changes nothing",
     "Migration 036 stops with \"review migration 036\" and changes nothing if one of the four policies is not the one 001 or 017 installed",
+    "A signed-in client (Elite and Starter) reads none of the coach's private notes on clients or check-in reviews, plan history, invoices or supplement templates, asked for all at once or by name, and nothing of another client; the coach reads all of it and the client still gets the coach's reply",
+    "A client cannot change, move or delete the private records, and the server refuses a private note inside a record the client can read, even from the coach",
+    "The privacy check itself works: with the coach-only line taken out of the read rule it finds the private notes, and with the rule back it finds none",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",
@@ -209,11 +212,17 @@
     "Ingredient rows in meal and recipe details keep the name and the amount in separate parts at opposite ends of the row, with no extra arrow, in English and Arabic",
     "Counts are singular for one (\"1 week remaining\", \"1 session\", \"1 exercise\") and plural otherwise on 13 client pages; in Arabic the number follows the noun (\"الأسابيع المتبقية: 1\"), which is correct for every number",
     "Counts are singular for one on 10 coach pages too, in the plan builder (\"1 move\") and on the education page (\"1 published guide across 15 topics\")",
+    "Coach wording in nutrition plan notes (\"Adjust servings, targets and timing before publishing\") and supplement plan notes is left out of every client page and PDF, for all 5 nutrition and 6 supplement templates, in English and Arabic; the allergy and label advice stays, a coach's own note stays whole, and the coach reads everything in the builder",
+    "The \"Check-in day\" line on the profile and the check-in line in the notifications window are gone for packages without check-ins (Starter, Pro) and stay for Elite, in English and Arabic",
+    "On the contact card the coach's name, the brand and each contact label stand on their own line",
+    "\"Planned meal totals\", \"Your full measurement history\" and every other folding section show one arrow",
+    "In Arabic no English is left in the meal details (12 built-in meals) or the food windows opened from them (39 foods), including the descriptions for screen readers; brand names, nutrition sources and what a coach types stay as written, and every new string is on the DRAFT list in DEPLOY.md",
     "The profile page no longer says \"The portal does not include chat\", in English or Arabic",
     "The dashboard Check-ins tile and every check-in link are gone for packages without check-ins (Starter, Pro) and stay for Elite",
     "The Progress page leaves out the adherence ring, the training bars and the check-in count for packages without check-ins, and keeps them for Elite",
     "The side menu, the phone bottom bar and More resources show only the pages in the client's package (Starter, Pro and Elite), no page links to a locked one, and the menu changes as soon as the package does",
-    "On the Arabic setup page the \"appeared in a data breach\" and 12–128 character errors are in Arabic (DRAFT); every new Arabic string is on the list in DEPLOY.md awaiting a native speaker"
+    "On the Arabic setup page the \"appeared in a data breach\" and 12–128 character errors are in Arabic (DRAFT); every new Arabic string is on the list in DEPLOY.md awaiting a native speaker",
+    "Signed in to the portal as a client, nothing the browser receives, keeps, shows or exports contains the private notes the coach wrote in their portal: they are stored only as client_private and checkin_private, and the client's copy of both fields is empty"
   ],
   "limits": [
     "No live deployment performed",

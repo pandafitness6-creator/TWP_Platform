@@ -22,7 +22,7 @@ function translate(text){const s=String(text??'').trim();if(window.PANDA_AUTHORE
  if((m=s.match(/^(\d+) weeks$/)))return m[1]+' أسبوعاً';
  if((m=s.match(/^Phase (\d+)$/)))return 'المرحلة '+m[1];
  if((m=s.match(/^(\d+) (assigned clients|training days|day variants)$/)))return m[1]+' '+({'assigned clients':'عملاء مخصصون','training days':'أيام تدريب','day variants':'أنواع أيام'}[m[2]]);
- if((m=s.match(/^([\d.,]+) (grams|g|kg|cm|ml|min|kcal|banana|eggs|egg whites|bar|Scoop|Pack|wraps|Bagel|Thins|Crumpets|Slice|apples|rice cakes|avocado|tbsp|sprays|sausages|burgers|apple)$/i))){const units={grams:'غرام',g:'غ',kg:'كغ',cm:'سم',ml:'مل',min:'دقيقة',kcal:'سعرة',banana:'موزة',eggs:'بيضة','egg whites':'بياض بيضة',bar:'لوح',scoop:'مكيال',pack:'عبوة',wraps:'لفافة',bagel:'بيغل',thins:'خبز رقيق',crumpets:'كرامبت',slice:'شريحة',apples:'تفاحة','rice cakes':'رقائق أرز',avocado:'أفوكادو',tbsp:'ملعقة طعام',sprays:'بخة',sausages:'نقانق',burgers:'برغر',apple:'تفاحة'};return m[1]+' '+units[m[2].toLowerCase()];}
+ if((m=s.match(/^([\d.,]+) (grams|g|kg|cm|ml|min|kcal|banana|eggs|egg whites|bar|Scoop|Pack|wraps|Bagel|Thins|Crumpets|Slice|apples|rice cakes|avocado|tbsp|sprays|sausages|burgers|apple|prawns)$/i))){const units={prawns:'حبة روبيان',grams:'غرام',g:'غ',kg:'كغ',cm:'سم',ml:'مل',min:'دقيقة',kcal:'سعرة',banana:'موزة',eggs:'بيضة','egg whites':'بياض بيضة',bar:'لوح',scoop:'مكيال',pack:'عبوة',wraps:'لفافة',bagel:'بيغل',thins:'خبز رقيق',crumpets:'كرامبت',slice:'شريحة',apples:'تفاحة','rice cakes':'رقائق أرز',avocado:'أفوكادو',tbsp:'ملعقة طعام',sprays:'بخة',sausages:'نقانق',burgers:'برغر',apple:'تفاحة'};return m[1]+' '+units[m[2].toLowerCase()];}
  if((m=s.match(/^Version (\d+)$/i)))return 'الإصدار '+m[1];
  if((m=s.match(/^Entry (\d+)$/)))return 'العنصر '+m[1];
  if((m=s.match(/^Assigned to (.+)$/)))return 'مخصصة لـ '+m[1];
@@ -33,6 +33,8 @@ function translate(text){const s=String(text??'').trim();if(window.PANDA_AUTHORE
  if((m=s.match(/^([−+\-\d.,]+) (kg|cm) since (.+)$/)))return m[1]+' '+(m[2]==='kg'?'كغ':'سم')+' منذ '+dateText(m[3]);
  if((m=s.match(/^Closer to your weight goal\. Review the trend with your coach\. Weight goal: (.+) kg\.$/)))return 'أقرب إلى هدف وزنك. راجع الاتجاه مع مدربك. الوزن المستهدف: '+m[1]+' كغ.';
  if((m=s.match(/^([−+\-\d.,]+) kcal versus the coach target\. Fibre total is not available for every ingredient\.$/)))return m[1]+' سعرة مقارنة بهدف المدرب. لا تتوفر بيانات إجمالي الألياف في الأطعمة المصدرية.';
+ // The energy chart's spoken description. ARABIC: DRAFT.
+ if((m=s.match(/^Protein ([\d.,]+) percent of calculated energy, Carbs ([\d.,]+) percent of calculated energy, Fat ([\d.,]+) percent of calculated energy$/)))return 'من الطاقة المحسوبة: البروتين '+m[1]+'٪، الكربوهيدرات '+m[2]+'٪، الدهون '+m[3]+'٪';
  if((m=s.match(/^MEAL (\d+) · (.+)$/)))return 'الوجبة '+m[1]+' · '+m[2];
  if((m=s.match(/^Example: (.+)$/)))return 'مثال: '+m[1];
  if((m=s.match(/^(\d+) days per week$/)))return m[1]+' أيام أسبوعياً';

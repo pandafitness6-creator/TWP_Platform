@@ -1,6 +1,7 @@
 // Pre-launch fixes: seven portal fixes (coach-only notes, ingredient rows, singular/plural, profile text, and
 // what a package without check-ins or nutrition sees), the DRAFT Arabic list, and migration 036 (four read
-// policies and five foreign key indexes from the Supabase performance advisor).
+// policies and five foreign key indexes from the Supabase performance advisor). Round 2: coach wording in
+// nutrition and supplement notes, check-in lines, the contact card, double arrows and Arabic meal details.
 // Called from verify.cjs; each check reports through pass().
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {browser:{until,tick}}=require('./access-expiry.cjs');
@@ -80,6 +81,7 @@ async function sql({PGlite,bootstrap,migrations},pass){
 }
 
 const COACH_NOTE=/Coach template|review suitability|before assignment|before publishing|نموذج للمدرب|قالب للمدرب|راجع الملاءمة|قبل التخصيص|قبل النشر/i;
+const COACH_WORDING=new RegExp(COACH_NOTE.source+'|before assigning|coaching template|require individual review|Targets initially match|Remove anything not needed|قالب تدريب|مراجعة فردية|تطابق الأهداف القائمة|احذف ما لا يلزم','i');
 const NO_CHAT=/does not include chat|لا تتضمن البوابة|لا تشمل البوابة|المراسلة غير/i;
 
 // A demo client signed in, with helpers. Each part of ui() opens its own, so the parts do not affect each other.
@@ -240,6 +242,112 @@ const PARTS={
 
  // Bottom-bar labels are translated.
  await go('profile');await lang('ar');for(const key of ['essential','coaching']){await pack(DEFAULTS[key].features);const labels=all('#mobile-nav span').map(x=>x.textContent.trim()).filter(Boolean);assert(labels.length>=4&&labels.every(x=>/[\u0600-\u06ff]/.test(x)),labels.join());}
+ },
+
+ // Round 2, 1. Coach wording in nutrition and supplement plan notes: every built-in plan, pages and PDFs, English and Arabic.
+ async guidance({w,$,state,main,commit,go,lang,click,role},pass){
+  const wording=x=>COACH_WORDING.test(x.notes+' '+(x.notes_ar||'')),plans=state().nutrition_plans.filter(wording),packs=(state().supplement_templates||[]).filter(wording);
+  assert(plans.length>=5,'nutrition plans with coach wording: '+plans.length);assert(packs.length>=6,'supplement plans with coach wording: '+packs.length);
+  const keep={en:['Check allergies, preparation state and product labels.','Recipe amounts are estimates, not a clinical prescription.'],ar:['راجع الحساسية وحالة التحضير وملصقات المنتجات.','الكميات تقديرية']};
+  const printed=async action=>{await click(`#main [data-action="${action}"]`);await until(()=>$('#print-area')?.textContent,'print');const out=$('#print-area').innerHTML;$('#print-area').replaceChildren();return out;};
+  for(const l of ['en','ar']){await lang(l);
+   for(let i=0;i<Math.max(plans.length,packs.length);i++){
+    const plan=plans[i%plans.length],set=packs[i%packs.length];
+    await commit((s,c)=>{c.nutrition_id=plan.id;s.nutrition_plans.find(x=>x.id===plan.id).status='published';Object.assign(c,{supplement_plan_name:set.name,supplement_plan_name_ar:set.name_ar,supplement_plan_notes:set.notes,supplement_plan_notes_ar:set.notes_ar});});
+    await go('nutrition');assert(!COACH_WORDING.test($('#main').innerHTML),`${l} nutrition page: ${plan.id}`);
+    for(const k of keep[l])assert(main().includes(k),`${l} nutrition page lost "${k}" of ${plan.id}`);
+    const pdf=await printed('print-nutrition');assert(!COACH_WORDING.test(pdf),`${l} nutrition PDF: ${plan.id}`);for(const k of keep[l])assert(pdf.includes(k),`${l} nutrition PDF lost "${k}"`);
+    await go('supplements');assert(!COACH_WORDING.test($('#main').innerHTML),`${l} supplements page: ${set.id}`);assert(main().includes(l==='ar'?set.name_ar:set.name),l+' supplement plan name');
+    if(!i&&$('#main [data-action="supplement-print"]:not([disabled])'))assert(!COACH_WORDING.test(await printed('supplement-print')),l+' supplement PDF');
+   }
+   // A note without coach wording stays whole; one with nothing else leaves no empty box.
+   const own='Eat slowly.\nDrink 2.5 L of water; adjust servings if hungry.';
+   await commit((s,c)=>{const p=s.nutrition_plans.find(x=>x.id===c.nutrition_id);p.notes=own;p.notes_ar=own;c.supplement_plan_notes=own;c.supplement_plan_notes_ar=own;});
+   await go('nutrition');assert(main().includes(own),l+' own note');await go('supplements');assert(main().includes(own),l+' own supplement note');
+   await commit((s,c)=>{const p=s.nutrition_plans.find(x=>x.id===c.nutrition_id);p.notes=p.notes_ar='Adjust servings, targets and timing before publishing.';});
+   await go('nutrition');assert(!$('#main .nutrition-notes .notice'),l+' empty note box');assert(!/<h3>(Coach guidance|إرشادات المدرب)<\/h3>/.test(await printed('print-nutrition')),l+' empty guidance in the PDF');
+   await commit(s=>{for(const p of plans)Object.assign(s.nutrition_plans.find(x=>x.id===p.id),{notes:p.notes,notes_ar:p.notes_ar});});
+  }
+  await lang('en');
+  // The coach reads all of it: in the meal plan builder and on the client's supplement plan.
+  await commit((s,c)=>{c.supplement_plan_notes=packs[0].notes;});
+  await role('coach','supplements');assert(main().includes(packs[0].notes),'coach supplement note');
+  await go('meal-plans');await click(`[data-action="plan-edit"][data-id="${plans[0].id}"]`);await until(()=>$('#main [data-form="editor"] [name="notes"]'),'meal plan builder');
+  assert.equal($('#main [name="notes"]').value,plans[0].notes);await click('[data-action="editor-cancel"]');
+  pass(`Coach wording in nutrition plan notes ("Adjust servings, targets and timing before publishing") and supplement plan notes is left out of every client page and PDF, for all ${plans.length} nutrition and ${packs.length} supplement templates, in English and Arabic; the allergy and label advice stays, a coach's own note stays whole, and the coach reads everything in the builder`);
+ },
+
+ // Round 2, 2-4. Check-in lines by package, the contact card, and one arrow per folding section.
+ async lines({w,$,all,main,state,commit,pack,go,lang,click},pass){
+  const steps=async()=>{await click('[data-action="attention"]');await until(()=>$('#modal .attention-intro'),'notifications');const out=$('#modal').textContent;$('#modal [data-action="close"]')?.click();await tick();return out;};
+  const CHECKIN=/check-?in|المتابعة|متابعات/i;
+  for(const l of ['en','ar']){await lang(l);
+   for(const key of ['essential','nutrition_only','coaching']){
+    const f=DEFAULTS[key].features,has=f.includes('checkins');await go('contact');await pack(f);if(!has)assert(!CHECKIN.test(main()),`${key} ${l} contact page mentions check-ins`);await go('profile');
+    assert.equal(/Check-in day|يوم المتابعة/.test(main()),has,`${key} ${l} profile`);if(!has)assert(!CHECKIN.test(main()),`${key} ${l} profile mentions check-ins`);
+    // With nothing left to do, and with a setup step left.
+    await commit((s,c)=>{c.onboarding={profile:true,guidelines:true,plans:true};});const none=await steps();
+    await commit((s,c)=>{c.onboarding={profile:true,guidelines:false,plans:true};});const some=await steps();
+    await commit((s,c)=>{c.onboarding={profile:true,guidelines:true,plans:true};});
+    if(!has){assert(!CHECKIN.test(none),`${key} ${l} notifications: ${none}`);assert(!CHECKIN.test(some),`${key} ${l} notifications with a step: ${some}`);assert(none.includes(l==='en'?'There are no unfinished setup steps to complete.':'لا توجد خطوات إعداد غير مكتملة.'),none);}
+   }
+  }
+  await lang('en');
+  pass('The "Check-in day" line on the profile and the check-in line in the notifications window are gone for packages without check-ins (Starter, Pro) and stay for Elite, in English and Arabic');
+
+  for(const r of ['profile','contact']){await go(r);const card=$('#main .coach-contact-card .row'),name=card.querySelector('strong'),brand=card.querySelector('.caption');
+   assert(name.textContent.trim()&&brand.textContent.trim());for(const x of [name,brand])assert.equal(w.getComputedStyle(x).display,'block',r+' contact card');}
+  await commit(s=>{s.brand.email='coach@example.test';});await go('contact');for(const x of all('#main .coach-contact-list .caption'))assert.equal(w.getComputedStyle(x).display,'block','contact label');
+  pass('On the contact card the coach\'s name, the brand and each contact label stand on their own line');
+
+  await pack(ALL);const arrow=w.PandaUI.icon('down');let seen=0;
+  const summaries=where=>{for(const s of all(where+' summary')){seen++;assert(!s.innerHTML.includes(arrow),'second arrow: '+s.textContent);assert(s.querySelectorAll('.summary-symbol').length<=1);}};
+  for(const [r,label] of [['progress','Your full measurement history'],['nutrition','Planned meal totals'],['training','Exercise prescriptions'],['cardio'],['checkins'],['supplements']]){await go(r);if(label){const s=all('#main summary').find(x=>x.textContent.includes(label));assert(s,label);assert.equal(s.querySelectorAll('svg').length,1,label+': one symbol, and the arrow from the stylesheet');}summaries('#main');}
+  await go('nutrition');assert.equal(all('#main summary').find(x=>x.textContent.includes('Your complete nutrition strategy')).querySelectorAll('svg').length,1);
+  const move=state().programs.find(p=>p.id===state().clients.find(c=>c.id===state().preferences.client_id).program_id).sessions[0].exercises[0].exercise_id;
+  const b=w.document.createElement('button');b.dataset.action='exercise';b.dataset.id=move;$('#main').append(b);b.click();await until(()=>$('#modal .exercise-more'),'exercise');summaries('#modal');b.remove();
+  $('#modal [data-action="close"]')?.click();await tick(200);
+  assert(seen>8,'folding sections seen: '+seen);
+  pass('"Planned meal totals", "Your full measurement history" and every other folding section show one arrow');
+ },
+
+ // Round 2, 5. Meal details in Arabic: nothing in English is left in the meal and food windows.
+ async meals({w,$,all,state,commit,go,lang,click},pass,{root}){
+  await go('nutrition');await lang('ar');
+  const read=()=>{const out=[],t=w.document.createTreeWalker($('#modal'),4);while(t.nextNode())out.push(t.currentNode.data);for(const el of all('#modal [aria-label],#modal [alt],#modal [title]'))for(const a of ['aria-label','alt','title'])if(el.hasAttribute(a))out.push(el.getAttribute(a));return out.map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean);};
+  // Brand names, and the name and record number of the source a food's fiber value comes from, stay as they are.
+  const BRANDS=/Grenade|Weetabix|Alpro|Kelloggs|Rice Crispy Square|Snack A Jack|Quorn|Pink Lady|Skinny Whip|Coco Pops|Crunchy Nut|Fry Light|USDA/gi;
+  const sources=new Set(state().foods.flatMap(f=>f.fiber_reference?[f.fiber_reference.dataset+' · '+f.fiber_reference.record_id,f.fiber_reference.description]:[]).map(x=>String(x).replace(/\s+/g,' ').trim()));
+  const english=where=>{for(const x of read())if(!sources.has(x))assert(!/[A-Za-z]/.test(x.replace(BRANDS,'')),`English in the Arabic ${where}: ${x}`);};
+  const plans=[state().nutrition_plans.find(p=>p.id==='nutrition_balanced'),state().nutrition_plans.find(p=>p.id.startsWith('studio_'))];let meals=0,foods=0;
+  for(const plan of plans){
+   await commit((s,c)=>{c.nutrition_id=plan.id;s.nutrition_plans.find(x=>x.id===plan.id).status='published';});
+   for(let v=0;v<plan.variants.length;v++){$(`#main [data-action="variant"][data-index="${v}"]`).click();await tick(20);
+    for(let i=0;i<plan.variants[v].meals.length;i++){
+     $(`#main [data-action="meal-detail"][data-index="${i}"]`).click();await tick(20);if(!$('#modal .meal-detail'))continue;   // a recipe has its own window
+     meals++;english('meal window');assert.equal(all('#modal .ingredient-link').length,plan.variants[v].meals[i].items.length);
+     $('#modal [data-action="food-detail"]').click();await tick(20);foods++;assert(/العودة إلى الوجبة/.test($('#modal').textContent));english('food window');
+     $('#modal [data-action="close"]')?.click();await tick();
+    }
+   }
+  }
+  assert(meals>=8,'meals opened: '+meals);
+  // One food of every unit, fiber status and review state.
+  const kinds=new Map(state().foods.map(f=>[[f.unit,f.fiber_reference?.status,!!f.reviewed,!!f.fiber_reference?.correction].join(),f]));
+  for(const f of kinds.values()){const b=w.document.createElement('button');Object.assign(b.dataset,{action:'food-detail',id:f.id,foodLibrary:'true'});$('#main').append(b);b.click();await tick(4);b.remove();foods++;english('food window of '+f.name);}
+  $('#modal [data-action="close"]')?.click();await tick();
+  // A meal with no instructions, and one the coach typed.
+  await commit((s,c)=>{const p=s.nutrition_plans.find(x=>x.id==='nutrition_balanced');c.nutrition_id=p.id;p.variants[0].meals[0].instructions='';p.variants[0].meals[1].instructions='Grill it, says Coach.';});
+  $('#main [data-action="variant"][data-index="0"]').click();await tick(20);
+  for(const [i,want] of [[0,'اتبع طريقة التحضير التي حددها مدربك.'],[1,'Grill it, says Coach.']]){$(`#main [data-action="meal-detail"][data-index="${i}"]`).click();await tick(20);assert($('#modal').textContent.includes(want),want);$('#modal [data-action="close"]')?.click();await tick();}
+  // Every string of the DRAFT dictionary for these windows is on the list in DEPLOY.md, with its English.
+  const source=fs.readFileSync(path.join(root,'src/js/24-account-ui.js'),'utf8'),block=source.slice(source.lastIndexOf('(dictionary=>{')),words=JSON.parse(block.slice(block.indexOf('})({')+3,block.lastIndexOf('}')+1));
+  const guide=fs.readFileSync(path.join(root,'docs/DEPLOY.md'),'utf8'),list=guide.slice(guide.indexOf('**Arabic text awaiting a native speaker'),guide.indexOf('**Updating to the coach intake rule'));
+  const added=Object.entries(words).slice(Object.keys(words).indexOf('Quantities for one planned meal'));assert(added.length>=25);
+  for(const [en,ar] of added)assert(list.includes(`"${en}" → \`${ar}\``),'Not on the DRAFT list in DEPLOY.md: '+en);
+  for(const s of ['البروتين','الكربوهيدرات','الدهون','الألياف','الكمية المختارة','الحصة المرجعية','صورة توضيحية للتقديم','القيم الغذائية: ','تُحسب الطاقة من البروتين والكربوهيدرات والدهون.','من الطاقة المحسوبة: ','حبة روبيان','الأهداف وإجماليات الخطة منفصلة. إجمالي الألياف','اضرب الكميات فقط في عدد الأيام التي ستكرر فيها هذا اليوم.','تبقى خططك وتقدمك في أقسامها.'])assert(list.includes(s),'Not on the DRAFT list in DEPLOY.md: '+s);
+  await lang('en');
+  pass(`In Arabic no English is left in the meal details (${meals} built-in meals) or the food windows opened from them (${foods} foods), including the descriptions for screen readers; brand names, nutrition sources and what a coach types stay as written, and every new string is on the DRAFT list in DEPLOY.md`);
  },
 
  // 9. The two password errors on the setup page, in Arabic; every DRAFT string is on the list in DEPLOY.md.

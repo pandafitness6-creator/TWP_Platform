@@ -233,6 +233,39 @@ Each run copies files that are new or whose size changed, under `progress-photos
 - Counts (`counted` in `src/js/26-portal.js`). Arabic nouns change form with the number, so these are written "noun: number" (for example `الأسابيع المتبقية: 1` for "1 week remaining"), which stays correct for every number. The nouns: `الحصص المخصصة` (servings assigned), `الوصفات` (recipes), `الحصص` (servings), `وصفات اختارها المدرب` (coach-selected recipes), `الخطوات` (steps), `الجلسات في الأسبوع` (sessions per week), `الأسابيع المتبقية` (weeks remaining), `الأيام في الأسبوع` (days per week), `أيام التدريب` (training days), `التمارين` (exercises), `أنواع الأيام` (day variants), `الأسابيع` (weeks), `العملاء المخصصون` (assigned clients), `الوجبات` (meals), `الأيام` (days), `الساعات` (hours), `الفصول` (chapters), `الجلسات المخططة` (planned sessions), `المقاطع` (blocks), `الحركات` (moves); and `المدة بالأسابيع` ("N week programme", "N week plan"). In the same style: `الأدلة المنشورة: N · الموضوعات: N` (education page), `أطعمة تحتاج إلى قيمة الألياف: N` (coach food page), and in `src/js/09-i18n.js` `التمارين المطابقة: N`, `القياسات المسجلة: N` and `الأقسام المكتملة: N من N`.
 - The profile and contact captions, now without the sentence about chat: "Support details are set by your coach." → `يحدد مدربك بيانات الدعم.`, on the contact card `يحدد مدربك بيانات التواصل.`
 - The progress chart caption for packages without check-ins: "Your recorded trend." → `اتجاه قياساتك المسجلة.`
+- The meal and food windows, the grocery list and the notifications window (same dictionary block in `src/js/24-account-ui.js`):
+  - "Quantities for one planned meal" → `كميات لوجبة واحدة مخططة`
+  - "Open an ingredient to compare its planned portion with the food reference." → `افتح أحد المكونات لمقارنة حصته المخططة بمرجع الطعام.`
+  - "The photograph illustrates the meal. Use the ingredient quantities and preparation state in your plan." → `الصورة توضيحية للوجبة. اتبع كميات المكونات وطريقة التحضير المحددة في خطتك.`
+  - "Follow the preparation method assigned by your coach." → `اتبع طريقة التحضير التي حددها مدربك.`
+  - "Prepare the oats with water; serve the yoghurt and banana alongside. Weigh oats dry." → `حضّر الشوفان بالماء، وقدّم الزبادي والموز إلى جانبه. زِن الشوفان وهو جاف.`
+  - "Weigh the rice uncooked. Prepare and portion the chicken and vegetables consistently. Season to preference." → `زِن الأرز قبل الطهي. حضّر الدجاج والخضروات وقسّمها بالطريقة نفسها في كل مرة. تبّل حسب رغبتك.`
+  - "Serve the yoghurt with the weighed almonds. Report any food preference or allergy before using this example." → `قدّم الزبادي مع اللوز الموزون. أبلغ مدربك بأي تفضيل غذائي أو حساسية قبل استخدام هذا المثال.`
+  - "Prepare the salmon and sweet potato and serve with vegetables. The photograph is a serving illustration." → `حضّر السلمون والبطاطا الحلوة وقدّمهما مع الخضروات. الصورة توضيحية للتقديم.`
+  - "Energy composition" → `تركيب الطاقة`
+  - "No energy split is available for this reference." → `لا يتوفر توزيع الطاقة لهذا المرجع.`
+  - "Back to meal" → `العودة إلى الوجبة`
+  - "All foods" → `كل الأطعمة`
+  - "recipe ingredients" → `مكونات الوصفات`
+  - "Values scale directly with the weighed or measured amount." → `تتغير القيم بما يتناسب مع الكمية الموزونة أو المقاسة.`
+  - "This reference uses counted portions. Gram weights are not available for this item." → `يعتمد هذا المرجع على عدد القطع. الوزن بالغرام غير متاح لهذا الصنف.`
+  - "Nutrient" → `العنصر الغذائي`
+  - "Carbohydrate" → `الكربوهيدرات`
+  - "Not available" → `غير متاح`
+  - "Per 100 ml" → `لكل 100 مل`
+  - "Energy = protein × 4 + carbohydrate × 4 + fat × 9. Unknown fibre is left blank in calculations, not treated as a known zero." → `الطاقة = البروتين × 4 + الكربوهيدرات × 4 + الدهون × 9. تُترك الألياف غير المعروفة فارغة في الحسابات ولا تُعد صفراً.`
+  - "Reference & preparation notes" → `ملاحظات المرجع والتحضير`
+  - "Released food reference. Values vary by brand and preparation." → `مرجع غذائي منشور. تختلف القيم حسب العلامة التجارية والتحضير.`
+  - "Reviewed by your coach." → `راجعه مدربك.`
+  - "Food values vary by brand and preparation." → `تختلف القيم الغذائية حسب العلامة التجارية والتحضير.`
+  - "Use the raw, cooked or count-based state specified in the food name and meal instructions. Where a preparation state is not specified, ask your coach before changing the portion." → `اعتمد حالة الطعام (نيئ أو مطبوخ أو بالعدد) المذكورة في اسم الطعام وتعليمات الوجبة. إذا لم تُذكر حالة التحضير، فاسأل مدربك قبل تغيير الحصة.`
+  - "Preparation states and count-based units are retained from the food database. Check your cupboard and package sizes before shopping." → `حالات التحضير ووحدات العدد مأخوذة من قاعدة بيانات الأطعمة. راجع ما لديك في المنزل وأحجام العبوات قبل التسوق.`
+  - "Your next steps" → `خطواتك التالية`
+  - "You’re up to date" → `لا توجد خطوات معلقة`
+  - "There are no due check-ins or unfinished setup steps to complete." → `لا توجد متابعات مستحقة أو خطوات إعداد غير مكتملة.`
+  - "There are no unfinished setup steps to complete." → `لا توجد خطوات إعداد غير مكتملة.`
+- On the contact page, for packages without check-ins: "Use Messages for private conversations with your coach. Your plans and progress remain in their own sections." → `استخدم الرسائل للمحادثات الخاصة مع مدربك. تبقى خططك وتقدمك في أقسامها.`
+- The parts of the meal and food windows with numbers or names in them (`src/js/26-portal.js`, "DRAFT"): "Protein / Carbs / Fat / Fiber N g" → `البروتين N غ`, `الكربوهيدرات N غ`, `الدهون N غ`, `الألياف N غ`; "Selected · 80 g" and "Reference · 100 g" → `الكمية المختارة · 80 غ`, `الحصة المرجعية · 100 غ`; "Fibre: not available for every ingredient. Energy is calculated from protein, carbohydrate and fat." → `الألياف: غير متاحة لكل المكونات. تُحسب الطاقة من البروتين والكربوهيدرات والدهون.`; the photo description "NAME · serving illustration" → `NAME · صورة توضيحية للتقديم`; for screen readers "Nutrition facts for NAME, 80 g" → `القيم الغذائية: NAME، 80 غ`, and in `src/js/09-i18n.js` "Protein N percent of calculated energy, …" → `من الطاقة المحسوبة: البروتين N٪، الكربوهيدرات N٪، الدهون N٪`; the unit "Prawns" → `حبة روبيان`; in the nutrition PDF "Targets and planned totals are separate. Fibre total: not available for every ingredient." → `الأهداف وإجماليات الخطة منفصلة. إجمالي الألياف: غير متاح لكل المكونات.`, and in the grocery list "… one complete day. Multiply quantities only for the number of days you will repeat this variant." → `يوم كامل واحد. اضرب الكميات فقط في عدد الأيام التي ستكرر فيها هذا اليوم.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

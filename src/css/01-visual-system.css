@@ -995,6 +995,7 @@ body[data-page=checkins] .grid.wide { grid-template-columns:minmax(0,1fr); }
 .studio-photo-note .icon { width:16px; height:16px; flex-shrink:0; }
 .studio-photo-note.is-ok { color:#a9dca0; }
 .studio-photo-note.is-warn { color:#e8cf95; }
+.coach-contact-card .row strong,.coach-contact-card .caption { display:block; }
 .coach-contact-list { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-3); }
 .coach-contact-list li { display:flex; align-items:center; gap:var(--space-3); }
 .coach-contact-list a { overflow-wrap:anywhere; }
@@ -1030,7 +1031,6 @@ body[data-page=checkins] .grid.wide { grid-template-columns:minmax(0,1fr); }
 .progress-gallery .photo-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
 .progress-history { border:1px solid var(--line); border-radius:12px; padding:16px; }
 .progress-history>summary { display:flex; align-items:center; gap:12px; min-height:44px; font-weight:700; cursor:pointer; }
-.progress-history>summary>.icon:last-child { margin-inline-start:auto; }
 .split-symbol { height:48px; display:grid; place-items:center; }
 .body-symbol { width:40px; height:48px; fill:#dce5e5; }
 .body-focus { fill:var(--green); }
@@ -1077,7 +1077,6 @@ body[data-page=checkins] .grid.wide { grid-template-columns:minmax(0,1fr); }
 .session-heading-grid .programme-progress .panel-head h2 { font-size:16px; }
 .session-heading-grid .programme-stats { width:100%; margin-top:12px; }
 .session-preview>summary { min-height:44px; display:flex; gap:12px; align-items:center; cursor:pointer; font-size:13px; }
-.session-preview>summary>.icon { margin-inline-start:auto; }
 .meal-plan-tools { display:flex; gap:8px; flex-wrap:wrap; }
 .meal-plan-tools>.btn { font-size:12px; padding:8px; }
 .meal-day-tabs { margin:0 0 12px; }
@@ -1243,7 +1242,6 @@ body[data-page=progress] #main>.grid.two { grid-template-columns:minmax(0,1.24fr
 .weight-summary .weight-change { font-size:18px; align-self:center; color:var(--text); }
 .nutrition-strategy-details,.exercise-more { border:1px solid var(--line); border-radius:10px; padding:12px 16px; }
 .nutrition-strategy-details>summary,.exercise-more>summary { cursor:pointer; display:flex; gap:10px; min-height:32px; align-items:center; font-size:13px; }
-.nutrition-strategy-details>summary>.icon:last-child,.exercise-more>summary>.icon:last-child { margin-inline-start:auto; }
 .exercise-more { margin:12px 0; padding:8px 12px; }
 .nutrition-explore-card { position:relative; }
 .nutrition-explore-card>.round-arrow { position:absolute; bottom:12px; inset-inline-end:12px; width:30px; height:30px; }

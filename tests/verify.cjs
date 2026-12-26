@@ -23,6 +23,7 @@ const mediaUi=require('./media-ui.cjs');
 const mediaCleanup=require('./media-cleanup.cjs');
 const mediaBackup=require('./media-backup.cjs');
 const prelaunch=require('./prelaunch-ui.cjs');
+const privacy=require('./client-privacy.cjs');
 const root=process.argv[2]||path.resolve(__dirname,'..');
 const checks=[];function pass(label){checks.push(label);console.log('PASS',label)}
 (async()=>{
@@ -53,6 +54,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await media.sql({PGlite,bootstrap,migrations},pass);
  await mediaCleanup.sql({PGlite,bootstrap,migrations,root},pass);
  await prelaunch.sql({PGlite,bootstrap,migrations},pass);
+ await privacy.sql({PGlite,bootstrap,migrations},pass);
  // Test what src/ assembles to now, not a missing or stale generated standalone.
  const assembled=path.join(os.tmpdir(),`panda-verify-${process.pid}.html`);
  execFileSync(process.execPath,[path.join(root,'scripts/assemble.mjs'),'--out',assembled],{stdio:'inherit'});
@@ -71,6 +73,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await pageBehaviour.ui({PGlite,bootstrap,migrations},html,pass);
  await mediaUi.ui({PGlite,bootstrap,migrations},html,pass);
  await prelaunch.ui({root},html,pass);
+ await privacy.ui({PGlite,bootstrap,migrations},html,pass);
  const report={date:'2026-10-02',checks,limits:['No live deployment performed','Hosted Auth, Edge Function and two-client browser acceptance require customer accounts','Local DOM checks are not visual desktop/mobile testing']};
  fs.mkdirSync(path.join(root,'docs'),{recursive:true});fs.writeFileSync(path.join(root,'docs/VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');
 })().catch(e=>{console.error(e.message);process.exitCode=1});
