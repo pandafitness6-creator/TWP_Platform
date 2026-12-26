@@ -46,7 +46,7 @@ function figure(selected='',view='both',counts={}){
   if(view!=='both'&&view!==side)continue;
   const parts=profile[side+'Parts'];
   for(const key of new Set(parts.map(part=>part[0]))){
-   const group=groups[key],active=selected===group,label=(key==='traps'?'Trapezius · Back':group)+' · '+views[side]+' · '+(counts[group]||0)+' matching exercises';
+   const group=groups[key],active=selected===group,label=(key==='traps'?'Trapezius · Back':group)+' · '+views[side]+' · '+(counts[group]||0)+(counts[group]===1?' matching exercise':' matching exercises');
    regions+=`<g class="panda-muscle-region" data-action="muscle-filter" data-group="${group}" data-region="${key}" data-view="${side}" role="button" tabindex="0" aria-label="${esc(label)}" aria-pressed="${active}" aria-controls="library-results"><title>${esc(label)}</title>`;
    for(const [,part,d] of parts.filter(x=>x[0]===key))for(const sign of [-1,1])regions+=`<path data-part="${part}" transform="translate(${profile[side]} 0) scale(${sign} 1)" d="${d}"/>`;
    regions+='</g>';

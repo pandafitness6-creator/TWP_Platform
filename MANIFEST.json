@@ -73,8 +73,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 41255,
-      "sha256": "bf5687cf97441ba09941a3e70ff2bd97acb2f0b6dacbb91292d70a02d9f8114f"
+      "bytes": 41608,
+      "sha256": "78604be49d11f7405bf28d1d165436a97905c057fefbbf11bbcb17a4c9926c03"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -88,8 +88,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 36556,
-      "sha256": "66bb9c71576bc1d3acabc7dc5f66bcbceea18bd56ab1d3a69d384ef108738979"
+      "bytes": 36702,
+      "sha256": "00685e2d8c9156e911121e1ebfe9271a8710e405a6d11d57af4d5cb139b0be4e"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -483,8 +483,8 @@
     },
     {
       "path": "src/js/09-i18n.js",
-      "bytes": 385643,
-      "sha256": "9d4c055d8bc7fe047dab9d04d27652f42517f755d7062219f7ba0e9ba244922f"
+      "bytes": 385667,
+      "sha256": "a2209f0eae873ebf04725c687a2351d94c517137bf4ec7ca12182a09a5c171e1"
     },
     {
       "path": "src/js/10-plan-data.js",
@@ -558,8 +558,8 @@
     },
     {
       "path": "src/js/23-anatomy.js",
-      "bytes": 5618,
-      "sha256": "ea3d230da9110ce292f33071fb88d68d76b72957a2b4e54789394f8e6f8b0918"
+      "bytes": 5659,
+      "sha256": "1accc13c70ed24d530dc77a4a253684a56664c29285755768c744b05b8f271f0"
     },
     {
       "path": "src/js/24-account-ui.js",
@@ -578,8 +578,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 354831,
-      "sha256": "55149de8536ee8fd16d72f0474c5540a07b79adb35825dfb429515ec0c19fd94"
+      "bytes": 355395,
+      "sha256": "6590fa52ffc248952ab70f0e983413e971d84b61f272515a3abd8c032a2abedb"
     },
     {
       "path": "src/js/manifest.json",
@@ -6158,8 +6158,8 @@
     },
     {
       "path": "tests/prelaunch-ui.cjs",
-      "bytes": 24607,
-      "sha256": "f4210873612274ceadeedc813a7961d7e4e2751c3b09602234631ae907c324e1"
+      "bytes": 27054,
+      "sha256": "5b75f859cea65a5ee005b35a1d0dfb2c841070802d35fcea412c40d59d72f8c0"
     },
     {
       "path": "tests/release-guard.cjs",

@@ -27,8 +27,8 @@ function translate(text){const s=String(text??'').trim();if(window.PANDA_AUTHORE
  if((m=s.match(/^Entry (\d+)$/)))return 'العنصر '+m[1];
  if((m=s.match(/^Assigned to (.+)$/)))return 'مخصصة لـ '+m[1];
  if((m=s.match(/^(\d+) catalogue entries$/)))return m[1]+' تمريناً في الكتالوج';
- if((m=s.match(/^(\d+) matching exercises$/)))return m[1]+' تمريناً مطابقاً';
- if((m=s.match(/^(\d+) recorded$/)))return m[1]+' قياسات مسجلة';
+ if((m=s.match(/^(\d+) matching exercises?$/)))return 'التمارين المطابقة: '+m[1];
+ if((m=s.match(/^(\d+) recorded$/)))return 'القياسات المسجلة: '+m[1];
  if((m=s.match(/^Next check-in · (.+)$/)))return 'المتابعة القادمة · '+translate(m[1]);
  if((m=s.match(/^([−+\-\d.,]+) (kg|cm) since (.+)$/)))return m[1]+' '+(m[2]==='kg'?'كغ':'سم')+' منذ '+dateText(m[3]);
  if((m=s.match(/^Closer to your weight goal\. Review the trend with your coach\. Weight goal: (.+) kg\.$/)))return 'أقرب إلى هدف وزنك. راجع الاتجاه مع مدربك. الوزن المستهدف: '+m[1]+' كغ.';
@@ -42,7 +42,7 @@ function translate(text){const s=String(text??'').trim();if(window.PANDA_AUTHORE
  if(dateText(s)!==s)return dateText(s).replace(/latest weight/g,'آخر وزن').replace(/Latest/g,'الأحدث');
  if((m=s.match(/^Filters \((\d+)\)$/)))return 'عوامل التصفية ('+m[1]+')';if((m=s.match(/^Page (\d+) \/ (\d+)$/)))return 'صفحة '+m[1]+' / '+m[2];
  if((m=s.match(/^([\d,]+) exercises? · explore the complete library$/)))return m[1]+' تمرين · استكشف مكتبة التمارين';
- if((m=s.match(/^(\d+) of (\d+) sections complete$/i)))return m[1]+' من '+m[2]+' أقسام مكتملة';
+ if((m=s.match(/^(\d+) of (\d+) sections complete$/i)))return 'الأقسام المكتملة: '+m[1]+' من '+m[2];
  if((m=s.match(/^(Open|Save|Unsave|Remove) (.+)$/))){const prefix={Open:'فتح',Save:'حفظ',Unsave:'إلغاء حفظ',Remove:'إزالة'};return prefix[m[1]]+' '+translate(m[2]);}
  if((m=s.match(/^(\d+) chapters$/)))return m[1]+' فصول';if((m=s.match(/^(\d+) sessions per week$/)))return m[1]+' جلسات في الأسبوع';if((m=s.match(/^(\d+) (illustrated exercises|reusable recipes|educational articles|coach templates|flexible plans|ingredient records)$/))){const forms={'illustrated exercises':['تمارين مصوّرة','تمريناً مصوّراً'],'reusable recipes':['وصفات قابلة لإعادة الاستخدام','وصفة قابلة لإعادة الاستخدام'],'educational articles':['مقالات تعليمية','مقالاً تعليمياً'],'coach templates':['قوالب تدريب','قالب تدريب'],'flexible plans':['خطط مرنة','خطة مرنة'],'ingredient records':['سجلات مكوّنات','سجل مكوّنات']}[m[2]];const n=Number(m[1])%100;return m[1]+' '+forms[n>=3&&n<=10?0:1];}if((m=s.match(/^(\d+) open steps\. View your next steps\.$/))){const v=Number(m[1]),r=v%100;const head=v===1?'خطوة واحدة مفتوحة.':v===2?'خطوتان مفتوحتان.':(r>=3&&r<=10)?m[1]+' خطوات مفتوحة.':m[1]+' خطوة مفتوحة.';return head+' اعرض خطواتك التالية.';}if((m=s.match(/^TRAIN WITH PANDA · COACHING PORTAL (.+)$/)))return 'TRAIN WITH PANDA · بوابة التدريب '+m[1];if((m=s.match(/^(.+) (\d+) of (\d+)$/)))return translate(m[1])+' '+m[2]+' من '+m[3];if(s.includes(' · ')){const p=s.split(' · ');return p.map(x=>translate(x)).join(' · ');}return text;
 }

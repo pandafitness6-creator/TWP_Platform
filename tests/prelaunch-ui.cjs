@@ -85,6 +85,8 @@ const NO_CHAT=/does not include chat|لا تتضمن البوابة|لا تشم�
 // A demo client signed in, with helpers. Each part of ui() opens its own, so the parts do not affect each other.
 async function client(html){
  const p=demo(html),{w}=p,$=s=>w.document.querySelector(s),all=s=>[...w.document.querySelectorAll(s)],main=()=>$('#main').textContent;
+ // The page's text with a space between elements, so "1 exercises" is found whatever stands next to it.
+ const words=()=>{const t=w.document.createTreeWalker($('#main'),4);let out='';while(t.nextNode())out+=t.currentNode.data+' ';return out.replace(/\s+/g,' ');};
  await until(()=>$('[data-auth-action="demo"]'),'demo button');$('[data-auth-action="demo"]').click();
  await until(()=>w.PandaServices?.get().preferences.role==='client'&&$('#sidebar .nav-link'),'demo client');
  const S=w.PandaServices,state=()=>S.get(),me=()=>state().clients.find(c=>c.id===state().preferences.client_id);
@@ -99,8 +101,18 @@ async function client(html){
  await go('profile');
  await commit((s,c)=>{c.onboarding={profile:true,guidelines:true,plans:true};});
  await pack(ALL);
- return {p,w,$,all,main,state,commit,pack,go,lang,click,role,today,done(){assert.deepEqual(p.errors,[]);}};
+ return {p,w,$,all,main,words,state,commit,pack,go,lang,click,role,today,done(){assert.deepEqual(p.errors,[]);}};
 }
+
+// A plural noun after exactly 1, and a plan with one of everything.
+const ONE=/(?<![\d.,–-])1 (weeks|sessions|days|exercises|blocks|meals|recipes|coach-selected recipes|servings|steps|chapters|hours|planned sessions|training days|day variants|assigned clients|confirmations|moves|foods|foods need|guides|published guides|topics|records shown|open steps|reusable recipes|educational articles|coach templates|conditioning plans|flexible plans|ingredient records)\b/;
+const single=today=>(s,c)=>{
+ const prog=s.programs.find(x=>x.id===c.program_id),cardio=s.programs.find(x=>x.plan_type==='cardio'&&x.status==='published')||s.programs.find(x=>x.plan_type==='cardio'),plan=s.nutrition_plans.find(x=>x.id===c.nutrition_id);
+ c.cardio_id=cardio.id;cardio.status='published';
+ for(const x of [prog,cardio]){x.weeks=1;x.sessions=x.sessions.slice(0,1);x.sessions[0].exercises=x.sessions[0].exercises.slice(0,1);}
+ plan.variants=plan.variants.slice(0,1);plan.variants[0].meals=plan.variants[0].meals.slice(0,1);
+ c.cardio_days=1;c.sleep_target=1;c.training_days=1;c.start_date=today;
+};
 
 const PARTS={
  // 1. Coach-only notes: every built-in strength and cardio plan, in every client view and print, English and Arabic.
@@ -166,25 +178,26 @@ const PARTS={
  },
 
  // 3. One is singular, everywhere a count is shown.
- async counts({main,commit,go,lang,role,today},pass){
-  const ONE=/(?<![\d.,–-])1 (weeks|sessions|days|exercises|blocks|meals|recipes|coach-selected recipes|servings|steps|chapters|hours|planned sessions|training days|day variants|assigned clients|confirmations)\b/;
-  const single=(s,c)=>{
-   const prog=s.programs.find(x=>x.id===c.program_id),cardio=s.programs.find(x=>x.plan_type==='cardio'&&x.status==='published')||s.programs.find(x=>x.plan_type==='cardio'),plan=s.nutrition_plans.find(x=>x.id===c.nutrition_id);
-   c.cardio_id=cardio.id;cardio.status='published';
-   for(const x of [prog,cardio]){x.weeks=1;x.sessions=x.sessions.slice(0,1);x.sessions[0].exercises=x.sessions[0].exercises.slice(0,1);}
-   plan.variants=plan.variants.slice(0,1);plan.variants[0].meals=plan.variants[0].meals.slice(0,1);
-   c.cardio_days=1;c.sleep_target=1;c.training_days=1;c.start_date=today;
-  };
-  await commit(single);
+ async counts({main,words,commit,go,lang,today},pass){
+  await commit(single(today));
   const pages=['dashboard','training','training?day=0','cardio','nutrition','progress','checkins','activity','roadmap','profile','supplements','education','library'];
-  for(const r of pages){await go(r);const bad=main().match(ONE);assert(!bad,`${r}: "${bad?.[0]}"`);}
+  for(const r of pages){await go(r);const bad=words().match(ONE);assert(!bad,`${r}: "${bad?.[0]}"`);}
   await go('training');assert(/1 week programme|1 week plan|1 week\b/.test(main()));
   // "N weeks remaining" with 2, 1 and 0 weeks left.
   const remaining=async weeks=>{await commit((s,c)=>{const x=s.programs.find(y=>y.id===c.program_id);x.weeks=weeks+1;c.start_date=today;});await go('training?day=0');return main().replace(/\s+/g,' ');};
   assert(/2 weeks ?remaining/.test(await remaining(2)));const last=await remaining(1);assert(/1 week ?remaining/.test(last)&&!/1 weeks/.test(last));assert(/0 weeks ?remaining/.test(await remaining(0)));
   await lang('ar');const ar=await remaining(1);assert(/الأسابيع المتبقية: 1/.test(ar),'Arabic weeks remaining');assert(!/weeks? ?remaining/i.test(ar));await lang('en');
-  await role('coach','clients');for(const r of ['coach','clients','plans','cardio-plans','meal-plans','recipes','packages']){await go(r);const bad=main().match(ONE);assert(!bad,`coach ${r}: "${bad?.[0]}"`);}
-  pass('Counts are singular for one ("1 week remaining", "1 session", "1 exercise") and plural otherwise on 13 client and 7 coach pages; in Arabic the number follows the noun ("الأسابيع المتبقية: 1"), which is correct for every number');
+  pass('Counts are singular for one ("1 week remaining", "1 session", "1 exercise") and plural otherwise on 13 client pages; in Arabic the number follows the noun ("الأسابيع المتبقية: 1"), which is correct for every number');
+ },
+ async coachCounts({$,main,words,state,commit,go,role,click,today},pass){
+  await commit(single(today));
+  await role('coach','clients');for(const r of ['coach','clients','plans','cardio-plans','meal-plans','recipes','packages']){await go(r);const bad=words().match(ONE);assert(!bad,`coach ${r}: "${bad?.[0]}"`);}
+  // The builder, the content overview, the food page and the education page with one of everything.
+  await commit((s,c)=>{const p=s.programs.find(x=>x.id===c.program_id),k=s.programs.find(x=>x.id===c.cardio_id),move=[{exercise_id:p.sessions[0].exercises[0].exercise_id,prescription:'5 min',notes:''}];p.sessions[0].warmup=move;p.sessions[0].cooldown=move;s.programs=[p,k];s.nutrition_plans=s.nutrition_plans.filter(x=>x.id===c.nutrition_id);s.recipes=s.recipes.slice(0,1);s.articles=s.articles.filter(x=>x.status==='published'&&!x.hidden).slice(0,1);s.foods.forEach((f,i)=>{f.fiber=i?1:null;});for(const x of s.clients){x.program_id=p.id;x.cardio_id=k.id;x.nutrition_id=c.nutrition_id;}});
+  for(const [r,want] of [['sources',['1 reusable recipe','1 educational article']],['foods',['1 food needs a fiber value']]]){await go(r);const bad=words().match(ONE);assert(!bad,`coach ${r}: "${bad?.[0]}"`);for(const x of want)assert(main().includes(x),`coach ${r}: ${x} in ${main().replace(/\s+/g,' ').slice(0,900)}`);}
+  await go('plans');await click(`[data-action="plan-edit"][data-id="${state().clients.find(c=>c.id===state().preferences.client_id).program_id}"]`);await until(()=>$('#main [data-form="editor"]'),'builder');assert(/1 move /.test(words())&&!ONE.test(words()),'builder: '+words().match(ONE)?.[0]);await click('[data-action="editor-cancel"]');
+  await role('client','education');assert(/1 published guide across \d+ topics\./.test(main()));
+  pass('Counts are singular for one on 10 coach pages too, in the plan builder ("1 move") and on the education page ("1 published guide across 15 topics")');
  },
 
  // 4-7. The profile text, and what each package sees. Hidden means not in the page at all, and nothing links to it.
@@ -245,7 +258,7 @@ const PARTS={
   const read=f=>fs.readFileSync(path.join(root,f),'utf8'),guide=read('docs/DEPLOY.md'),list=guide.slice(guide.indexOf('**Arabic text awaiting a native speaker'),guide.indexOf('**Updating to the coach intake rule'));
   const nouns=new Set([...read('src/js/26-portal.js').matchAll(/counted\((?:[^()']|\([^()]*(?:\([^()]*\)[^()]*)*\)|'[^']*'(?=\?|:|\]))*,'[^']*','[^']*','([^']*)'\)/g)].map(m=>m[1]));
   assert(nouns.size>=15,'counted nouns found: '+nouns.size);
-  for(const s of [...nouns,'المدة بالأسابيع','ظهرت كلمة المرور هذه في تسريب بيانات. يُرجى اختيار كلمة مرور مختلفة.','استخدم كلمة مرور من 12 إلى 128 حرفاً.','يحدد مدربك بيانات الدعم.','يحدد مدربك بيانات التواصل.'])assert(list.includes(s),'Not on the DRAFT list in DEPLOY.md: '+s);
+  for(const s of [...nouns,'المدة بالأسابيع','الأدلة المنشورة','الموضوعات','أطعمة تحتاج إلى قيمة الألياف','التمارين المطابقة','القياسات المسجلة','الأقسام المكتملة','ظهرت كلمة المرور هذه في تسريب بيانات. يُرجى اختيار كلمة مرور مختلفة.','استخدم كلمة مرور من 12 إلى 128 حرفاً.','يحدد مدربك بيانات الدعم.','يحدد مدربك بيانات التواصل.'])assert(list.includes(s),'Not on the DRAFT list in DEPLOY.md: '+s);
   pass('On the Arabic setup page the "appeared in a data breach" and 12–128 character errors are in Arabic (DRAFT); every new Arabic string is on the list in DEPLOY.md awaiting a native speaker');
  }
 };
