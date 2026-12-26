@@ -436,4 +436,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
  }
  await tick(100);await db.close();
 }
-module.exports={sql,ui,helpers:{SECRET,PUBLISHABLE,supabase,env,reactivateLevels,queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,signup,accountRow,zoneDay,sha256}};
+module.exports={sql,ui,portal,helpers:{SECRET,PUBLISHABLE,supabase,env,reactivateLevels,queue,session,signupHandler,signed,order,send,tokenOf,fromBrowser,signup,accountRow,zoneDay,sha256}};

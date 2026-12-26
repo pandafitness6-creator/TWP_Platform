@@ -18,11 +18,11 @@ function derive(state,today){
  const intake=['active','onboarding'].includes(client.status)&&window.PandaIntake?.attention(state,client);if(intake)items.push(intake);
  if(['active','onboarding'].includes(client.status)){
   const remaining=['profile','guidelines','plans'].filter(key=>!client.onboarding[key]);
-  if(remaining.length)items.push({id:'onboarding',kind:'action',icon:'list',title:'Complete your setup',detail:remaining.length+' confirmations left in your coaching roadmap.',cta:'Continue setup',route:'roadmap'});
+  if(remaining.length)items.push({id:'onboarding',kind:'action',icon:'list',title:'Complete your setup',detail:remaining.length+(remaining.length===1?' confirmation':' confirmations')+' left in your coaching roadmap.',cta:'Continue setup',route:'roadmap'});
   if(checkin&&['draft','action'].includes(checkin.kind))items.push({id:'checkin',kind:checkin.kind,icon:checkin.icon,title:checkin.kind==='draft'?'Finish your weekly check-in':'Your weekly check-in is due',detail:checkin.detail,cta:checkin.kind==='draft'?'Continue check-in':'Complete check-in',route:'checkins'});
  }else if(checkin&&!record)checkin={kind:'reference',label:'Coaching '+client.status,icon:'info',detail:'Your coach can confirm your next steps.'};
  const training=state.programs.find(p=>p.id===client.program_id),nutrition=state.nutrition_plans.find(p=>p.id===client.nutrition_id);
- const reference=has('training')&&training?.status==='published'?{kind:'reference',icon:'workouts',title:'Your training plan is ready',detail:training.sessions.length+' sessions · '+training.name,cta:'Open training plan',route:'training'}:has('nutrition')&&nutrition?.status==='published'?{kind:'reference',icon:'nutrition',title:'Your nutrition plan is ready',detail:nutrition.name,cta:'Open nutrition plan',route:'nutrition'}:{kind:'reference',icon:'library',title:'Explore your exercise guides',detail:'Technique, setup and movement references.',cta:'Open exercise library',route:'library'};
+ const reference=has('training')&&training?.status==='published'?{kind:'reference',icon:'workouts',title:'Your training plan is ready',detail:training.sessions.length+(training.sessions.length===1?' session':' sessions')+' · '+training.name,cta:'Open training plan',route:'training'}:has('nutrition')&&nutrition?.status==='published'?{kind:'reference',icon:'nutrition',title:'Your nutrition plan is ready',detail:nutrition.name,cta:'Open nutrition plan',route:'nutrition'}:{kind:'reference',icon:'library',title:'Explore your exercise guides',detail:'Technique, setup and movement references.',cta:'Open exercise library',route:'library'};
  return {items,checkin,next:items[0]||reference};
 }
 window.PandaAttention={derive};

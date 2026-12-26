@@ -123,4 +123,4 @@ async function ui(html,pass){
  assert.deepEqual(p.errors,[]);p.close();
  pass('Links to a fixed article (cardio guide on Activity, Supplements HQ on Supplements, Guidelines on the roadmap) are shown only when the package includes education and the article is published and not hidden');
 }
-module.exports={sql,ui};
+module.exports={sql,ui,portal,ALL,DEFAULTS};

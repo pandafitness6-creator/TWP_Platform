@@ -33,7 +33,7 @@ export async function writeDocs({out,manifest,ffmpeg,today}){
  `- Saves shown in recordings (check-in, review, chat, recipe assignment, daily record) were answered locally by the capture script, so the dev data never changed.\n- Arabic files end in **-DRAFT-TRANSLATION**: the portal's Arabic interface with Hamad's demo text in Arabic. Have a native speaker check before use.\n\n`+
  `## Demo clients\n\n| Client | Package | From | Shown in |\n|---|---|---|---|\n`+PEOPLE.map(p=>`| ${p.name} | ${PACKAGE[p.package]} | ${p.location} | ${{layla:'Client screens (English)',hamad:'Arabic draft screens',nikau:'Check-in form recording',chloe:'Coach check-in review'}[p.key]||'Coach lists'} |`).join('\n')+`\n\n`+
  `## Screens that need a real phone\n\nThese were not recorded here: the camera or photo picker (progress photo upload), typing with the on-screen keyboard, the print or share sheet (Save PDF buttons), native date pickers, and push or home-screen behaviour.\n\n`+
- `## Notes\n\n- The intake questionnaire shows the date the demo was seeded as its submitted date (the database stamps it).\n- The coach's client preview uses the portal's coach imagery, which can differ from the client's own choice.\n- Kept out of shot on purpose: the Profile page (it still says the portal has no chat) and the Pro dashboard's check-in tile.\n\n## Files\n`;
+ `## Notes\n\n- The intake questionnaire shows the date the demo was seeded as its submitted date (the database stamps it).\n- The coach's client preview uses the portal's coach imagery, which can differ from the client's own choice.\n\n## Files\n`;
  for(const g of ['client','coach','arabic-draft'])for(const d of ['phone','laptop','monitor']){
   const rows=items.filter(i=>i.group===g&&i.device===d);if(!rows.length)continue;
   md+=`\n### ${GROUP_LABEL[g]} · ${DEVICE_LABEL[d]}\n\n| File | What it shows | Suggested use |\n|---|---|---|\n`;
@@ -94,8 +94,7 @@ Messages and the exercise library are open to every client. **CHECK** marks some
 | Intake questionnaire | First-time health, training, goals, schedule and equipment questions with consent. | All |
 | Language and imagery | English or Arabic interface (right to left) and female or male athlete imagery. | All |
 | Access reminders | Warns when access ends within 7 days. | All |
-| Profile | Personal details. **CHECK**: still says the portal has no chat. | All |
-| Pro dashboard tile | **CHECK**: the full dashboard shows a check-in link to Pro clients, who have no check-ins. | Pro |
+| Profile | Personal details. | All |
 
 ## Coach
 

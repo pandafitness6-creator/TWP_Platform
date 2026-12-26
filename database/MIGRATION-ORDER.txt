@@ -33,3 +33,4 @@
 202612220033_media_storage.sql
 202612220034_photo_uploader.sql
 202612220035_media_cleanup.sql
+202612260036_advisor_tidy_up.sql
