@@ -38,3 +38,7 @@
 src/media/** binary
 # …except the manifest, whose order decides the build's media bundles.
 src/media/manifest.json text eol=lf diff merge
+
+# Smaller copies of the photographs (npm run media:thumbs), hashed byte for byte by scripts/check.mjs.
+src/thumbs/** binary
+src/thumbs/manifest.json text eol=lf diff merge

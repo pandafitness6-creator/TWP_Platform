@@ -203,8 +203,9 @@ async function block(state){
  closeSession();
 }
 async function loadAccount(){
- const rows=await api('/rest/v1/panda_accounts?user_id=eq.'+encodeURIComponent(session.user.id)+'&select=*');account=rows[0]||null;
- access=account?await accessStatus():null;
+ // Asked together: each answer costs a phone a round trip before anything can be shown.
+ const [rows,status]=await Promise.all([api('/rest/v1/panda_accounts?user_id=eq.'+encodeURIComponent(session.user.id)+'&select=*'),accessStatus()]);
+ account=rows[0]||null;access=account?status:null;
  const state=accessState();if(state!=='ok'){await block(state);throw Error(blocked.message);}
  return account;
 }

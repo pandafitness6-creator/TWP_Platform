@@ -7,7 +7,7 @@ window.PandaLoginVideo=(()=>{
  const tr=(en,ar)=>window.PandaExperience?.get().language==='ar'?ar:en;
  const reduced=()=>{
   let saved=false;
-  try{saved=!!window.PandaServices?.get()?.preferences?.reduced_motion||localStorage.getItem('panda:reduced-motion')==='true';}catch{}
+  try{saved=!!window.PandaServices?.preferences()?.reduced_motion||localStorage.getItem('panda:reduced-motion')==='true';}catch{}
   return !!(mediaQuery?.matches||document.body.classList.contains('reduced-motion')||saved);
  };
  const glyph=play=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">${play?'<path d="M8 4v16l12-8z"/>':'<path d="M6 4h4v16H6zm8 0h4v16h-4z"/>'}</svg>`;
@@ -33,6 +33,7 @@ window.PandaLoginVideo=(()=>{
   a.video.pause();a.video.removeAttribute('src');a.video.load();
   a.root.classList.remove('is-playing');
   if(a.url){URL.revokeObjectURL(a.url);a.url=null;}
+  a.abort?.abort();a.abort=null;
  }
  function destroy(){
   if(!active)return;
@@ -48,11 +49,32 @@ window.PandaLoginVideo=(()=>{
    a.blocked=true;controls(a);
   }
  }
+ function show(a,film){
+  a.url=URL.createObjectURL(film);
+  a.video.src=a.url;a.video.load();a.loading=false;
+  controls(a);play(a);
+ }
  async function load(a){
   if(a.loading||a.url||!wantsPlayback(a))return;
   a.loading=true;const request=a.request=++serial;controls(a);
   try{
    const item=window.PANDA_LOGIN_VIDEOS[a.gender];
+   const address=window.PANDA_RESOLVE_ASSET(item.id);
+   if(address!==item.id){
+    // The published page has the film as a file. It is decoration, so it waits until the page itself has loaded,
+    // and on a slow or data-saving connection until it is asked for. Leaving the sign-in page stops the download.
+    const line=navigator.connection;
+    if(!a.asked&&(line?.saveData||/2g|3g/.test(line?.effectiveType||''))){a.loading=false;a.blocked=true;controls(a);return;}
+    if(document.readyState!=='complete')await new Promise(resolve=>window.addEventListener('load',resolve,{once:true}));
+    await new Promise(resolve=>setTimeout(resolve,1000));
+    if(active!==a||request!==a.request)return;
+    a.abort=new AbortController();
+    const response=await fetch(address,{signal:a.abort.signal});
+    if(!response.ok)throw Error('Film not available');
+    const film=await response.blob();
+    if(active!==a||request!==a.request)return;
+    a.abort=null;show(a,film);return;
+   }
    const content=document.getElementById(item.id)?.textContent.trim();
    if(!content)throw Error('Embedded film missing');
    const parts=[];
@@ -66,9 +88,7 @@ window.PandaLoginVideo=(()=>{
     if(offset+262144<content.length)await new Promise(resolve=>setTimeout(resolve,0));
    }
    if(active!==a||request!==a.request)return;
-   a.url=URL.createObjectURL(new Blob(parts,{type:'video/mp4'}));
-   a.video.src=a.url;a.video.load();a.loading=false;
-   controls(a);play(a);
+   show(a,new Blob(parts,{type:'video/mp4'}));
   }catch(error){
    if(active!==a||request!==a.request)return;
    a.loading=false;a.failed=true;release(a);controls(a);
@@ -105,7 +125,7 @@ window.PandaLoginVideo=(()=>{
  document.addEventListener('click',event=>{
   const button=event.target.closest?.('[data-login-video-toggle]');
   if(!button||!active||button!==active.button)return;
-  paused=!(paused||active.blocked);active.blocked=false;
+  paused=!(paused||active.blocked);active.blocked=false;active.asked=true;
   try{localStorage.setItem(key,String(paused));}catch{}
   sync();
  });

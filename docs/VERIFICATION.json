@@ -252,7 +252,11 @@
     "Tabs share one session and renew it once; a device whose session was ended elsewhere shows the sign-in form instead of the portal",
     "Two devices: \"Sign out\" ends the session and notifications on that device only; \"Sign out of all devices\" asks first, ends both on every device, and changes nothing when the server cannot be reached",
     "Permission is asked only by the tap on \"Turn on notifications\"; each event has its own switch per device; the Home Screen steps show only on an iPhone or iPad that needs them; everything is in Arabic too; without a key in the build the setting is hidden",
-    "A tapped notification opens its page: in the open portal, in a new window, and after signing in first; other addresses are ignored"
+    "A tapped notification opens its page: in the open portal, in a new window, and after signing in first; other addresses are ignored",
+    "All 1047 photographs are listed with smaller copies made from the current originals",
+    "Every exercise (710) and recipe (40) asks for its own photograph, male and female, English and Arabic: the card copy in lists, the small copy in pickers, the full one when opened or printed (12000 checks), with its space reserved",
+    "Switching between male and female photographs keeps small copies small and full photographs full",
+    "The sign-in film loads after the page, stops when the person signs in, and on a data-saving connection waits for \"Play video\""
   ],
   "limits": [
     "No live deployment performed",

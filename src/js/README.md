@@ -19,7 +19,7 @@ The "Lines" column gives the line numbers of the v0.9.16 standalone.
 
 | File | Lines | Contains |
 |---|---|---|
-| 01-resolve-asset.js | 4609 | `PANDA_RESOLVE_ASSET`: media-key resolver with its embedded index (`build.mjs` patches it) |
+| 01-resolve-asset.js | 4609 | `PANDA_RESOLVE_ASSET`: media-key resolver with its embedded index (`build.mjs` writes file addresses into it; a second argument `'m'` or `'s'` asks for the smaller copy) |
 | 02-config.js | 4610–4612 | `PANDA_CONFIG`: public connection settings (`build.mjs` replaces it) |
 | 03-media-cast.js | 4613–4620 | `PANDA_MEDIA`, `PANDA_CAST`, `PANDA_LOGIN_VIDEOS` (data markers) |
 | 04-login-video.js | 4621–4738 | `PandaLoginVideo` |

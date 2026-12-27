@@ -3,8 +3,8 @@ window.PandaChat=(()=>{
  const tr=(en,ar)=>PandaExperience.get().language==='ar'?ar:en;
  const $=s=>root?.querySelector(s),local={threads:[],messages:[],reads:{},serial:0};
  let owner='',root=null,threads=[],contacts=[],selected='',messages=[],drafts=new Map(),pending=new Map(),epoch=0,busy=false,loading=false,more=false,stopWatch=null,timer=null,status='connecting',signature='',refreshing=false,requestedPeer='',lastQuery='',notice='',noticeKind='';
- function actor(){if(PandaServices.online)return PandaCloud.account;const p=PandaServices.get().preferences;return {user_id:p.role==='coach'?'demo_coach':p.client_id,role:p.role,active:true};}
- function validContext(){return !PandaServices.online||PandaCloud.account?.role===PandaServices.get().preferences.role;}
+ function actor(){if(PandaServices.online)return PandaCloud.account;const p=PandaServices.preferences();return {user_id:p.role==='coach'?'demo_coach':p.client_id,role:p.role,active:true};}
+ function validContext(){return !PandaServices.online||PandaCloud.account?.role===PandaServices.preferences().role;}
  function readableThread(t,a=actor()){return [t.coach_id,t.client_id].includes(a.user_id);}
  async function call(command,args={}){
   if(PandaServices.online)return PandaCloud.chatRPC(command,args);

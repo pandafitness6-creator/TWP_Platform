@@ -14,7 +14,7 @@ function take(){const url=target;target='';return url;}
 async function open(url){
  if(!valid(url))return;
  if(!PandaCloud.ready){target=url;return;}
- const s=PandaServices.get().preferences;
+ const s=PandaServices.preferences();
  if(PandaCloud.account.role==='coach'&&s.role!=='coach'){if(!PandaPortal.mayLeave())return;await PandaServices.commit(x=>{x.preferences.role='coach';},'Opened coach workspace');PandaPortal.resetView(false);}
  if(location.hash!==url){location.hash=url;return;}
  const peer=new URLSearchParams(url.split('?')[1]||'').get('peer');if(peer)window.PandaChat?.openPeer(peer);

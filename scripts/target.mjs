@@ -233,12 +233,37 @@ function buildAndCheck(t){
  }
  say(`public/index.html is wired to ${t.url} and contains no secret.`);
 }
+// Wrangler sends new files in requests of up to 40 MB and gives up when a slow connection cannot finish them.
+// So when many files are new (the first release with separate photographs, or many new photographs), they are
+// sent ahead a few MB at a time, as preview deployments of the branch "panda-upload" that nobody is sent to.
+// Cloudflare keeps every file it has received, so the real deployment then only sends what is left, and a
+// stopped run continues where it ended. What was sent is noted per Pages project in node_modules/.cache; if the
+// note is lost, files already there are simply not sent again.
+const PART=6*1048576;
+function uploadInParts(t){
+ const noteFile=path.join(root,'node_modules/.cache',`panda-upload-${t.pages}.json`),dir=path.join(root,'public/media');
+ if(!fs.existsSync(dir))return;
+ const sent=new Set(fs.existsSync(noteFile)?JSON.parse(fs.readFileSync(noteFile,'utf8')):[]);
+ const list=fs.readdirSync(dir,{recursive:true}).map(f=>f.replaceAll('\\','/')).filter(f=>/[a-f0-9]{24}(\.\w+)?\.\w+$/.test(f)&&!sent.has(f)).map(f=>({f,bytes:fs.statSync(path.join(dir,f)).size}));
+ const total=list.reduce((n,x)=>n+x.bytes,0);if(total<=2*PART)return;
+ const parts=[];let size=Infinity;
+ for(const x of list){if(size+x.bytes>PART){parts.push([]);size=0;}parts.at(-1).push(x.f);size+=x.bytes;}
+ for(const [i,part] of parts.entries()){
+  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'panda-upload-'));
+  try{
+   for(const f of part){const to=path.join(tmp,'media',f);fs.mkdirSync(path.dirname(to),{recursive:true});fs.copyFileSync(path.join(dir,f),to);}
+   wrangler(t,['pages','deploy',tmp,'--project-name',t.pages,'--branch','panda-upload','--commit-dirty=true'],`Sending new photographs ahead, part ${i+1} of ${parts.length} (${(total/1048576).toFixed(0)} MB in all; run the command again if it stops)`);
+   for(const f of part)sent.add(f);fs.mkdirSync(path.dirname(noteFile),{recursive:true});fs.writeFileSync(noteFile,JSON.stringify([...sent]));
+  }finally{fs.rmSync(tmp,{recursive:true,force:true});}
+ }
+}
 async function deploy(t){
  requirePushedMain(t,'deploy:prod');
  requireAccount(t);
  await confirmProduction(t,`deploy the portal to Pages project ${t.pages} and the Edge Functions to ${t.ref}`);
  buildAndCheck(t);
  for(const fn of FUNCTIONS)supabase(['functions','deploy',fn,'--project-ref',t.ref,'--use-api'],`Deploying Edge Function ${fn} to ${t.ref}`);
+ uploadInParts(t);
  wrangler(t,['pages','deploy','public','--project-name',t.pages,'--branch','main'],`Deploying public/ to Pages project ${t.pages}${t.account?' (Cloudflare account '+t.account+')':''}`);
  say(`Deployed ${t.target}.${t.portal?' Portal: '+t.portal:''}`);
 }
@@ -247,6 +272,7 @@ async function preview(t){
  requireAccount(t);
  await confirmProduction(t,`publish a preview (branch panda-review) of Pages project ${t.pages}, connected to the production database`);
  buildAndCheck(t);
+ uploadInParts(t);
  wrangler(t,['pages','deploy','public','--project-name',t.pages,'--branch','panda-review'],`Deploying a preview to Pages project ${t.pages}${t.account?' (Cloudflare account '+t.account+')':''}`);
 }
 async function bootstrapCoach(t){

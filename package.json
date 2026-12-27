@@ -12,6 +12,7 @@
     "prebuild": "npm run assemble",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
+    "media:thumbs": "node scripts/media-thumbs.mjs",
     "manifest": "node scripts/manifest.mjs",
     "dev": "wrangler pages dev public",
     "test": "cd tests && node verify.cjs ..",
@@ -55,6 +56,7 @@
   },
   "devDependencies": {
     "node-fetch": "^3.3.2",
+    "sharp": "0.35.4",
     "supabase": "2.119.0",
     "wrangler": "4.131.1"
   }

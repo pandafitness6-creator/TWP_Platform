@@ -15,9 +15,10 @@ The portal ships as one self-contained HTML page. Its source lives in src/, spli
 | src/data/ | 18 JSON data files (exercise catalogue, plans, recipes, seed content…), one per `window.PANDA_*` global, stored byte-exact. See src/data/README.md. |
 | src/css/ | 9 stylesheets in cascade order, each the body of one `<style>` block |
 | src/fonts/ | The 3 embedded fonts as .woff files (PandaDisplay, PandaSans, PandaArabic) |
-| src/media/ | 1,047 images, login videos and other media as ordinary files, inlined as base64 |
+| src/media/ | 1,047 images, login videos and other media as ordinary files, inlined as base64 in the standalone page |
+| src/thumbs/ | Smaller copies of the photographs for cards (800 px) and pickers (360 px), made by `npm run media:thumbs` and committed |
 
-Each src/ folder has a manifest.json that fixes the order of its parts. That order is load-bearing: JS execution order, data load order, the CSS cascade, and the build's media bundles. The template, src/js and src/css reference parts with markers: `/*@js src/js/<file>*/`, `/*@data src/data/<file>*/null`, `/*@css src/css/<file>*/`, `/*@font src/fonts/<file>*/` and `<!--@media src/media/manifest.json-->`. assemble.mjs stops with a clear error, and writes nothing, if any of these happen:
+Each src/ folder has a manifest.json that fixes the order of its parts. That order is load-bearing: JS execution order, data load order and the CSS cascade. The template, src/js and src/css reference parts with markers: `/*@js src/js/<file>*/`, `/*@data src/data/<file>*/null`, `/*@css src/css/<file>*/`, `/*@font src/fonts/<file>*/` and `<!--@media src/media/manifest.json-->`. assemble.mjs stops with a clear error, and writes nothing, if any of these happen:
 
 - a part is missing or not listed;
 - the parts are out of order;
@@ -28,6 +29,8 @@ Each src/ folder has a manifest.json that fixes the order of its parts. That ord
 ### Generated files, never edited
 
 standalone/Train-With-Panda-Portal.html, public/ and release.json are build outputs and are gitignored. `npm run build` runs `npm run assemble` first, then builds public/ from the standalone and records every output hash in release.json. Editing a generated file has no effect: the next build overwrites it.
+
+The published page is not the standalone: `npm run build` splits it into a small index.html, code, data, styles and fonts in public/app/ and one file per photograph or film in public/media/, all named after their content and cached for a year. After adding or changing a photograph run `npm run media:thumbs`; `npm run check` stops a build whose copies are out of date.
 
 The three article PNGs are in assets/articles/ and are copied into public/media/articles/ during build. Build helpers are in scripts/; backend logic is in supabase/functions/ and supabase/migrations/. scripts/restructure/ holds the one-time scripts that split the original single-file source into src/; they are kept for reference and refuse to run again.
 
