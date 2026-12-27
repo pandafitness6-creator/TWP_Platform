@@ -73,18 +73,18 @@ function shared(){
 }
 // Everything of this session leaves the screen and this browser. The server side is up to the caller.
 function closeSession(){clearInterval(accessTimer);accessTimer=null;clearTimeout(endTimer);endTimer=null;saveSession(null);account=null;accountRows=[];access=null;connected=false;revisions.clear();PandaServices.clearCloud();signal('signed-out');}
-// Signed out, paused or reset on another device: the access token would still open the portal for up to an hour, so
-// a device that stays signed in asks Supabase Auth whether its session still exists. No answer is not an ending.
+// Signed out of all devices, paused or reset elsewhere: the access token would still open the portal for up to an hour,
+// so the portal asks Supabase Auth whether its session still exists. No answer is not an ending.
 async function stillSignedIn(){
- if(!stay||!session)return true;
+ if(!session)return true;
  try{await validSession();await raw('/auth/v1/user');}catch(err){if(!session)return false;if(err.status===401||err.status===403){closeSession();return false;}}
  return true;
 }
 let askedAt=0;
-document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState!=='visible'||!stay||!connected||!shared())return;touch();if(Date.now()-askedAt>30000){askedAt=Date.now();stillSignedIn();}});
+document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState!=='visible'||!session||!connected||!shared())return;touch();if(Date.now()-askedAt>30000){askedAt=Date.now();stillSignedIn();}});
 for(const type of ['pointerdown','keydown'])document.addEventListener?.(type,touch,{capture:true,passive:true});
 window.addEventListener?.('storage',event=>{if(event.key===stayKey&&stay)shared();});
-setInterval(()=>{if(stay&&connected&&document.visibilityState!=='hidden')stillSignedIn();},300000);
+setInterval(()=>{if(session&&connected&&document.visibilityState!=='hidden')stillSignedIn();},300000);
 function signal(value){status=value;window.dispatchEvent?.(new CustomEvent('panda:cloud-status',{detail:value}));}
 async function raw(path,options={},auth=true){
  if(!configured())throw Error('Connect your Supabase project first.');
@@ -347,12 +347,19 @@ async function signIn(login,password,remember=false){
  const s=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:username(login)+'@'+config.authDomain,password}},false);
  newSession(s,remember);mode='online';await snapshot();
 }
-// Signing out ends every session of the account (scope=global), so "Stay signed in" ends on every device, and removes
-// the person's notification devices.
+// Signing out ends this device's session and its notifications; the person's other devices are not touched.
 async function signOut(){if(busy)throw Error('Wait for the current save to finish.');
  // Offline, this browser still signs out; the server ends the session when its token expires.
- try{if(session){await Promise.all([api('/rest/v1/rpc/panda_push_off',{method:'POST',body:{}}).catch(()=>{}),window.PandaPush?.detach()]);
-  await api('/auth/v1/logout?scope=global',{method:'POST'}).catch(err=>{if(session&&!err.offline&&!(err.status>=500))throw err;});}}finally{resetWarning();closeSession();}}
+ try{if(session){await window.PandaPush?.detach();
+  await api('/auth/v1/logout?scope=local',{method:'POST'}).catch(err=>{if(session&&!err.offline&&!(err.status>=500))throw err;});}}finally{resetWarning();closeSession();}}
+// A lost phone or a shared device: every session of the account and every notification device. Unlike signOut it must
+// reach the server: if it cannot, nothing is ended and the person is told, so nobody believes a lost phone is out.
+async function signOutEverywhere(){if(busy)throw Error('Wait for the current save to finish.');
+ try{await api('/auth/v1/logout?scope=global',{method:'POST'});}
+ catch(err){if(!session)throw err;if(err.status===401||err.status===403){closeSession();throw Error('You have been signed out. Please sign in again.');}
+  throw Error('Your devices could not be signed out. Check your connection and try again.');}
+ // The sessions are gone, so nothing more is sent; this also removes the devices.
+ try{await Promise.all([raw('/rest/v1/rpc/panda_push_off',{method:'POST',body:{}}).catch(()=>{}),window.PandaPush?.detach(false)]);}finally{resetWarning();closeSession();}}
 async function changePassword(current,password){
  if(password.length<12||password.length>128)throw Error('Use 12–128 characters for your password.');if(password===current)throw Error('Choose a different password.');
  const r=await accountCommand('change_password',{current_password:current,password});saveSession({...r.session,expires_at:r.session.expires_at||Math.floor(Date.now()/1000)+r.session.expires_in});await snapshot();
@@ -431,7 +438,7 @@ function watchChat(onChange,onStatus){
  connect();return ()=>{stopped=true;clearTimeout(retry);cleanup();};
 }
 
-window.PandaCloud={chatRPC,pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+window.PandaCloud={chatRPC,pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

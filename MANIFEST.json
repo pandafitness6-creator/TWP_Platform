@@ -53,8 +53,8 @@
     },
     {
       "path": "database/FRESH-INSTALL.sql",
-      "bytes": 1112982,
-      "sha256": "0aab9ad4b173062729c9b9d2f1bfedd478bef835ab60347e4d0f65b9d83b4a53"
+      "bytes": 1113020,
+      "sha256": "1572fb4ac7ff27c29fe8657852ed301e60d0d937eaeb35fe2e126e92d7afb4ca"
     },
     {
       "path": "database/MIGRATION-ORDER.txt",
@@ -73,8 +73,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 64645,
-      "sha256": "ab1dcab13ef8d538e55ab9c07017f36d6d0aa0e22400ca27fb7bb01dcda2453f"
+      "bytes": 65997,
+      "sha256": "998317872da8832aadd3c529f69c25bbb11260a82fd7a216eac67d8fff3c0b72"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -88,8 +88,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 44208,
-      "sha256": "373dabcf87a0ed3b45b1bf46e40de7a75bf6902fc7cb03301804343f437e665c"
+      "bytes": 44355,
+      "sha256": "1e3087fe826de088680770ffe7b6ba0cfaed018c3fedfeec64c49acdc16cbeba"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -523,8 +523,8 @@
     },
     {
       "path": "src/js/16-cloud.js",
-      "bytes": 43709,
-      "sha256": "cca6fd3054f99a698d72bb4e7312ca96846e863ae107a04e79ad84cdfceebf77"
+      "bytes": 44476,
+      "sha256": "400941446ee1da751f53acb234cc4879cff24d3ddef1155873cb79da686f62b1"
     },
     {
       "path": "src/js/16-media.js",
@@ -568,13 +568,13 @@
     },
     {
       "path": "src/js/23-push.js",
-      "bytes": 8791,
-      "sha256": "6d83725c17fe01d35716f5fee3fc9964b3b676185dd5b479fd4441f7d3ce7756"
+      "bytes": 9013,
+      "sha256": "2815e02c3ddeb15e98b1b9f07a679bdcf1c48a3641a42581670b1c11894870ba"
     },
     {
       "path": "src/js/24-account-ui.js",
-      "bytes": 45100,
-      "sha256": "07181bd43907bd9ff067346e3bc108551bc14dbb3f4b14139c1d7cd013385111"
+      "bytes": 46683,
+      "sha256": "42c5ade4464011af9f68840e7fcf540108ee8da0390a88f41defbc1b906c9c50"
     },
     {
       "path": "src/js/25-calories.js",
@@ -6128,8 +6128,8 @@
     },
     {
       "path": "supabase/migrations/202612270039_push_notifications.sql",
-      "bytes": 28591,
-      "sha256": "76d9d60d4694daee592a63b2f021358ff2cbdac59d2a21feb62d6786f6cf9d26"
+      "bytes": 28629,
+      "sha256": "0d3d22147158f6ca487275b206f353bd6f49364899261bcf3854a36358947174"
     },
     {
       "path": "tests/access-expiry.cjs",
@@ -6248,8 +6248,8 @@
     },
     {
       "path": "tests/push.cjs",
-      "bytes": 38800,
-      "sha256": "1876d36833f656d70858e6dd9a49f7138f61cbf9a3c4b0c6b87aea77f9c31188"
+      "bytes": 42830,
+      "sha256": "3f07f073c280278c3603c91c8434551582d780b17f75131c3e5bfe4c9e6c9480"
     },
     {
       "path": "tests/release-guard.cjs",

@@ -65,8 +65,9 @@ async function choose(event,on){
  const sub=await current();if(!sub)throw Error('Notifications are off on this device. Turn them on again.');
  const events=EVENTS[PandaCloud.account.role].map(([k])=>k).filter(k=>k===event?on:state.events.includes(k));state.events=(await save(sub,events)).events;
 }
-// Signing out: this browser stops at once; the server removes the person's other devices (16-cloud.js).
-async function detach(){state={on:false,events:[],busy:false,error:'',note:''};synced='';try{await within((async()=>{await (await current())?.unsubscribe();})(),3000);}catch{}}
+// Signing out: this browser stops at once and its address is removed from the server. The person's other devices keep
+// theirs. tell=false: "Sign out of all devices" has already removed them all (16-cloud.js).
+async function detach(tell=true){state={on:false,events:[],busy:false,error:'',note:''};synced='';try{await within((async()=>{const sub=await current();if(sub)await Promise.all([sub.unsubscribe(),tell&&PandaCloud.pushCall('off',{p_endpoint:sub.endpoint}).catch(()=>{})]);})(),3000);}catch{}}
 
 const button=(action,label,primary)=>`<button type="button" class="btn ${primary?'primary':''}" data-push-action="${action}" ${state.busy?'disabled aria-busy="true"':''}>${label}</button>`;
 function body(){

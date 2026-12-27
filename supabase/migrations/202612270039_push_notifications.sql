@@ -13,9 +13,9 @@
 --         client: message, checkin (reviewed), plan (published, updated or assigned).
 -- Grouping: one waiting row per person, event and conversation. A conversation that was notified stays quiet until
 -- it is read, or for an hour. Plan changes wait until 10 minutes after the last save (an hour at most).
--- Stopping: a subscription belongs to one sign-in (session). Signing out removes the person's subscriptions; a
--- password reset, pausing, archiving and deleting do too. Pausing and archiving also end the account's sessions,
--- so "Stay signed in" ends on every device. Sessions not used for 30 days are ended (push_housekeeping, hourly).
+-- Stopping: a subscription belongs to one sign-in (session). Signing out removes that device's; signing out of all
+-- devices, a password reset, pausing, archiving and deleting remove all of the person's. Pausing and archiving also
+-- end the account's sessions, so "Stay signed in" ends on every device. Sessions not used for 30 days are ended (push_housekeeping, hourly).
 -- The two cron jobs are created by panda_private.push_schedule(url), run through npm run push:schedule:<env>.
 -- Stops with "review migration 039", changing nothing, if 017 or 022 is missing. Safe to re-run.
 begin;
@@ -202,7 +202,7 @@ begin
  return case when kept is null then null else jsonb_build_object('events',to_jsonb(kept)) end;
 end $$;
 
--- Switches off this device, or (no address) every device of the signed-in person: used when signing out. Works for
+-- Switches off this device, or (no address) every device of the signed-in person (sign out of all devices). Works for
 -- an expired or paused account too; it only removes the caller's own rows.
 create or replace function public.panda_push_off(p_endpoint text default null) returns void
 language plpgsql volatile security definer set search_path='' as $$

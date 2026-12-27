@@ -153,7 +153,7 @@ Order for each environment: `db:push`, then `deploy` (functions and page) with `
 
 ## 4d. Notifications and "Stay signed in"
 
-Both are migration 039. "Stay signed in on this device" is a checkbox on the sign-in form and in Settings, off by default. The session is then kept in the browser instead of the tab, for 30 days after the last use. Signing out, a password reset, pausing, archiving or deleting the account ends it on every device: another device notices when it is next opened, or within 5 minutes while it is open.
+Both are migration 039. "Stay signed in on this device" is a checkbox on the sign-in form and in Settings, off by default. The session is then kept in the browser instead of the tab, for 30 days after the last use. "Sign out" ends the sign-in and the notifications on that device only. "Sign out of all devices" in Settings (for a lost phone or a shared device), a password change or reset, pausing, archiving or deleting the account ends both on every device: another device notices when it is next opened or brought back into view, or within 5 minutes while it is open. After the person changes their own password, the device they did it on stays signed in.
 
 Notifications are switched on per device in Settings > Notifications, which has a switch for each kind:
 
@@ -290,7 +290,7 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to password reset by email and the daily summary (migrations 037 and 038).** Apply both with `npm run db:push:<env>` BEFORE deploying the app from the same release: the function and the Client access window call the new database functions. The older app keeps working with them in place. 037 stops with "review migration 037" and changes nothing if migration 026 or 027 is missing. It fills in the recovery email of website clients who have finished setup. Then follow the order in section 4c.
 
-**Updating to notifications and "Stay signed in" (migration 039).** Apply it with `npm run db:push:<env>` BEFORE deploying the app from the same release; the older app keeps working with it in place. It stops with "review migration 039" and changes nothing if migration 017 or 022 is missing. It adds tables only the database functions can reach, triggers on messages, records and accounts that queue notifications and never stop or delay a save, and ends an account's sessions when it is paused or archived. From this release "Sign out" signs the person out on all their devices. Then follow section 4d. Safe to re-run.
+**Updating to notifications and "Stay signed in" (migration 039).** Apply it with `npm run db:push:<env>` BEFORE deploying the app from the same release; the older app keeps working with it in place. It stops with "review migration 039" and changes nothing if migration 017 or 022 is missing. It adds tables only the database functions can reach, triggers on messages, records and accounts that queue notifications and never stop or delay a save, and ends an account's sessions when it is paused or archived. "Sign out" still ends only the device it is used on; "Sign out of all devices" is new in Settings. Then follow section 4d. Safe to re-run.
 
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
@@ -361,7 +361,12 @@ Each run copies files that are new or whose size changed, under `progress-photos
 - Stay signed in and notifications (`src/js/24-account-ui.js`, migration 039):
   - "Stay signed in on this device" → `البقاء مسجّلاً للدخول على هذا الجهاز`
   - "Don’t use this on a shared device." → `لا تستخدم هذا الخيار على جهاز مشترك.`
-  - "Signing out ends your sign-in on all your devices." → `تسجيل الخروج ينهي دخولك على جميع أجهزتك.`
+  - "Lost a phone or used a shared device?" → `هل فقدت هاتفك أو استخدمت جهازاً مشتركاً؟`
+  - "“Sign out” ends your sign-in and notifications on this device only. This ends them on every device, including this one." → `«تسجيل الخروج» ينهي دخولك وإشعاراتك على هذا الجهاز فقط. أما هذا الخيار فينهيهما على جميع الأجهزة، بما فيها هذا الجهاز.`
+  - "Sign out of all devices" → `تسجيل الخروج من جميع الأجهزة`
+  - "Sign out of all devices? Every device, including this one, must sign in again and turn notifications on again." → `هل تريد تسجيل الخروج من جميع الأجهزة؟ سيلزم تسجيل الدخول وتفعيل الإشعارات من جديد على كل جهاز، بما فيها هذا الجهاز.`
+  - "You are signed out of all devices." → `تم تسجيل خروجك من جميع الأجهزة.`
+  - "Your devices could not be signed out. Check your connection and try again." → `تعذّر تسجيل الخروج من أجهزتك. تحقّق من اتصالك وحاول مرة أخرى.`
   - "You will stay signed in on this device." → `ستبقى مسجّلاً للدخول على هذا الجهاز.`
   - "You will be signed out when you close this tab." → `سيتم تسجيل خروجك عند إغلاق علامة التبويب هذه.`
   - "This browser does not allow staying signed in." → `لا يسمح هذا المتصفح بالبقاء مسجّلاً للدخول.`

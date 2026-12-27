@@ -125,7 +125,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  // Unused for 30 days.
  await db.query("update auth.sessions set created_at=now()-interval '90 days',refreshed_at=(now() at time zone 'utc')-interval '29 days' where user_id=$1",[A]);await db.exec('select panda_private.push_housekeeping()');assert.equal(await live(A),1);
  await db.query("update auth.sessions set refreshed_at=(now() at time zone 'utc')-interval '31 days' where user_id=$1",[A]);await db.exec('select panda_private.push_housekeeping()');assert.equal(await live(A),0);assert.equal(await live(COACH),1);await login(db,A);
- pass('Signing out, a password reset, pausing, archiving and deleting remove the person\'s devices; pausing and archiving also end their sessions for good; sessions unused for 30 days end; another person on the same browser never gets the first one\'s notifications');
+ pass('Signing out of all devices, a password reset, pausing, archiving and deleting remove the person\'s devices; pausing and archiving also end their sessions for good; sessions unused for 30 days end; another person on the same browser never gets the first one\'s notifications');
 
  // A broken queue never stops a save.
  await save(db,COACH,coachDevice);await save(db,A,phone);const good=(await one(db,"select pg_get_functiondef('panda_private.push_add(uuid,text,text,text,interval)'::regprocedure) d")).d;
@@ -222,7 +222,8 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    w.fetch=async(u,o={})=>{const p=new URL(u),reply=(status,data)=>({ok:status<300,status,text:async()=>data===undefined?'':JSON.stringify(data)});log.push((o.method||'GET')+' '+p.pathname+p.search);
     const claims=()=>JSON.parse(Buffer.from(o.headers.Authorization.split('.')[1],'base64url'));
     if(p.pathname==='/auth/v1/token')return p.search.includes('refresh_token')?state.refresh?state.refresh(JSON.parse(o.body)):reply(400,{msg:'gone'}):reply(200,token(uid,sessions[uid]));
-    if(p.pathname==='/auth/v1/user')return alive()?reply(200,{id:uid}):reply(403,{code:403,error_code:'session_not_found',msg:'Session from session_id claim in JWT does not exist'});
+    if(p.pathname==='/auth/v1/logout'){if(!alive('logout'))return reply(500,{msg:'down'});const c=claims(),all=p.searchParams.get('scope')==='global';await run(()=>db.query('delete from auth.sessions where '+(all?'user_id=$1':'id=$1'),[all?c.sub:c.session_id]));return reply(204);}
+    if(p.pathname==='/auth/v1/user')return await alive('user',claims().session_id)?reply(200,{id:uid}):reply(403,{code:403,error_code:'session_not_found',msg:'Session from session_id claim in JWT does not exist'});
     if(p.pathname.startsWith('/rest/v1/rpc/panda_push_')){const b=JSON.parse(o.body),k=Object.keys(b),c=claims();try{return reply(200,await run(()=>me(db,c.sub,`panda_push_${p.pathname.split('_').pop()}(${k.map((x,i)=>x+'=>$'+(i+1)).join(',')})`,k.map(x=>b[x]),c.session_id)));}catch(e){return reply(400,{code:e.code,message:e.message});}}
     return base(u,o);};
   });
@@ -256,9 +257,43 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   await using(t,async()=>{await until(()=>t.w.PandaCloud.ready,'renewed');assert.equal(t.local().session.refresh_token,'r2');assert.equal(t.log.filter(x=>x.includes('grant_type=refresh_token')).length,1);
    t.w.localStorage.setItem(STAY,JSON.stringify({...t.local(),session:token(A,sessions[A],'r9')}));await t.w.PandaCloud.checkAccess();assert.equal(t.local().session.refresh_token,'r9');});
  }
- await using(open({local:kept,url:'https://panda.test/'}),async t=>{await until(()=>t.w.PandaCloud.ready,'portal');await run(()=>save(db,A,device()));await t.w.PandaCloud.signOut();
-  assert(t.log.includes('POST /auth/v1/logout?scope=global'));assert.equal(t.local(),null);assert.equal(await run(()=>n(db,'panda_private.push_subscriptions')),0);});
- pass('Tabs share one session and renew it once; signing out ends it everywhere (every session and every notification device); a device whose session was ended elsewhere shows the sign-in form instead of the portal');
+ pass('Tabs share one session and renew it once; a device whose session was ended elsewhere shows the sign-in form instead of the portal');
+
+ // Two devices of one person. The phone stays signed in; the laptop is an ordinary tab. The stand-in ends real rows.
+ {
+  await run(()=>db.query('delete from auth.sessions where user_id=$1',[A]));await run(()=>db.query('delete from panda_private.push_subscriptions'));
+  const live=sid=>run(()=>n(db,'auth.sessions where id=$1',[sid])),devices=()=>run(async()=>(await db.query('select session_id s from panda_private.push_subscriptions where user_id=$1',[A])).rows.map(x=>x.s));
+  await run(()=>login(db,A));const phoneSid=sessions[A];await run(()=>login(db,A));const laptopSid=sessions[A];
+  let down=false;const alive=(what,sid)=>what==='user'?live(sid):!down;
+  const look=t=>{Object.defineProperty(t.w.document,'visibilityState',{value:'visible',configurable:true});t.w.document.dispatchEvent(new t.w.Event('visibilitychange'));};
+  const turnOn=async t=>{await settings(t);$(t,'[data-push-action="on"]').click();await until(()=>$(t,'[data-push-event]'),'switches');};
+  const phone=open({local:{...kept,session:token(A,phoneSid)},alive}),laptop=open({tab:token(A,laptopSid),alive});
+  await using(phone,()=>using(laptop,async()=>{
+   for(const t of [phone,laptop]){await until(()=>t.w.PandaCloud.ready,'portal');await turnOn(t);}
+   assert.deepEqual((await devices()).sort(),[phoneSid,laptopSid].sort());
+
+   // Sign out: this device only.
+   $(phone,'[data-auth-action="sign-out"]').click();await until(()=>$(phone,'[data-auth-form="login"]'),'phone signed out');
+   assert(phone.log.includes('POST /auth/v1/logout?scope=local'));assert(!phone.log.some(x=>x.includes('scope=global')));assert.equal(phone.local(),null);assert.equal(phone.state.sub,null);
+   assert.equal(await live(phoneSid),0);assert.equal(await live(laptopSid),1);assert.deepEqual(await devices(),[laptopSid],'the laptop keeps its notifications');
+   assert.equal(await run(async()=>(await one(db,'select panda_private.session_live($1) x',[laptopSid])).x),true);
+   look(laptop);await until(()=>laptop.log.filter(x=>x==='GET /auth/v1/user').length>=2,'laptop asked');await tick(100);assert(laptop.w.PandaCloud.ready,'the laptop stays signed in');assert(laptop.state.sub);
+
+   // The phone signs in again; then the laptop signs out of all devices.
+   await run(()=>login(db,A));const again=sessions[A];await signIn(phone,true);await turnOn(phone);assert.deepEqual((await devices()).sort(),[again,laptopSid].sort());
+   const all=()=>$(laptop,'[data-auth-action="sign-out-all"]'),nothing=async why=>{await tick(150);assert(laptop.w.PandaCloud.ready,why);assert.equal((await devices()).length,2,why);assert.equal(await live(again)+await live(laptopSid),2,why);};
+   let asked='',yes=false;laptop.w.confirm=m=>{asked=m;return yes;};await settings(laptop);
+   all().click();await nothing('not confirmed');assert.match(asked,/^Sign out of all devices\?/);assert(!laptop.log.some(x=>x.includes('logout')));
+   yes=true;down=true;all().click();await until(()=>laptop.log.some(x=>x.includes('scope=global')),'tried');await nothing('the server could not be reached');assert.match(laptop.w.document.body.textContent,/Your devices could not be signed out/);
+   down=false;await until(()=>!all().disabled,'button');all().click();await until(()=>$(laptop,'[data-auth-form="login"]'),'laptop signed out');
+   assert.deepEqual(await devices(),[]);assert.equal(await run(()=>n(db,'auth.sessions where user_id=$1',[A])),0);assert.equal(laptop.state.sub,null);assert.equal(laptop.tab(),null);
+   look(phone);await until(()=>$(phone,'[data-auth-form="login"]'),'the phone is signed out too');assert.equal(phone.local(),null);
+  }));
+  // An ordinary tab whose session was ended elsewhere closes as well.
+  await using(open({tab:token(A,laptopSid),alive}),async t=>{await until(()=>/You have been signed out/.test($(t,'#main')?.textContent||''),'told so');assert.equal(t.tab(),null);});
+  await run(()=>login(db,A));kept={...kept,session:token(A,sessions[A])};
+ }
+ pass('Two devices: "Sign out" ends the session and notifications on that device only; "Sign out of all devices" asks first, ends both on every device, and changes nothing when the server cannot be reached');
 
  // Notifications: nothing before the tap.
  await using(open({local:kept}),async t=>{

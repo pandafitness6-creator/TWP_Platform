@@ -152,7 +152,7 @@
     "Submitted check-ins and intakes notify the coach, a review and a published, changed or assigned plan the client; plan edits wait 10 minutes after the last save (an hour at most) and give one notification; each opens its page",
     "The coach hears once when a client's access is 7 days and once when it is 1 day from ending: one notification for all clients, between 08:00 and 20:00 in the coach's time zone",
     "A failed device is tried again (5 times at most) without repeating the others; an address the push service no longer knows is deleted; a switched-off event is not sent; an expired client gets nothing until renewed",
-    "Signing out, a password reset, pausing, archiving and deleting remove the person's devices; pausing and archiving also end their sessions for good; sessions unused for 30 days end; another person on the same browser never gets the first one's notifications",
+    "Signing out of all devices, a password reset, pausing, archiving and deleting remove the person's devices; pausing and archiving also end their sessions for good; sessions unused for 30 days end; another person on the same browser never gets the first one's notifications",
     "With the notification queue broken or missing, messages, plan saves and pausing a client still work; the triggers make no network call",
     "panda-push answers only the scheduled call's key; messages are encrypted for the device (RFC 8291 test vector) and signed with this portal's key; the text is one of seven fixed lines in English or Arabic; logs hold no address or key; 404/410 deletes a device, 429/5xx is tried again",
     "The service worker handles install, activate, push and taps only: no fetch handler and no cache; it always shows something, and opens nothing but portal pages, in the open portal if there is one",
@@ -249,7 +249,8 @@
     "A reset link drops a session still open in the tab, leaves the address bar, shows the username, saves the password and opens the portal; a used link says so and offers a new one",
     "An expired client can reset the password and is then shown that access has expired",
     "\"Stay signed in on this device\" is off by default, warns about shared devices, survives closing the browser when ticked, can be switched in Settings, and ends after 30 days without use",
-    "Tabs share one session and renew it once; signing out ends it everywhere (every session and every notification device); a device whose session was ended elsewhere shows the sign-in form instead of the portal",
+    "Tabs share one session and renew it once; a device whose session was ended elsewhere shows the sign-in form instead of the portal",
+    "Two devices: \"Sign out\" ends the session and notifications on that device only; \"Sign out of all devices\" asks first, ends both on every device, and changes nothing when the server cannot be reached",
     "Permission is asked only by the tap on \"Turn on notifications\"; each event has its own switch per device; the Home Screen steps show only on an iPhone or iPad that needs them; everything is in Arabic too; without a key in the build the setting is hidden",
     "A tapped notification opens its page: in the open portal, in a new window, and after signing in first; other addresses are ignored"
   ],
