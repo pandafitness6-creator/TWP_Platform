@@ -20,10 +20,17 @@ if(mode==='online'&&session&&configured())status='restoring';
 // Every save moves `epoch` on. A snapshot read while a save was running is older than the screen and is
 // thrown away, so it can never replace saved data or pair the screen with stale revisions.
 let epoch=0, saving=null;
-// One-time password-setup link from the website signup (#setup=<token>, migration 026). The token is kept
-// for this tab only and removed from the address bar at once, so it is not left in history or bookmarks.
-const setupKey='panda:setup:v1';let setupToken=null;
-try {const m=/^#setup=([A-Za-z0-9_-]{43})$/.exec(location.hash||'');if(m){setupToken=m[1];sessionStorage.setItem(setupKey,setupToken);history.replaceState(null,'',location.pathname+location.search+'#/');}else setupToken=sessionStorage.getItem(setupKey);}catch{}
+// One-time links from an email: password setup (#setup=<token>, website signup, migration 026) and "Forgot
+// password" (#reset=<token>, migration 037). The token is kept for this tab only and removed from the address
+// bar at once, so it is not left in history or bookmarks. A new link replaces an earlier one of either kind.
+const setupKey='panda:setup:v1',resetKey='panda:reset:v1';let setupToken=null,resetToken=null;
+try {
+ const m=/^#(setup|reset)=([A-Za-z0-9_-]{43})$/.exec(location.hash||'');
+ if(m){sessionStorage.removeItem(m[1]==='setup'?resetKey:setupKey);if(m[1]==='setup')setupToken=m[2];else resetToken=m[2];sessionStorage.setItem(m[1]==='setup'?setupKey:resetKey,m[2]);history.replaceState(null,'',location.pathname+location.search+'#/');}
+ else{setupToken=sessionStorage.getItem(setupKey);resetToken=sessionStorage.getItem(resetKey);}
+}catch{}
+// A reset ends every session, so one still open in this tab (perhaps another person's) is dropped first.
+if(resetToken){session=null;if(status==='restoring')status='signed-out';try{sessionStorage.removeItem(sessionKey);}catch{}}
 function configured(){return !!config.supabaseUrl&&!!config.publishableKey;}
 function publicConfig(input){
  const url=new URL(String(input.supabaseUrl).trim());
@@ -301,7 +308,8 @@ async function deleteClient(user_id,name){
  return result;
 }
 // Setup link: check_setup only reads; complete_setup consumes the token, sets the password and signs in.
-async function setupCommand(action,body={}){if(!configured())throw Error('The portal has not been connected yet.');if(!setupToken)throw Error('This setup link is no longer available. Open the link from your email again.');return raw('/functions/v1/panda-signup',{method:'POST',body:{action,token:setupToken,...body}},false);}
+async function linkCommand(token,action,body={}){if(!configured())throw Error('The portal has not been connected yet.');if(!token)throw Error('This setup link is no longer available. Open the link from your email again.');return raw('/functions/v1/panda-signup',{method:'POST',body:{action,token,...body}},false);}
+const setupCommand=(action,body)=>linkCommand(setupToken,action,body);
 async function checkSetup(){return setupCommand('check_setup');}
 async function completeSetup(password){
  if(password.length<12||password.length>128)throw Error('Use 12–128 characters for your password.');
@@ -310,6 +318,19 @@ async function completeSetup(password){
  return r;
 }
 function clearSetup(){setupToken=null;try{sessionStorage.removeItem(setupKey);}catch{}}
+// Reset link: the same two steps. The password is saved once complete_reset answers; an expired client is then
+// shown the usual "access has expired" notice, because a reset never changes access.
+async function checkReset(){return linkCommand(resetToken,'check_reset');}
+async function completeReset(password){
+ if(password.length<12||password.length>128)throw Error('Use 12–128 characters for your password.');
+ const r=await linkCommand(resetToken,'complete_reset',{password});clearReset();blocked=null;resetWarning();
+ if(r.session){saveSession({...r.session,expires_at:r.session.expires_at||Math.floor(Date.now()/1000)+r.session.expires_in});mode='online';try{await start();}catch{/* start() has set the screen */}}
+ return r;
+}
+function clearReset(){resetToken=null;try{sessionStorage.removeItem(resetKey);}catch{}}
+// The address "Forgot password" emails go to (migration 037). Coach only; the database checks it again.
+async function recoveryEmail(user_id){return api('/rest/v1/rpc/panda_recovery_email',{method:'POST',body:{p_user:user_id}});}
+async function setRecoveryEmail(user_id,email){return api('/rest/v1/rpc/panda_set_recovery_email',{method:'POST',body:{p_user:user_id,p_email:email}});}
 async function start(){if(mode==='demo')return;if(!configured()){signal('setup');return;}if(!session){signal('signed-out');return;}
  signal('restoring');
  try{await snapshot();}catch(err){connected=false;
@@ -345,7 +366,7 @@ function watchChat(onChange,onStatus){
  connect();return ()=>{stopped=true;clearTimeout(retry);cleanup();};
 }
 
-window.PandaCloud={chatRPC,watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+window.PandaCloud={chatRPC,watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
- get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain}}};
+ get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||''}}};
 })();

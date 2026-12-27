@@ -34,3 +34,5 @@
 202612220034_photo_uploader.sql
 202612220035_media_cleanup.sql
 202612260036_advisor_tidy_up.sql
+202612270037_password_reset.sql
+202612270038_coach_summary.sql

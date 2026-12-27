@@ -6,8 +6,8 @@ The portal runs in two completely separate environments. Each has its own Supaba
 
 | | Settings file (gitignored) | Template (tracked) | Scripts |
 |---|---|---|---|
-| Development | `.env.local` | `.env.example` | `npm run db:push:dev`, `deploy:dev`, `preview:dev`, `configure:dev`, `bootstrap:coach:dev`, `media:schedule:dev`, `media:backup:dev`, `test:live:dev` |
-| Production | `.env.production` | `.env.production.example` | `npm run db:push:prod`, `deploy:prod`, `preview:prod`, `configure:prod`, `bootstrap:coach:prod`, `media:schedule:prod`, `media:backup:prod` |
+| Development | `.env.local` | `.env.example` | `npm run db:push:dev`, `deploy:dev`, `preview:dev`, `configure:dev`, `bootstrap:coach:dev`, `coach:reset:dev`, `media:schedule:dev`, `media:backup:dev`, `test:live:dev` |
+| Production | `.env.production` | `.env.production.example` | `npm run db:push:prod`, `deploy:prod`, `preview:prod`, `configure:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`, `media:backup:prod` |
 
 Every script that writes to a Supabase project or to Cloudflare goes through `scripts/target.mjs`. It loads only that environment's file and stops, doing nothing, when:
 
@@ -19,7 +19,7 @@ Every script that writes to a Supabase project or to Cloudflare goes through `sc
 
 The plain scripts (`npm run deploy`, `preview`, `configure`, `bootstrap:coach`, `db:push`, `media:schedule`) have no environment and only say which ones to use. Production steps that write show the project and ask you to type the production project ref; anything else, or no answer, stops.
 
-Every production command that writes to production or publishes (`db:push:prod`, `deploy:prod`, `preview:prod`, `bootstrap:coach:prod`, `media:schedule:prod`), and `media:backup:prod`, also stops, before asking anything, unless production gets exactly what is on GitHub:
+Every production command that writes to production or publishes (`db:push:prod`, `deploy:prod`, `preview:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`), and `media:backup:prod`, also stops, before asking anything, unless production gets exactly what is on GitHub:
 
 - the checkout is on `main` (not another branch, not a detached commit);
 - the working tree is clean: no uncommitted, staged or untracked files (ignored files such as the env files don't count);
@@ -41,6 +41,7 @@ The settings in each file:
 - `PANDA_CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account that holds that Pages project. Wrangler is always run in this account (it is passed as `CLOUDFLARE_ACCOUNT_ID`, replacing any value in your shell), never in the login's default account, and the account is shown before the production prompt. Required for production, where it is the coach's account; optional for dev. Your Wrangler login must be able to reach it: `npx wrangler whoami` lists the accounts it can.
 - `PANDA_PORTAL_URL`: the portal's address in this environment.
 - `PANDA_PUBLIC_SUPABASE_URL`, `PANDA_PUBLIC_SUPABASE_KEY`: the project URL and its publishable key (`sb_publishable_…`). These are published in the page.
+- `PANDA_PASSWORD_RESET_URL`: optional, the website's "Forgot password" page (section 4c). Published in the page; empty hides the link.
 - `PANDA_SERVER_SECRET_KEY`, `PANDA_BOOTSTRAP_USERNAME`, `PANDA_BOOTSTRAP_PASSWORD`: only while creating the first coach. Delete the key and the password afterwards. The old name `PANDA_SERVER_SERVICE_ROLE_KEY` is still accepted.
 
 Edge Function secrets are set on each project with `npx supabase secrets set NAME=value --project-ref <ref>`; no script reads them from these files. `.env.production.example` lists them so none is forgotten.
@@ -74,11 +75,11 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 36 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 38 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 36 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 38 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
-Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
+Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
 ## 3. Reserve your Cloudflare Pages project
 
@@ -130,6 +131,25 @@ POST
 
 Rotate the signing key by adding a new id in front, for example on production `PANDA_SIGNUP_HMAC_KEYS="prod2:NEW,prod1:OLD"`, switching the website to prod2, then removing prod1. The package mapping lives in the `panda_signup_products` table (slug, package, default plans, check-in day, access days); edit it in the Supabase table editor or SQL. An unknown or inactive slug is refused, never given a default package. The website slugs are `starter-`, `pro-` and `elite-` followed by `1-month`, `3-months`, `6-months` or `12-months` (migration 028); the older `level-*` slugs are inactive from migration 031 and are refused. The coach sees the mapping, read-only, on the Packages page.
 
+## 4c. Forgot password and the coach's daily email
+
+Both are sent by the website and both are off until switched on there (Admin > Settings > Coaching portal emails). They use the signed requests of section 4b, so no new secret is needed. Optional: `PANDA_RESET_MAX_PER_HOUR` (default 20) caps reset emails per hour.
+
+- **Forgot password** (migration 037, actions `request_reset`, `check_reset`, `complete_reset`). A client enters their email on the website. The portal finds the client by their recovery email and returns a link to `/#reset=…`: one use, 60 minutes. The website's answer is the same for every address. A reset sets the password and ends every session; it never changes the package, access dates or intake.
+
+| Client | What they get |
+|---|---|
+| Active | A reset link |
+| Expired | A reset link; access stays expired |
+| Paused or archived | An email asking them to contact the coach, no link |
+| Never finished website setup | Their setup link (setting that password starts access, as usual) |
+| No recovery email, or an unknown address | No email |
+
+- **Recovery email.** Website clients get their order email when they finish setup. For clients you added by hand, open the client's access window (Clients > the client > Access), check the address with the client and save it under "Recovery email". Without one, use "Issue new start password" as before.
+- **Daily summary** (migration 038, action `coach_summary`). At most one email a day, at the time and time zone in the website's settings, only while messages, submitted check-ins or new intakes are waiting. Numbers and the portal address only.
+
+Order for each environment: `db:push`, then `deploy` (functions and page) with `PANDA_PASSWORD_RESET_URL` still empty; then the website release with both switches off; switch them on and test; last, set `PANDA_PASSWORD_RESET_URL` and deploy again so the sign-in page shows "Forgot password?".
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -145,6 +165,19 @@ npm run bootstrap:coach:dev      # or: npm run bootstrap:coach:prod
 ```
 
 The bootstrap refuses to create a second coach. If a coach already exists, skip it. After success remove the secret key and the bootstrap password from the settings file; the deploy scripts warn while they are still there. Change the initial password at first sign-in.
+
+### The coach lost their password
+
+There is no reset link for the coach account on purpose: it can open every client's data. Someone with this repository and the project's secret key resets it:
+
+1. Be on `main`, clean and pushed (production only; the command checks).
+2. In the Supabase dashboard of that project open Project Settings > API Keys and copy the secret key (`sb_secret_…`) into `PANDA_SERVER_SECRET_KEY` in `.env.production` (`.env.local` for dev).
+3. Run `npm run coach:reset:prod` (or `coach:reset:dev`) and, for production, type the project ref.
+4. Give the coach the username and temporary password shown. They are shown once. Tell them in person or by phone, not by email or chat.
+5. The coach signs in and is asked to choose their own password. All their devices are signed out. Clients, plans and settings are not touched.
+6. Remove `PANDA_SERVER_SECRET_KEY` from the file again and clear the terminal.
+
+If the command says the password was not changed, the old one still works; run it again.
 
 `npm run configure:<env>` writes deployment-config.json (gitignored) with that environment's public connection only; the deploy scripts do this themselves every time. The source remains unconnected; the build inserts the connection into public/index.html. `npm run build` on its own uses whichever environment was configured last, so never publish public/ by hand: use the deploy scripts, which check it.
 
@@ -224,6 +257,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Page behaviour (app only, no migration).** After a refresh the portal shows a loading screen while it checks the saved session, never the sign-in form. If the server cannot be reached it shows "Can't reach your account" with Try again and Sign out, and keeps the session. Sessions are kept per browser tab, so a new tab or a reopened browser still asks the user to sign in. The data is fetched again when the tab regains focus or becomes visible (at most every 30 seconds), when the connection returns, and after saving a client's profile or intake. It is only put on screen when the user is not typing, has no dialog open and has no unsaved changes. There are no live subscriptions apart from the chat. Back closes an open dialog. A training day (`#/training?day=N`), an intake step (`#/intake?step=N`) and the coach's supplement tab (`#/content?section=supplements`) have their own addresses. Back from a client preview into a coach page ends the preview.
 
+**Updating to password reset by email and the daily summary (migrations 037 and 038).** Apply both with `npm run db:push:<env>` BEFORE deploying the app from the same release: the function and the Client access window call the new database functions. The older app keeps working with them in place. 037 stops with "review migration 037" and changes nothing if migration 026 or 027 is missing. It fills in the recovery email of website clients who have finished setup. Then follow the order in section 4c.
+
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
 - The intake consent statement and note (migration 032 and `src/js/25-intake.js`), plus the coach's consent lines (INTAKE-DESIGN.md §1.10).
@@ -266,6 +301,30 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "There are no unfinished setup steps to complete." → `لا توجد خطوات إعداد غير مكتملة.`
 - On the contact page, for packages without check-ins: "Use Messages for private conversations with your coach. Your plans and progress remain in their own sections." → `استخدم الرسائل للمحادثات الخاصة مع مدربك. تبقى خططك وتقدمك في أقسامها.`
 - The parts of the meal and food windows with numbers or names in them (`src/js/26-portal.js`, "DRAFT"): "Protein / Carbs / Fat / Fiber N g" → `البروتين N غ`, `الكربوهيدرات N غ`, `الدهون N غ`, `الألياف N غ`; "Selected · 80 g" and "Reference · 100 g" → `الكمية المختارة · 80 غ`, `الحصة المرجعية · 100 غ`; "Fibre: not available for every ingredient. Energy is calculated from protein, carbohydrate and fat." → `الألياف: غير متاحة لكل المكونات. تُحسب الطاقة من البروتين والكربوهيدرات والدهون.`; the photo description "NAME · serving illustration" → `NAME · صورة توضيحية للتقديم`; for screen readers "Nutrition facts for NAME, 80 g" → `القيم الغذائية: NAME، 80 غ`, and in `src/js/09-i18n.js` "Protein N percent of calculated energy, …" → `من الطاقة المحسوبة: البروتين N٪، الكربوهيدرات N٪، الدهون N٪`; the unit "Prawns" → `حبة روبيان`; in the nutrition PDF "Targets and planned totals are separate. Fibre total: not available for every ingredient." → `الأهداف وإجماليات الخطة منفصلة. إجمالي الألياف: غير متاح لكل المكونات.`, and in the grocery list "… one complete day. Multiply quantities only for the number of days you will repeat this variant." → `يوم كامل واحد. اضرب الكميات فقط في عدد الأيام التي ستكرر فيها هذا اليوم.`
+- Forgot password and recovery email (`src/js/24-account-ui.js`, migration 037):
+  - "Forgot password?" → `هل نسيت كلمة المرور؟`
+  - "Set a new password." → `عيّن كلمة مرور جديدة.`
+  - "Choose a new password. This link works once, and you will be signed out on your other devices." → `اختر كلمة مرور جديدة. يعمل هذا الرابط مرة واحدة، وسيتم تسجيل خروجك من أجهزتك الأخرى.`
+  - "Save new password" → `حفظ كلمة المرور الجديدة`
+  - "Request a new link" → `اطلب رابطاً جديداً`
+  - "Your password is saved." → `تم حفظ كلمة المرور.`
+  - "This link is no longer valid. Request a new one from the sign-in page." → `لم يعد هذا الرابط صالحاً. اطلب رابطاً جديداً من صفحة تسجيل الدخول.`
+  - "This link has expired. Request a new one from the sign-in page." → `انتهت صلاحية هذا الرابط. اطلب رابطاً جديداً من صفحة تسجيل الدخول.`
+  - "This link has already been used. Sign in with your new password, or request a new link." → `تم استخدام هذا الرابط من قبل. سجّل الدخول بكلمة المرور الجديدة، أو اطلب رابطاً جديداً.`
+  - "Your password is already being saved. Please try again in a minute." → `يجري حفظ كلمة المرور بالفعل. حاول مرة أخرى بعد دقيقة.`
+  - "Use “Forgot password?” to get an email with your username and a link to set a new password. If no email arrives, ask your coach." → `استخدم «هل نسيت كلمة المرور؟» لتصلك رسالة فيها اسم المستخدم ورابط لتعيين كلمة مرور جديدة. إذا لم تصلك الرسالة، فاسأل مدربك.`
+  - "Recovery email" → `البريد الإلكتروني للاسترداد`
+  - "Links to reset a forgotten password go to this address. Only you can change it." → `تُرسل روابط إعادة تعيين كلمة المرور المنسية إلى هذا العنوان. أنت وحدك من يمكنه تغييره.`
+  - "Save recovery email" → `حفظ بريد الاسترداد`
+  - "From the website order. Clear the field and save to remove it." → `من طلب الموقع. امسح الحقل واحفظ لإزالته.`
+  - "Set by you. Clear the field and save to remove it." → `أنت من حدّده. امسح الحقل واحفظ لإزالته.`
+  - "Not saved yet. This is the contact email from the client’s profile: check it with the client, then save." → `لم يُحفظ بعد. هذا بريد التواصل من ملف العميل: تأكّد منه مع العميل ثم احفظ.`
+  - "No recovery email. This client cannot reset a password by email." → `لا يوجد بريد استرداد. لا يمكن لهذا العميل إعادة تعيين كلمة المرور بالبريد.`
+  - "The recovery email could not be loaded. Close this window and try again." → `تعذّر تحميل بريد الاسترداد. أغلق هذه النافذة وحاول مرة أخرى.`
+  - "Recovery email saved." → `تم حفظ بريد الاسترداد.`
+  - "Recovery email removed." → `تمت إزالة بريد الاسترداد.`
+  - "Another client already uses this recovery email." → `يستخدم عميل آخر بريد الاسترداد هذا.`
+  - "Enter a valid email address." → `أدخل بريداً إلكترونياً صالحاً.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

@@ -2,17 +2,19 @@
 // Plain JavaScript so the same module runs in the Edge Function (Deno) and in the Node test suite.
 //
 // Two kinds of caller:
-//  - The website's server (no Origin header), with an HMAC-signed request: create_client, resend_setup.
-//  - The portal page in a browser (Origin in PANDA_ALLOWED_ORIGINS), with a setup token:
-//    check_setup (read-only) and complete_setup (sets the password). Tokens are only ever used by POST.
+//  - The website's server (no Origin header), with an HMAC-signed request: create_client, resend_setup,
+//    request_reset ("Forgot password", migration 037) and coach_summary (three counts, migration 038).
+//  - The portal page in a browser (Origin in PANDA_ALLOWED_ORIGINS), with a setup or reset token:
+//    check_setup / check_reset (read-only) and complete_setup / complete_reset (set the password). Tokens are
+//    only ever used by POST.
 // Every response: {ok, code, retryable, message, request_id, ...}. No request bodies, passwords,
 // tokens, names or email addresses are logged.
 
 import {supabaseKeys,keyHeaders} from '../_shared/keys.js';
 
 const enc=new TextEncoder();
-const SIGNED=new Set(['create_client','resend_setup']);
-const TOKEN=new Set(['check_setup','complete_setup']);
+const SIGNED=new Set(['create_client','resend_setup','request_reset','coach_summary']);
+const TOKEN=new Set(['check_setup','complete_setup','check_reset','complete_reset']);
 const MAX_BODY=20000;
 const WINDOW_SECONDS=300;
 
@@ -22,6 +24,9 @@ const MESSAGES={
  resent:'A new setup link was issued. Earlier links for this order no longer work.',
  ok:'The setup link is valid.',
  setup_complete:'Password saved.',
+ reset_answer:'The request was handled.',
+ reset_complete:'Password saved.',
+ summary:'Counts for the coach.',
  invalid_request:'The request is not valid.',
  bad_signature:'The request signature is not valid.',
  stale_timestamp:'The request timestamp is outside the allowed window.',
@@ -43,6 +48,10 @@ const MESSAGES={
  token_invalid:'This link is no longer valid. Use the newest link you received, or contact support.',
  token_expired:'This link has expired. Contact support for a new one.',
  token_used:'This link has already been used. Sign in with your username and password.',
+ reset_invalid:'This link is no longer valid. Request a new one from the sign-in page.',
+ reset_expired:'This link has expired. Request a new one from the sign-in page.',
+ reset_used:'This link has already been used. Sign in with your new password, or request a new link.',
+ reset_busy:'Your password is already being saved. Please try again in a minute.',
  account_inactive:'This account is not active. Please contact the support team.',
  setup_incomplete:'Your password could not be saved. Please try again.',
  upstream_unavailable:'The account service is temporarily unavailable. Retry later.',
@@ -50,14 +59,14 @@ const MESSAGES={
  internal:'The request could not be completed.'
 };
 // HTTP status and retry advice per code. Retryable codes use 409, 429 or 5xx.
-const STATUS={created:201,already_created:200,resent:201,ok:200,setup_complete:200,
+const STATUS={created:201,already_created:200,resent:201,ok:200,setup_complete:200,reset_answer:200,reset_complete:200,summary:200,
  invalid_request:400,weak_password:400,password_breached:400,bad_signature:401,stale_timestamp:401,unknown_key:401,
  origin_not_allowed:403,account_inactive:403,not_found:404,method_not_allowed:405,
  nonce_reused:409,in_progress:409,order_conflict:409,email_exists:409,setup_completed:409,
- token_invalid:410,token_expired:410,token_used:410,too_large:413,unknown_package:422,rate_limited:429,
+ token_invalid:410,token_expired:410,token_used:410,reset_invalid:410,reset_expired:410,reset_used:410,reset_busy:409,too_large:413,unknown_package:422,rate_limited:429,
  internal:500,portal_configuration:503,upstream_unavailable:503,setup_incomplete:503,not_configured:503};
-const RETRYABLE=new Set(['nonce_reused','in_progress','rate_limited','internal','portal_configuration','upstream_unavailable','setup_incomplete','not_configured']);
-const RETRY_AFTER={in_progress:30,rate_limited:600,portal_configuration:3600,upstream_unavailable:60,setup_incomplete:5};
+const RETRYABLE=new Set(['nonce_reused','reset_busy','in_progress','rate_limited','internal','portal_configuration','upstream_unavailable','setup_incomplete','not_configured']);
+const RETRY_AFTER={in_progress:30,reset_busy:60,rate_limited:600,portal_configuration:3600,upstream_unavailable:60,setup_incomplete:5};
 
 class Fail extends Error{constructor(code,extra={}){super(MESSAGES[code]||code);this.code=code;this.extra=extra;}}
 // Supabase Auth refuses a password with 422 weak_password and lists why in weak_password.reasons. "pwned"
@@ -90,6 +99,7 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
  const domain=env.PANDA_AUTH_DOMAIN||'accounts.panda.invalid';
  const origins=String(env.PANDA_ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
  const maxPerHour=Number(env.PANDA_SIGNUP_MAX_PER_HOUR||60);
+ const maxResets=Number(env.PANDA_RESET_MAX_PER_HOUR||20);
  let config=null,configError=null;
  try{
   const portal=new URL(String(env.PANDA_PORTAL_URL||''));
@@ -119,6 +129,8 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
  // alone reveals no working link, and a retried order gets the same link back.
  async function token(id){return b64url(await crypto.subtle.sign('HMAC',await hmacKey(config.tokenKey,'sign'),enc.encode('panda-setup:v1:'+id)));}
  const link=t=>config.portal+'/#setup='+t;
+ // Reset links use the same key with their own prefix, so a setup token never equals a reset token.
+ async function resetToken(id){return b64url(await crypto.subtle.sign('HMAC',await hmacKey(config.tokenKey,'sign'),enc.encode('panda-reset:v1:'+id)));}
  async function issue(){const id=crypto.randomUUID(),t=await token(id);return {id,token:t,hash:await sha256(t)};}
 
  // --- Website requests -----------------------------------------------------------------------
@@ -196,6 +208,21 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   return {code:'resent',order_ref,username:r.username,setup_url:link(t.token),setup_expires_at:r.token_expires_at};
  }
 
+ // "Forgot password": the website always tells the visitor the same thing; only it learns the kind of email
+ // to send. "none" is an unknown address or a reached limit.
+ async function requestReset(body){
+  only(body,['action','email']);
+  const email=typeof body.email==='string'?body.email.trim().toLowerCase():'';
+  if(email.length>160||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Fail('invalid_request',{field:'email'});
+  const id=crypto.randomUUID();
+  const r=await rpc('panda_reset_begin',{p_email:email,p_id:id,p_reset_hash:await sha256(await resetToken(id)),p_setup_hash:await sha256(await token(id)),p_max_per_hour:Number.isInteger(maxResets)&&maxResets>0?maxResets:20});
+  if(r.reason&&r.reason!=='unknown')log('panda-signup request_reset limit reached:',r.reason);
+  if(r.kind==='reset')return {code:'reset_answer',kind:'reset',username:r.username,reset_url:config.portal+'/#reset='+await resetToken(r.token_id),reset_expires_at:r.expires_at};
+  if(r.kind==='setup')return {code:'reset_answer',kind:'setup',username:r.username,setup_url:link(await token(r.token_id)),setup_expires_at:r.expires_at};
+  return {code:'reset_answer',kind:r.kind==='inactive'?'inactive':'none'};
+ }
+ async function coachSummary(body){only(body,['action']);return {code:'summary',counts:await rpc('panda_coach_summary',{}),portal_url:config.portal};}
+
  // --- Browser requests (setup page) ------------------------------------------------------------
  async function tokenHash(body){if(typeof body.token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(body.token))throw new Fail('token_invalid');return sha256(body.token);}
  async function checkSetup(body){
@@ -223,6 +250,34 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   // Sign the client in with the password they just chose, as change_password does in panda-accounts.
   const s=await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:r.username+'@'+domain,password:body.password},apikey:anon}).catch(()=>null);
   return {code:'setup_complete',username:r.username,access_expires_on:finished.access_expires_on,session:s?.ok?s.data:null};
+ }
+
+ // The reset link (migration 037): the steps of complete_setup, but it never starts or changes access.
+ async function checkReset(body){
+  only(body,['action','token']);
+  const r=await rpc('panda_reset_check',{p_token_hash:await resetHash(body)});
+  if(r.code!=='ok')throw new Fail(r.code);
+  return {code:'ok',username:r.username,reset_expires_at:r.expires_at};
+ }
+ async function resetHash(body){if(typeof body.token!=='string'||!/^[A-Za-z0-9_-]{43}$/.test(body.token))throw new Fail('reset_invalid');return sha256(body.token);}
+ async function completeReset(body){
+  only(body,['action','token','password']);
+  const hash=await resetHash(body);
+  if(typeof body.password!=='string'||body.password.length<12||body.password.length>128)throw new Fail('weak_password');
+  const r=await rpc('panda_reset_consume',{p_token_hash:hash});
+  if(r.code!=='ok')throw new Fail(r.code);
+  // Supabase Auth also ends every session of the user when an administrator sets the password.
+  const set=await call('/auth/v1/admin/users/'+r.user_id,{method:'PUT',body:{password:body.password}}).catch(()=>({ok:false,status:503}));
+  if(!set.ok){
+   await rpc('panda_reset_release',{p_token_hash:hash}).catch(()=>{});
+   if(set.status===422)throw new Fail(breached(set.data)?'password_breached':'weak_password',{detail:set.data?.msg||set.data?.message});
+   throw new Fail(set.status>=500||set.status===429?'upstream_unavailable':'setup_incomplete');
+  }
+  let finished;
+  try{finished=await rpc('panda_reset_finish',{p_token_hash:hash});}catch{throw new Fail('setup_incomplete');}
+  if(finished.code!=='ok')throw new Fail('setup_incomplete');
+  const s=await call('/auth/v1/token?grant_type=password',{method:'POST',body:{email:r.username+'@'+domain,password:body.password},apikey:anon}).catch(()=>null);
+  return {code:'reset_complete',username:r.username,session:s?.ok?s.data:null};
  }
 
  // --- Entry point ---------------------------------------------------------------------------
@@ -256,10 +311,10 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
    let result;
    if(SIGNED.has(body.action)){
     if(!signed)throw new Fail('bad_signature');
-    result=body.action==='create_client'?await createClient(body):await resendSetup(body);
+    result=await ({create_client:createClient,resend_setup:resendSetup,request_reset:requestReset,coach_summary:coachSummary})[body.action](body);
    }else if(TOKEN.has(body.action)){
     if(signed)throw new Fail('invalid_request');
-    result=body.action==='check_setup'?await checkSetup(body):await completeSetup(body);
+    result=await ({check_setup:checkSetup,complete_setup:completeSetup,check_reset:checkReset,complete_reset:completeReset})[body.action](body);
    }else throw new Fail('invalid_request',{field:'action'});
    const {code,...rest}=result;
    if(keyId)log('panda-signup',body.action,code,'key',keyId,'request',request_id);

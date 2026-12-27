@@ -3,7 +3,7 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach, media-schedule, media-backup, live-test,
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, media-backup, live-test,
 // and the dev-only promo demo actions demo-seed, demo-clear, demo-capture and packages-match-prod.
 // Without a target it stops.
 //
@@ -18,7 +18,7 @@
 // deploy:prod and preview:prod stop unless it is set: production lives in the coach's account.
 //
 // Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach,
-// media:schedule), and media:backup:prod, which reads production with a secret key,
+// coach:reset, media:schedule), and media:backup:prod, which reads production with a secret key,
 // also runs only from what is on origin: the main branch, a clean working tree (no uncommitted or untracked
 // files) and main the same commit as origin/main, fetched just before. configure:prod only writes the local
 // deployment-config.json, so it is not checked.
@@ -32,7 +32,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','media-schedule':'media:schedule','media-backup':'media:backup','live-test':'test:live','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','media-backup':'media:backup','live-test':'test:live','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
 const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -175,7 +175,7 @@ async function mediaSchedule(t){
 }
 
 function configure(t){
- node('scripts/configure-portal.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,PANDA_PUBLIC_SUPABASE_KEY:t.key},`Writing deployment-config.json for ${t.target}`);
+ node('scripts/configure-portal.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,PANDA_PUBLIC_SUPABASE_KEY:t.key,PANDA_PASSWORD_RESET_URL:String(t.env.PANDA_PASSWORD_RESET_URL||'').trim()},`Writing deployment-config.json for ${t.target}`);
 }
 function buildAndCheck(t){
  configure(t);
@@ -220,6 +220,15 @@ async function bootstrapCoach(t){
  const pick=k=>t.env[k]===undefined?{}:{[k]:t.env[k]};
  node('scripts/bootstrap-coach.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,...pick('PANDA_SERVER_SECRET_KEY'),...pick('PANDA_SERVER_SERVICE_ROLE_KEY'),
   ...pick('PANDA_BOOTSTRAP_USERNAME'),...pick('PANDA_BOOTSTRAP_PASSWORD')},`Creating the coach on ${t.target} (${t.ref})`);
+}
+
+// The coach forgot their password: a temporary one, shown once in this terminal (scripts/reset-coach.mjs).
+async function coachReset(t){
+ requirePushedMain(t,'coach:reset:prod');
+ if(!String(t.env.PANDA_SERVER_SECRET_KEY||t.env.PANDA_SERVER_SERVICE_ROLE_KEY||'').trim())stop(`${t.file}: coach:reset needs PANDA_SERVER_SECRET_KEY. Add it for this command and remove it afterwards. Nothing was done.`);
+ await confirmProduction(t,'replace the coach\'s password with a temporary one and sign the coach out everywhere');
+ const pick=k=>t.env[k]===undefined?{}:{[k]:t.env[k]};
+ node('scripts/reset-coach.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,...pick('PANDA_SERVER_SECRET_KEY'),...pick('PANDA_SERVER_SERVICE_ROLE_KEY')},`Resetting the coach's password on ${t.target} (${t.ref})`);
 }
 
 // Copies both Storage buckets straight to the R2 bucket in the env file (scripts/media-backup.mjs); nothing is
@@ -269,7 +278,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages}${t.account?' · Cloudflare account '+t.account:''} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'media-schedule':mediaSchedule,'media-backup':mediaBackup,'live-test':liveTest,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'media-backup':mediaBackup,'live-test':liveTest,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
  await actions[action](t);
 }
 main().catch(err=>{

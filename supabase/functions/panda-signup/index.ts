@@ -6,7 +6,7 @@ import {createHandler} from './handler.js';
 // The new API keys (SUPABASE_SECRET_KEYS, SUPABASE_PUBLISHABLE_KEYS) are read first, the legacy ones as a fallback.
 const names = ['SUPABASE_URL', 'SUPABASE_SECRET_KEYS', 'SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_SERVICE_ROLE_KEY', 'SUPABASE_ANON_KEY',
   'PANDA_AUTH_DOMAIN', 'PANDA_ALLOWED_ORIGINS',
-  'PANDA_SIGNUP_HMAC_KEYS', 'PANDA_SETUP_TOKEN_KEY', 'PANDA_PORTAL_URL', 'PANDA_SIGNUP_MAX_PER_HOUR'];
+  'PANDA_SIGNUP_HMAC_KEYS', 'PANDA_SETUP_TOKEN_KEY', 'PANDA_PORTAL_URL', 'PANDA_SIGNUP_MAX_PER_HOUR', 'PANDA_RESET_MAX_PER_HOUR'];
 const env: Record<string, string | undefined> = Object.fromEntries(names.map(name => [name, Deno.env.get(name)]));
 
 Deno.serve(createHandler({env}));

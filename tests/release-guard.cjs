@@ -44,7 +44,7 @@ function fakeTools(s){
  // Returns the calls made since the last read.
  return ()=>{if(!fs.existsSync(calls))return [];const out=fs.readFileSync(calls,'utf8').trim().split('\n').map(l=>JSON.parse(l));fs.rmSync(calls);return out;};
 }
-const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','media-schedule prod','media-backup prod'];
+const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','coach-reset prod','media-schedule prod','media-backup prod'];
 
 async function run_({root},pass){
  // Every :prod npm script must be one of the checked commands (or configure:prod, which writes only a local file).
@@ -60,9 +60,10 @@ async function run_({root},pass){
   assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/The project ref was not typed correctly/);
   for(const c of ['db-push prod','media-schedule prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/Supabase CLI is not installed/,c);}
   r=run(s.work,'media-backup prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/PANDA_BACKUP_SECRET_KEY is empty\. Set up the R2 bucket and keys first/);
+  r=run(s.work,'coach-reset prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/coach:reset needs PANDA_SERVER_SECRET_KEY[\s\S]*Nothing was done/);
   r=run(s.work,'live-test prod');assert.equal(r.status,1);assert.match(r.out,/The live test runs only on dev/);
   for(const c of ['preview prod','bootstrap-coach prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/The project ref was not typed correctly/,c);}
-  pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, media:schedule:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
+  pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, coach:reset:prod, media:schedule:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
 
   // Another branch.
   git(s.work,'checkout','--quiet','-b','feat/x');
