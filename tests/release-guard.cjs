@@ -1,5 +1,5 @@
 // Release check in scripts/target.mjs: every :prod command that writes to production or publishes
-// (db:push, deploy, preview, bootstrap:coach, media:schedule) refuses unless the checkout is on main, the working tree is
+// (db:push, deploy, preview, bootstrap:coach, media:schedule, push:keys, push:schedule) refuses unless the checkout is on main, the working tree is
 // clean and main is the same commit as origin/main. configure:prod (local file only) and dev commands are
 // not affected. Runs the real script in a throwaway repository with a local bare "origin"; nothing reaches
 // Supabase or Cloudflare (the sandbox has no CLI installed, and the production prompt gets no input).
@@ -44,7 +44,7 @@ function fakeTools(s){
  // Returns the calls made since the last read.
  return ()=>{if(!fs.existsSync(calls))return [];const out=fs.readFileSync(calls,'utf8').trim().split('\n').map(l=>JSON.parse(l));fs.rmSync(calls);return out;};
 }
-const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','coach-reset prod','media-schedule prod','media-backup prod'];
+const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','coach-reset prod','media-schedule prod','push-keys prod','push-schedule prod','media-backup prod'];
 
 async function run_({root},pass){
  // Every :prod npm script must be one of the checked commands (or configure:prod, which writes only a local file).
@@ -59,11 +59,13 @@ async function run_({root},pass){
   let r=run(s.work,'deploy prod');
   assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/The project ref was not typed correctly/);
   for(const c of ['db-push prod','media-schedule prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/Supabase CLI is not installed/,c);}
+  r=run(s.work,'push-keys prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/Supabase CLI is not installed/);
+  r=run(s.work,'push-schedule prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/PANDA_VAPID_PUBLIC_KEY is empty[\s\S]*Nothing was done/);
   r=run(s.work,'media-backup prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/PANDA_BACKUP_SECRET_KEY is empty\. Set up the R2 bucket and keys first/);
   r=run(s.work,'coach-reset prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/coach:reset needs PANDA_SERVER_SECRET_KEY[\s\S]*Nothing was done/);
   r=run(s.work,'live-test prod');assert.equal(r.status,1);assert.match(r.out,/The live test runs only on dev/);
   for(const c of ['preview prod','bootstrap-coach prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/The project ref was not typed correctly/,c);}
-  pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, coach:reset:prod, media:schedule:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
+  pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, coach:reset:prod, media:schedule:prod, push:keys:prod, push:schedule:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
 
   // Another branch.
   git(s.work,'checkout','--quiet','-b','feat/x');
@@ -111,9 +113,9 @@ async function run_({root},pass){
   let made=calls();assert.deepEqual(made.map(x=>x.tool),['wrangler']);
   assert.deepEqual(made[0].args,['pages','deploy','public','--project-name','panda-prod','--branch','panda-review']);assert.equal(made[0].account,ACCOUNT);
   r=run(c.work,'deploy prod',{input:REF,env:shell});assert.equal(r.status,0,r.out);
-  made=calls();assert.deepEqual(made.map(x=>x.tool),['supabase','supabase','supabase','wrangler']);
-  for(const x of made.slice(0,3)){assert.equal(x.args[0],'functions');assert.equal(x.args[x.args.indexOf('--project-ref')+1],'abcdefghijklmnopqrst');}
-  assert.deepEqual(made[3].args,['pages','deploy','public','--project-name','panda-prod','--branch','main']);assert.equal(made[3].account,ACCOUNT);
+  made=calls();assert.deepEqual(made.map(x=>x.tool),['supabase','supabase','supabase','supabase','wrangler']);
+  for(const x of made.slice(0,4)){assert.equal(x.args[0],'functions');assert.equal(x.args[x.args.indexOf('--project-ref')+1],'abcdefghijklmnopqrst');}
+  assert.deepEqual(made[4].args,['pages','deploy','public','--project-name','panda-prod','--branch','main']);assert.equal(made[4].account,ACCOUNT);
   pass('deploy:prod and preview:prod run Wrangler in the Cloudflare account from PANDA_CLOUDFLARE_ACCOUNT_ID (as CLOUDFLARE_ACCOUNT_ID, replacing a different one in the shell) and show it before asking for the project ref');
 
   fs.writeFileSync(path.join(c.work,'.env.production'),ENV_PROD.replace(/^PANDA_CLOUDFLARE_ACCOUNT_ID=.*\n/m,''));

@@ -6,8 +6,8 @@ The portal runs in two completely separate environments. Each has its own Supaba
 
 | | Settings file (gitignored) | Template (tracked) | Scripts |
 |---|---|---|---|
-| Development | `.env.local` | `.env.example` | `npm run db:push:dev`, `deploy:dev`, `preview:dev`, `configure:dev`, `bootstrap:coach:dev`, `coach:reset:dev`, `media:schedule:dev`, `media:backup:dev`, `test:live:dev` |
-| Production | `.env.production` | `.env.production.example` | `npm run db:push:prod`, `deploy:prod`, `preview:prod`, `configure:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`, `media:backup:prod` |
+| Development | `.env.local` | `.env.example` | `npm run db:push:dev`, `deploy:dev`, `preview:dev`, `configure:dev`, `bootstrap:coach:dev`, `coach:reset:dev`, `media:schedule:dev`, `push:keys:dev`, `push:schedule:dev`, `media:backup:dev`, `test:live:dev` |
+| Production | `.env.production` | `.env.production.example` | `npm run db:push:prod`, `deploy:prod`, `preview:prod`, `configure:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`, `push:keys:prod`, `push:schedule:prod`, `media:backup:prod` |
 
 Every script that writes to a Supabase project or to Cloudflare goes through `scripts/target.mjs`. It loads only that environment's file and stops, doing nothing, when:
 
@@ -28,7 +28,7 @@ Every production command that writes to production or publishes (`db:push:prod`,
 The `:dev` scripts are not checked, so a feature branch can be pushed and deployed to dev. `configure:prod` is not checked either: it only writes the local `deployment-config.json`.
 
 - `db:push:<env>` links the Supabase CLI to that project, reads the link back and stops if it is not that project, lists local and remote migrations, does a dry run, then applies the migrations. After a production push the CLI is unlinked, so a stray plain `supabase db push` cannot reach production.
-- `deploy:<env>` writes `deployment-config.json` for that environment, builds and checks `public/`, stops unless the connection baked into `public/index.html` is that environment's (and no secret key or password is in `public/`), deploys both Edge Functions with `--project-ref`, then publishes `public/` to that environment's Pages project.
+- `deploy:<env>` writes `deployment-config.json` for that environment, builds and checks `public/`, stops unless the connection baked into `public/index.html` is that environment's (and no secret key or password is in `public/`), deploys the Edge Functions with `--project-ref`, then publishes `public/` to that environment's Pages project.
 - `preview:<env>` does the same build and checks and publishes a preview (branch `panda-review`) of that environment's Pages project. It deploys no functions.
 
 The Supabase CLI is a pinned devDependency (`supabase` 2.119.0) and the scripts always use that copy; Wrangler is pinned too. For a CLI command of your own, use the project's copy: `npx supabase …`. Always pass `--project-ref` to commands that accept it.
@@ -42,6 +42,7 @@ The settings in each file:
 - `PANDA_PORTAL_URL`: the portal's address in this environment.
 - `PANDA_PUBLIC_SUPABASE_URL`, `PANDA_PUBLIC_SUPABASE_KEY`: the project URL and its publishable key (`sb_publishable_…`). These are published in the page.
 - `PANDA_PASSWORD_RESET_URL`: optional, the website's "Forgot password" page (section 4c). Published in the page; empty hides the link.
+- `PANDA_VAPID_PUBLIC_KEY`: optional, the public half of this environment's notification keys (section 4d). Published in the page; empty hides the notification settings.
 - `PANDA_SERVER_SECRET_KEY`, `PANDA_BOOTSTRAP_USERNAME`, `PANDA_BOOTSTRAP_PASSWORD`: only while creating the first coach. Delete the key and the password afterwards. The old name `PANDA_SERVER_SERVICE_ROLE_KEY` is still accepted.
 
 Edge Function secrets are set on each project with `npx supabase secrets set NAME=value --project-ref <ref>`; no script reads them from these files. `.env.production.example` lists them so none is forgotten.
@@ -75,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 38 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 39 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 38 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 39 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -150,6 +151,36 @@ Both are sent by the website and both are off until switched on there (Admin > S
 
 Order for each environment: `db:push`, then `deploy` (functions and page) with `PANDA_PASSWORD_RESET_URL` still empty; then the website release with both switches off; switch them on and test; last, set `PANDA_PASSWORD_RESET_URL` and deploy again so the sign-in page shows "Forgot password?".
 
+## 4d. Notifications and "Stay signed in"
+
+Both are migration 039. "Stay signed in on this device" is a checkbox on the sign-in form and in Settings, off by default. The session is then kept in the browser instead of the tab, for 30 days after the last use. Signing out, a password reset, pausing, archiving or deleting the account ends it on every device: another device notices when it is next opened, or within 5 minutes while it is open.
+
+Notifications are switched on per device in Settings > Notifications, which has a switch for each kind:
+
+| Event | Goes to | A tap opens |
+|---|---|---|
+| New message | Coach or client | That conversation |
+| Check-in submitted | Coach | Check-in reviews |
+| Intake submitted | Coach | Clients |
+| Access ends in 7 days, then in 1 day | Coach, one for all clients, from 08:00 in the default time zone | Overview |
+| Check-in reviewed | Client | Check-ins |
+| Plan published, updated or assigned | Client, 10 minutes after the last change | That plan |
+
+The wording is fixed and generic (`supabase/functions/panda-push/handler.js`). A conversation gives one notification until it is read, or until an hour has passed. The browser's own push service (Google, Microsoft, Mozilla or Apple) delivers the notifications; their content is encrypted for the device.
+
+Setting it up, for each environment, in this order:
+
+1. `npm run db:push:<env>` (migration 039).
+2. `npm run push:keys:<env>` makes this environment's own keys and stores them as the function secrets `PANDA_VAPID_PUBLIC_KEY` and `PANDA_VAPID_PRIVATE_KEY`. The private key is never shown. It prints the public key: put it in the environment's settings file. Never reuse the dev keys for production. Replacing keys later means every device must switch notifications on again.
+3. `npm run deploy:<env>` publishes the function, the service worker (`/sw.js`), the manifest and the icons. From here Settings shows Notifications.
+4. `npm run push:schedule:<env>` creates the caller's key in Vault and two pg_cron jobs: `panda-push-send` looks at the queue every 15 seconds and calls the function only when something is due; `panda-push-hourly` checks access dates, ends sessions not used for 30 days and tidies up. Nothing is sent before this step.
+
+To stop all notifications: run `select cron.unschedule('panda-push-send');` in the SQL Editor. To hide the setting too, empty `PANDA_VAPID_PUBLIC_KEY` in the settings file and deploy. Leave `panda-push-hourly` running: it is also what ends unused sessions.
+
+Nothing arriving? Look at the logs of `panda-push` (counts and HTTP statuses only). 403 from a push service means the public key in the page and the function's keys do not match. On iPhone and iPad the portal must be on the Home Screen (iOS 16.4 or later).
+
+The service worker only shows notifications and opens pages. It has no fetch handler and no cache, so a deploy shows at the next page load; `npm run check` stops a build whose `sw.js` fetches or caches anything.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -189,7 +220,7 @@ If the command says the password was not changed, the old one still works; run i
 npm run deploy:dev      # or: npm run deploy:prod
 ```
 
-This builds and checks public/, deploys both Edge Functions to that environment's project and publishes public/ to its Pages project (section 0). It uploads the entire public directory, including all media, article pictures and _headers; uploading index.html alone breaks media. Build/check keep each public asset below Cloudflare's 25 MiB file limit. Never upload .env.local, .env.production, database files, scripts, the history bundle, src/ or the generated standalone HTML. This build is meant for CLI Pages upload; dashboard drag-and-drop has a smaller per-file limit and is not the recommended route for these media bundles.
+This builds and checks public/, deploys the Edge Functions to that environment's project and publishes public/ to its Pages project (section 0). It uploads the entire public directory, including all media, article pictures and _headers; uploading index.html alone breaks media. Build/check keep each public asset below Cloudflare's 25 MiB file limit. Never upload .env.local, .env.production, database files, scripts, the history bundle, src/ or the generated standalone HTML. This build is meant for CLI Pages upload; dashboard drag-and-drop has a smaller per-file limit and is not the recommended route for these media bundles.
 
 For future releases: back up the database/Auth privately, run `npm run db:push:dev`, test, `npm run deploy:dev`, test again, then the same with `:prod`. For frontend rollback use a previous Cloudflare deployment. Do not reverse database changes blindly; historical frontend snapshots are for inspection and are not guaranteed compatible with a newer schema.
 
@@ -259,6 +290,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to password reset by email and the daily summary (migrations 037 and 038).** Apply both with `npm run db:push:<env>` BEFORE deploying the app from the same release: the function and the Client access window call the new database functions. The older app keeps working with them in place. 037 stops with "review migration 037" and changes nothing if migration 026 or 027 is missing. It fills in the recovery email of website clients who have finished setup. Then follow the order in section 4c.
 
+**Updating to notifications and "Stay signed in" (migration 039).** Apply it with `npm run db:push:<env>` BEFORE deploying the app from the same release; the older app keeps working with it in place. It stops with "review migration 039" and changes nothing if migration 017 or 022 is missing. It adds tables only the database functions can reach, triggers on messages, records and accounts that queue notifications and never stop or delay a save, and ends an account's sessions when it is paused or archived. From this release "Sign out" signs the person out on all their devices. Then follow section 4d. Safe to re-run.
+
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
 - The intake consent statement and note (migration 032 and `src/js/25-intake.js`), plus the coach's consent lines (INTAKE-DESIGN.md §1.10).
@@ -325,6 +358,47 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Recovery email removed." → `تمت إزالة بريد الاسترداد.`
   - "Another client already uses this recovery email." → `يستخدم عميل آخر بريد الاسترداد هذا.`
   - "Enter a valid email address." → `أدخل بريداً إلكترونياً صالحاً.`
+- Stay signed in and notifications (`src/js/24-account-ui.js`, migration 039):
+  - "Stay signed in on this device" → `البقاء مسجّلاً للدخول على هذا الجهاز`
+  - "Don’t use this on a shared device." → `لا تستخدم هذا الخيار على جهاز مشترك.`
+  - "Signing out ends your sign-in on all your devices." → `تسجيل الخروج ينهي دخولك على جميع أجهزتك.`
+  - "You will stay signed in on this device." → `ستبقى مسجّلاً للدخول على هذا الجهاز.`
+  - "You will be signed out when you close this tab." → `سيتم تسجيل خروجك عند إغلاق علامة التبويب هذه.`
+  - "This browser does not allow staying signed in." → `لا يسمح هذا المتصفح بالبقاء مسجّلاً للدخول.`
+  - "You have been signed out. Please sign in again." → `تم تسجيل خروجك. يُرجى تسجيل الدخول مرة أخرى.`
+  - "Notifications" → `الإشعارات`
+  - "On iPhone and iPad, add the portal to your Home Screen first:" → `على iPhone وiPad، أضف البوابة إلى الشاشة الرئيسية أولاً:`
+  - "Tap Share in your browser. It may be under the ••• menu." → `اضغط على «مشاركة» في المتصفح. قد تجدها ضمن قائمة •••.`
+  - "Choose “Add to Home Screen”, then “Add”." → `اختر «إضافة إلى الشاشة الرئيسية» ثم «إضافة».`
+  - "Open Panda from your Home Screen and sign in." → `افتح Panda من الشاشة الرئيسية وسجّل الدخول.`
+  - "Come back to Settings and turn on notifications." → `عُد إلى الإعدادات وفعّل الإشعارات.`
+  - "Notifications need iOS 16.4 or later. Update your iPhone or iPad, then try again." → `تتطلب الإشعارات نظام iOS 16.4 أو أحدث. حدّث جهاز iPhone أو iPad ثم حاول مرة أخرى.`
+  - "This browser does not support notifications." → `لا يدعم هذا المتصفح الإشعارات.`
+  - "Notifications are blocked for this site. Allow them in your browser or phone settings, then open this page again." → `الإشعارات محظورة لهذا الموقع. اسمح بها من إعدادات المتصفح أو الهاتف، ثم افتح هذه الصفحة مرة أخرى.`
+  - "Get an alert on this device when something needs you. Alerts never show names, messages or health details." → `احصل على تنبيه على هذا الجهاز عندما يحتاج أمر إلى انتباهك. لا تعرض التنبيهات أسماء أو رسائل أو تفاصيل صحية.`
+  - "Turn on notifications" → `تفعيل الإشعارات`
+  - "Notifications are on for this device. Choose what you want to hear about." → `الإشعارات مفعّلة على هذا الجهاز. اختر ما تريد أن تصلك تنبيهات بشأنه.`
+  - "New messages" → `الرسائل الجديدة`
+  - "Check-ins to review" → `متابعات بانتظار المراجعة`
+  - "New intakes" → `استبيانات جديدة`
+  - "Client access ending soon" → `وصول العملاء الذي ينتهي قريباً`
+  - "Messages from your coach" → `رسائل من مدربك`
+  - "Check-in reviewed" → `تمت مراجعة المتابعة`
+  - "Plan published or updated" → `نشر خطة أو تحديثها`
+  - "To open the right page straight from a notification, turn on “Stay signed in on this device” under Your account." → `لفتح الصفحة المناسبة مباشرة من الإشعار، فعّل «البقاء مسجّلاً للدخول على هذا الجهاز» ضمن حسابك.`
+  - "Turn off on this device" → `إيقافها على هذا الجهاز`
+  - "Notifications stay off until you allow them." → `تبقى الإشعارات متوقفة حتى تسمح بها.`
+  - "Notifications could not be turned on. Try again." → `تعذّر تفعيل الإشعارات. حاول مرة أخرى.`
+  - "Notifications are off on this device. Turn them on again." → `الإشعارات متوقفة على هذا الجهاز. فعّلها مرة أخرى.`
+  - "This browser could not connect to its notification service. Try again later." → `تعذّر على المتصفح الاتصال بخدمة الإشعارات. حاول لاحقاً.`
+  - "This browser cannot receive notifications from the portal." → `لا يمكن لهذا المتصفح استقبال إشعارات البوابة.`
+- The notifications themselves (`supabase/functions/panda-push/handler.js`):
+  - "You have a new message." → `لديك رسالة جديدة.`
+  - "A check-in is ready for your review." → `هناك متابعة جاهزة لمراجعتك.`
+  - "A new intake has been submitted." → `تم إرسال استبيان جديد.`
+  - "Client access is ending soon." → `صلاحية وصول أحد العملاء تنتهي قريباً.`
+  - "Your check-in has been reviewed." → `تمت مراجعة متابعتك.`
+  - "Your coach updated your plan." → `حدّث مدربك خطتك.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

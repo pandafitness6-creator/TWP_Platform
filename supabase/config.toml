@@ -6,3 +6,6 @@ verify_jwt = false
 
 [functions.panda-media-sweep]
 verify_jwt = false
+
+[functions.panda-push]
+verify_jwt = false

@@ -2,7 +2,8 @@
 window.PANDA_TIMEZONES=/*@data src/data/panda-timezones.json*/null;
 /* Panda cloud adapter. Only publishable credentials belong in this file.
    Auth: Supabase password endpoints. Data: RLS + atomic revision-checked RPC.
-   No customer records or passwords are written to localStorage. */
+   No customer records or passwords are written to localStorage. The session itself goes there only when the
+   person ticks "Stay signed in on this device" (off by default); otherwise it lives in this tab. */
 (function () {
 'use strict';
 const configKey='panda:connection:v1', sessionKey='panda:session:v1';
@@ -14,6 +15,14 @@ const settings=['brand','strategy','roadmap','swaps','measurement_defs','exercis
 const clone=structuredClone, equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b), key=(k,id)=>k+'/'+id;
 try {const saved=JSON.parse(localStorage.getItem(configKey)||'null');if(saved&&!config.supabaseUrl)config={...config,...saved};}catch{}
 try {const saved=JSON.parse(sessionStorage.getItem(sessionKey)||'null');if(saved?.project===config.supabaseUrl)session=saved.session;}catch{}
+// "Stay signed in on this device": the session is kept in localStorage with the time the portal was last used, and
+// dropped after 30 days without use (the server ends such sessions too, migration 039). Every tab shares it.
+const stayKey='panda:session:stay:v1',STAY_LIMIT=30*864e5;let stay=false,lastUsed=0;
+function storedStay(){
+ try{const s=JSON.parse(localStorage.getItem(stayKey)||'null');if(!s?.session||s.project!==config.supabaseUrl)return null;
+  if(!(Date.now()-s.used<STAY_LIMIT)){localStorage.removeItem(stayKey);return null;}return s;}catch{return null;}
+}
+if(!session){const s=storedStay();if(s){session=s.session;lastUsed=s.used;stay=true;}}
 // A saved session might still be valid: until start() has asked the server, the page shows a loading
 // state, never the sign-in form.
 if(mode==='online'&&session&&configured())status='restoring';
@@ -30,7 +39,7 @@ try {
  else{setupToken=sessionStorage.getItem(setupKey);resetToken=sessionStorage.getItem(resetKey);}
 }catch{}
 // A reset ends every session, so one still open in this tab (perhaps another person's) is dropped first.
-if(resetToken){session=null;if(status==='restoring')status='signed-out';try{sessionStorage.removeItem(sessionKey);}catch{}}
+if(resetToken){session=null;stay=false;if(status==='restoring')status='signed-out';try{sessionStorage.removeItem(sessionKey);}catch{}}
 function configured(){return !!config.supabaseUrl&&!!config.publishableKey;}
 function publicConfig(input){
  const url=new URL(String(input.supabaseUrl).trim());
@@ -40,7 +49,42 @@ function publicConfig(input){
  if(!token.startsWith('sb_publishable_')){try{if(JSON.parse(atob(token.split('.')[1])).role!=='anon')throw Error();}catch{throw Error('Use a publishable key or the legacy anon key.');}}
  return {supabaseUrl:url.origin,publishableKey:token,authDomain:'accounts.panda.invalid',mode:'online'};
 }
-function saveSession(value){session=value;try{if(value)sessionStorage.setItem(sessionKey,JSON.stringify({project:config.supabaseUrl,session:value}));else sessionStorage.removeItem(sessionKey);}catch{/* This tab still works when sessionStorage is unavailable. */}}
+function saveSession(value){
+ session=value;
+ if(stay)try{if(value)localStorage.setItem(stayKey,JSON.stringify({project:config.supabaseUrl,session:value,used:lastUsed}));else localStorage.removeItem(stayKey);}catch{stay=false;}
+ try{if(value&&!stay)sessionStorage.setItem(sessionKey,JSON.stringify({project:config.supabaseUrl,session:value}));else sessionStorage.removeItem(sessionKey);}catch{/* This tab still works when sessionStorage is unavailable. */}
+ if(!value)stay=false;
+}
+// A new sign-in. One person per browser: an earlier "stay signed in" ends here.
+function newSession(s,remember=false){
+ try{localStorage.removeItem(stayKey);}catch{}
+ stay=!!remember;lastUsed=Date.now();saveSession({...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in});
+}
+// Switching it on or off while signed in (Settings).
+function setStay(on){if(!session)throw Error('Please sign in.');const s=session;if(!on)try{localStorage.removeItem(stayKey);}catch{}stay=!!on;lastUsed=Date.now();saveSession(s);if(stay!==!!on)throw Error('This browser does not allow staying signed in.');}
+// The portal was used: opened, brought back into view, tapped or typed in. Never brings back a session another tab ended.
+function touch(){if(!stay||Date.now()-lastUsed<60000)return;const s=storedStay();if(!s)return;lastUsed=Date.now();try{localStorage.setItem(stayKey,JSON.stringify({...s,used:lastUsed}));}catch{}}
+// Another tab may have renewed the shared session, signed out, or signed in as someone else. False: it ended.
+function shared(){
+ if(!stay)return true;const s=storedStay();
+ if(s&&s.session.user?.id===session?.user?.id){session=s.session;lastUsed=s.used;return true;}
+ if(s)stay=false;   // someone else's now: leave it alone
+ closeSession();return false;
+}
+// Everything of this session leaves the screen and this browser. The server side is up to the caller.
+function closeSession(){clearInterval(accessTimer);accessTimer=null;clearTimeout(endTimer);endTimer=null;saveSession(null);account=null;accountRows=[];access=null;connected=false;revisions.clear();PandaServices.clearCloud();signal('signed-out');}
+// Signed out, paused or reset on another device: the access token would still open the portal for up to an hour, so
+// a device that stays signed in asks Supabase Auth whether its session still exists. No answer is not an ending.
+async function stillSignedIn(){
+ if(!stay||!session)return true;
+ try{await validSession();await raw('/auth/v1/user');}catch(err){if(!session)return false;if(err.status===401||err.status===403){closeSession();return false;}}
+ return true;
+}
+let askedAt=0;
+document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState!=='visible'||!stay||!connected||!shared())return;touch();if(Date.now()-askedAt>30000){askedAt=Date.now();stillSignedIn();}});
+for(const type of ['pointerdown','keydown'])document.addEventListener?.(type,touch,{capture:true,passive:true});
+window.addEventListener?.('storage',event=>{if(event.key===stayKey&&stay)shared();});
+setInterval(()=>{if(stay&&connected&&document.visibilityState!=='hidden')stillSignedIn();},300000);
 function signal(value){status=value;window.dispatchEvent?.(new CustomEvent('panda:cloud-status',{detail:value}));}
 async function raw(path,options={},auth=true){
  if(!configured())throw Error('Connect your Supabase project first.');
@@ -54,10 +98,25 @@ async function raw(path,options={},auth=true){
  }catch(err){if(err.name==='AbortError')throw Object.assign(Error('The connection timed out. Your form is still here; try again.'),{offline:true});if(err instanceof TypeError)throw Object.assign(Error('No connection. Reconnect before saving; your form is still here.'),{offline:true});throw err;}finally{clearTimeout(timer);}
 }
 async function validSession(){
- if(!session)throw Error('Please sign in.');
+ if(!session||!shared())throw Error('Please sign in.');
  if(session.expires_at*1000>Date.now()+45000)return;
- if(!refreshPromise)refreshPromise=(async()=>{try{const s=await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:session.refresh_token}},false);saveSession({...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in});}catch(err){if(err.status===400||err.status===401){saveSession(null);connected=false;signal('signed-out');}throw err;}finally{refreshPromise=null;}})();
+ if(!refreshPromise)refreshPromise=(async()=>{try{
+  // Tabs that share the session renew it one at a time: a refresh token works once.
+  await (stay&&navigator.locks?navigator.locks.request('panda-session',renew):renew());
+ }finally{refreshPromise=null;}})();
  await refreshPromise;
+}
+async function renew(){
+ if(!shared())throw Error('Please sign in.');
+ if(session.expires_at*1000>Date.now()+45000)return;
+ const used=session.refresh_token;
+ try{const s=await raw('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:used}},false);if(!shared())throw Error('Please sign in.');saveSession({...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in});}
+ catch(err){
+  if(err.status!==400&&err.status!==401)throw err;
+  // Another tab renewed it in the meantime (a browser without locks): use that one.
+  if(stay&&shared()&&session.refresh_token!==used)return;
+  if(session){saveSession(null);connected=false;signal('signed-out');}throw err;
+ }
 }
 async function api(path,options){await validSession();return raw(path,options,true);}
 // Supabase Storage (migration 033), as the signed-in user: the storage rules decide. json is sent as JSON,
@@ -141,7 +200,7 @@ async function block(state){
  blocked={state,message:accessMessages[state],support:access?.support||null};
  // The server already refuses this session; ending it here stops silent retries.
  try{if(session)await raw('/auth/v1/logout?scope=local',{method:'POST'});}catch{}
- clearInterval(accessTimer);accessTimer=null;clearTimeout(endTimer);endTimer=null;saveSession(null);account=null;accountRows=[];access=null;connected=false;revisions.clear();PandaServices.clearCloud();signal('signed-out');
+ closeSession();
 }
 async function loadAccount(){
  const rows=await api('/rest/v1/panda_accounts?user_id=eq.'+encodeURIComponent(session.user.id)+'&select=*');account=rows[0]||null;
@@ -283,14 +342,17 @@ async function restore(before,after){if(account.role!=='coach')throw Error('Ask 
  after=clone(after);after.client_intake=clone(before.client_intake||[]);
  await commit(before,after,'Restored portal data');return after;}
 async function accountCommand(action,body){return api('/functions/v1/panda-accounts',{method:'POST',body:{action,...body}});}
-async function signIn(login,password){
+async function signIn(login,password,remember=false){
  if(!configured())throw Error('The portal has not been connected yet.');publicConfig(config);blocked=null;resetWarning();
  const s=await raw('/auth/v1/token?grant_type=password',{method:'POST',body:{email:username(login)+'@'+config.authDomain,password}},false);
- saveSession({...s,expires_at:s.expires_at||Math.floor(Date.now()/1000)+s.expires_in});mode='online';await snapshot();
+ newSession(s,remember);mode='online';await snapshot();
 }
+// Signing out ends every session of the account (scope=global), so "Stay signed in" ends on every device, and removes
+// the person's notification devices.
 async function signOut(){if(busy)throw Error('Wait for the current save to finish.');
  // Offline, this browser still signs out; the server ends the session when its token expires.
- try{if(session)await api('/auth/v1/logout?scope=local',{method:'POST'}).catch(err=>{if(!err.offline&&!(err.status>=500))throw err;});}finally{clearInterval(accessTimer);accessTimer=null;clearTimeout(endTimer);endTimer=null;resetWarning();saveSession(null);account=null;accountRows=[];access=null;connected=false;revisions.clear();PandaServices.clearCloud();signal('signed-out');}}
+ try{if(session){await Promise.all([api('/rest/v1/rpc/panda_push_off',{method:'POST',body:{}}).catch(()=>{}),window.PandaPush?.detach()]);
+  await api('/auth/v1/logout?scope=global',{method:'POST'}).catch(err=>{if(session&&!err.offline&&!(err.status>=500))throw err;});}}finally{resetWarning();closeSession();}}
 async function changePassword(current,password){
  if(password.length<12||password.length>128)throw Error('Use 12–128 characters for your password.');if(password===current)throw Error('Choose a different password.');
  const r=await accountCommand('change_password',{current_password:current,password});saveSession({...r.session,expires_at:r.session.expires_at||Math.floor(Date.now()/1000)+r.session.expires_in});await snapshot();
@@ -314,7 +376,7 @@ async function checkSetup(){return setupCommand('check_setup');}
 async function completeSetup(password){
  if(password.length<12||password.length>128)throw Error('Use 12–128 characters for your password.');
  const r=await setupCommand('complete_setup',{password});clearSetup();
- if(r.session){saveSession({...r.session,expires_at:r.session.expires_at||Math.floor(Date.now()/1000)+r.session.expires_in});mode='online';blocked=null;resetWarning();await snapshot();}
+ if(r.session){newSession(r.session);mode='online';blocked=null;resetWarning();await snapshot();}
  return r;
 }
 function clearSetup(){setupToken=null;try{sessionStorage.removeItem(setupKey);}catch{}}
@@ -323,8 +385,8 @@ function clearSetup(){setupToken=null;try{sessionStorage.removeItem(setupKey);}c
 async function checkReset(){return linkCommand(resetToken,'check_reset');}
 async function completeReset(password){
  if(password.length<12||password.length>128)throw Error('Use 12–128 characters for your password.');
- const r=await linkCommand(resetToken,'complete_reset',{password});clearReset();blocked=null;resetWarning();
- if(r.session){saveSession({...r.session,expires_at:r.session.expires_at||Math.floor(Date.now()/1000)+r.session.expires_in});mode='online';try{await start();}catch{/* start() has set the screen */}}
+ const r=await linkCommand(resetToken,'complete_reset',{password});clearReset();blocked=null;resetWarning();try{localStorage.removeItem(stayKey);}catch{}
+ if(r.session){newSession(r.session);mode='online';try{await start();}catch{/* start() has set the screen */}}
  return r;
 }
 function clearReset(){resetToken=null;try{sessionStorage.removeItem(resetKey);}catch{}}
@@ -332,8 +394,8 @@ function clearReset(){resetToken=null;try{sessionStorage.removeItem(resetKey);}c
 async function recoveryEmail(user_id){return api('/rest/v1/rpc/panda_recovery_email',{method:'POST',body:{p_user:user_id}});}
 async function setRecoveryEmail(user_id,email){return api('/rest/v1/rpc/panda_set_recovery_email',{method:'POST',body:{p_user:user_id,p_email:email}});}
 async function start(){if(mode==='demo')return;if(!configured()){signal('setup');return;}if(!session){signal('signed-out');return;}
- signal('restoring');
- try{await snapshot();}catch(err){connected=false;
+ signal('restoring');touch();
+ try{if(!await stillSignedIn())throw Error('You have been signed out. Please sign in again.');await snapshot();}catch(err){connected=false;
   // Only the server refusing the session (or the account's access) ends it. Anything else (no connection,
   // a timeout, a server error) leaves the session as it was: "Can't reach your account", not the sign-in form.
   if(session&&!blocked&&err.status!==401&&err.status!==403){signal('offline');return;}
@@ -341,6 +403,9 @@ async function start(){if(mode==='demo')return;if(!configured()){signal('setup')
 function configure(values){config={...config,...publicConfig(values)};blocked=null;localStorage.setItem(configKey,JSON.stringify(config));saveSession(null);mode='online';signal('signed-out');}
 function demo(){mode='demo';blocked=null;connected=false;PandaServices.clearCloud();signal('demo');}
 function generatePassword(){const chars='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#';const bytes=crypto.getRandomValues(new Uint32Array(20));return [...bytes].map(x=>chars[x%chars.length]).join('');}
+// This device's notification switches (migration 039, 23-push.js).
+async function pushCall(name,args){if(!connected||!['save','sync','off'].includes(name))throw Error('Sign in again before saving.');return api('/rest/v1/rpc/panda_push_'+name,{method:'POST',body:args});}
+function sessionId(){try{return JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).session_id||'';}catch{return '';}}
 // The caller cannot choose an API route or impersonate the authenticated sender.
 const chatCommands=new Set(['contacts','open','inbox','history','send','mark_read']);
 async function chatRPC(command,args={}){if(!connected||!chatCommands.has(command))throw Error('Sign in before opening messages.');return api('/rest/v1/rpc/panda_chat_'+command,{method:'POST',body:args});}
@@ -366,7 +431,7 @@ function watchChat(onChange,onStatus){
  connect();return ()=>{stopped=true;clearTimeout(retry);cleanup();};
 }
 
-window.PandaCloud={chatRPC,watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+window.PandaCloud={chatRPC,pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
- get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||''}}};
+ get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

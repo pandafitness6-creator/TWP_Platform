@@ -55,5 +55,5 @@ window.PandaChat=(()=>{
  document.addEventListener('visibilitychange',()=>{if(root&&document.visibilityState==='visible')refresh();});
  window.addEventListener('online',()=>{if(root){status='connecting';notice='';noticeKind='';refresh();}});window.addEventListener('offline',()=>{status='offline';paintStatus();});
  window.addEventListener('panda:cloud-status',e=>{if(['signed-out','password-required','setup'].includes(e.detail))detach(true);});window.addEventListener('pagehide',()=>detach(true));
- return {mount,reset:()=>detach(true),hasDraft:()=>!!(selected&&drafts.get(selected)),refresh};
+ return {mount,openPeer,reset:()=>detach(true),hasDraft:()=>!!(selected&&drafts.get(selected)),refresh};
 })();

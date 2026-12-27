@@ -43,6 +43,7 @@ The "Lines" column gives the line numbers of the v0.9.16 standalone.
 | 21-selects.js | 6126–6162 | `PandaSelects`: enhanced select controls |
 | 22-ui.js | 6163–6292 | `PandaUI`: shared UI helpers |
 | 23-anatomy.js | 6293–6358 | `PandaAnatomy` |
+| 23-push.js | – (new) | `PandaPush`: notifications on this device (Settings panel, permission, opening the page a notification points to). The service worker, manifest and icons are in `src/pwa/` and only the published build has them |
 | 24-account-ui.js | 6359–6416 | `PandaAccountUI`, plus a dictionary extension |
 | 25-calories.js | 6417–6440 | `PandaCalories` |
 | 25-intake.js | – (new) | `PandaIntake`: the client intake questionnaire (six-step form, read-only view, when it shows), the coach's read-only view (health flag, intake state, reopen rules), plus its dictionary extensions. Styles in `src/css/10-intake.css` |

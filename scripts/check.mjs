@@ -12,9 +12,14 @@ if(digest(source)!==release.standalone.sha256)throw Error('Standalone changed. R
 for(const entry of release.files){const b=fs.readFileSync(path.join(root,'public',entry.name));if(b.length!==entry.bytes||digest(b)!==entry.sha256)throw Error('Changed public file: '+entry.name);if(b.length>25*1048576)throw Error('Asset too large: '+entry.name);if(entry.name.endsWith('.js'))new vm.Script(b.toString(),{filename:entry.name});}
 const html=fs.readFileSync(path.join(root,'public/index.html'),'utf8');let count=0;
 for(const m of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)){if(!/\bsrc=/.test(m[1])&&!/\btype=["'](?:application\/json|text\/plain)/.test(m[1])){new vm.Script(m[2],{filename:'inline-'+count++});}}
+// The service worker may show notifications and open pages; it must never answer requests or store anything.
+const worker=fs.readFileSync(path.join(root,'public/sw.js'),'utf8').replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm,'');
+if(/\bfetch\b|\bcaches\b|indexedDB|importScripts/.test(worker))throw Error('sw.js must not fetch, cache or store anything.');
+const app=JSON.parse(fs.readFileSync(path.join(root,'public/manifest.webmanifest'),'utf8'));
+for(const i of app.icons){const b=fs.readFileSync(path.join(root,'public',i.src)),size=b.readUInt32BE(16)+'x'+b.readUInt32BE(20);if(size!==i.sizes)throw Error('Wrong icon size: '+i.src+' is '+size);}
 const expected=new Map([...source.toString().matchAll(/<script\b([^>]*\btype=["']text\/plain["'][^>]*)>([\s\S]*?)<\/script>/gi)].map(m=>[m[1].match(/\bid=["']([^"']+)/)[1],m[2]]));
 const restored=new Map(),document={createDocumentFragment(){return {append(n){restored.set(n.id,n.textContent)}}},createElement(){return {}},head:{append(){}}};
-for(const f of release.files.filter(x=>x.name.endsWith('.js')))vm.runInNewContext(fs.readFileSync(path.join(root,'public',f.name),'utf8'),{document});
+for(const f of release.files.filter(x=>/^media\/.*\.js$/.test(x.name)))vm.runInNewContext(fs.readFileSync(path.join(root,'public',f.name),'utf8'),{document});
 const external=new Map(),sourceResolver=readMediaIndex(source.toString()),publicResolver=readMediaIndex(html);
 for(const item of release.external_media||[]){
  if(!item.id.startsWith('panda-library-image-')||!expected.has(item.id)||external.has(item.id)||restored.has(item.id))throw Error('Invalid external media ID: '+item.id);

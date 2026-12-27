@@ -3,7 +3,7 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, media-backup, live-test,
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, media-backup, live-test,
 // and the dev-only promo demo actions demo-seed, demo-clear, demo-capture and packages-match-prod.
 // Without a target it stops.
 //
@@ -18,12 +18,14 @@
 // deploy:prod and preview:prod stop unless it is set: production lives in the coach's account.
 //
 // Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach,
-// coach:reset, media:schedule), and media:backup:prod, which reads production with a secret key,
+// coach:reset, media:schedule, push:keys, push:schedule), and media:backup:prod, which reads production with a secret key,
 // also runs only from what is on origin: the main branch, a clean working tree (no uncommitted or untracked
 // files) and main the same commit as origin/main, fetched just before. configure:prod only writes the local
 // deployment-config.json, so it is not checked.
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import crypto from 'node:crypto';
 import readline from 'node:readline/promises';
 import {parseEnv} from 'node:util';
 import {spawnSync} from 'node:child_process';
@@ -32,8 +34,8 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','media-backup':'media:backup','live-test':'test:live','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
-const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep'];
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','media-backup':'media:backup','live-test':'test:live','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
+const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep','panda-push'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
 
@@ -173,9 +175,42 @@ async function mediaSchedule(t){
   say(`panda-media-sweep is scheduled on ${t.target}.`);
  }finally{unlink(t);}
 }
+// Notifications (migration 039): the key in Vault and two pg_cron jobs, one that calls panda-push when something is
+// due (looked at every 15 seconds) and one hourly. Deploy the function first; running this again replaces them.
+async function pushSchedule(t){
+ requirePushedMain(t,'push:schedule:prod');
+ if(!String(t.env.PANDA_VAPID_PUBLIC_KEY||'').trim())stop(`${t.file}: PANDA_VAPID_PUBLIC_KEY is empty. Run npm run push:keys:${t.target} first. Nothing was done.`);
+ const url=`https://${t.ref}.supabase.co/functions/v1/panda-push`;
+ try{
+  link(t);
+  await confirmProduction(t,'create the panda-push key in Vault and schedule notifications (pg_cron: every 15 seconds, and hourly)');
+  supabase(['db','query','--linked',`select panda_private.push_schedule('${url}')`],`Scheduling panda-push on ${t.target} (${t.ref})`);
+  say(`panda-push is scheduled on ${t.target}.`);
+ }finally{unlink(t);}
+}
+// Makes this environment's own notification (VAPID) keys and stores both as Edge Function secrets. The private key
+// is never printed: it goes to the CLI in a temporary file that is deleted at once. Existing keys are never replaced,
+// because every device would have to switch notifications on again.
+async function pushKeys(t){
+ requirePushedMain(t,'push:keys:prod');
+ if(!fs.existsSync(SUPABASE))stop('The project\'s Supabase CLI is not installed. Run npm ci.');
+ const list=spawnSync(process.execPath,[SUPABASE,'secrets','list','--project-ref',t.ref],{cwd:root,encoding:'utf8',env:childEnv()});
+ if(list.status!==0)stop('Could not list the project\'s secrets, so it is not known whether keys exist. Nothing was done.');
+ if(/PANDA_VAPID_/.test(list.stdout))stop(`${t.ref} already has notification keys. Nothing was done. To replace them (every device must then switch notifications on again), remove PANDA_VAPID_PUBLIC_KEY and PANDA_VAPID_PRIVATE_KEY from the project's secrets first.`);
+ await confirmProduction(t,'create the notification (VAPID) keys and store them as Edge Function secrets');
+ const {publicKey,privateKey}=crypto.generateKeyPairSync('ec',{namedCurve:'prime256v1'}),k=privateKey.export({format:'jwk'}),p=publicKey.export({format:'jwk'});
+ const open=Buffer.concat([Buffer.from([4]),Buffer.from(p.x,'base64url'),Buffer.from(p.y,'base64url')]).toString('base64url');
+ const dir=fs.mkdtempSync(path.join(os.tmpdir(),'panda-push-')),file=path.join(dir,'keys.env');
+ try{
+  fs.writeFileSync(file,`PANDA_VAPID_PUBLIC_KEY=${open}\nPANDA_VAPID_PRIVATE_KEY=${k.d}\n`,{mode:0o600});
+  supabase(['secrets','set','--env-file',file,'--project-ref',t.ref],`Storing the notification keys on ${t.target} (${t.ref})`);
+ }finally{fs.rmSync(dir,{recursive:true,force:true});}
+ say(`Done. The private key is stored only in the project's secrets. Put this public key in ${t.file}, then deploy:`);
+ console.log(`\nPANDA_VAPID_PUBLIC_KEY=${open}\n`);
+}
 
 function configure(t){
- node('scripts/configure-portal.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,PANDA_PUBLIC_SUPABASE_KEY:t.key,PANDA_PASSWORD_RESET_URL:String(t.env.PANDA_PASSWORD_RESET_URL||'').trim()},`Writing deployment-config.json for ${t.target}`);
+ node('scripts/configure-portal.mjs',{PANDA_PUBLIC_SUPABASE_URL:t.url,PANDA_PUBLIC_SUPABASE_KEY:t.key,PANDA_PASSWORD_RESET_URL:String(t.env.PANDA_PASSWORD_RESET_URL||'').trim(),PANDA_VAPID_PUBLIC_KEY:String(t.env.PANDA_VAPID_PUBLIC_KEY||'').trim()},`Writing deployment-config.json for ${t.target}`);
 }
 function buildAndCheck(t){
  configure(t);
@@ -190,7 +225,7 @@ function buildAndCheck(t){
  if(new URL(baked.supabaseUrl).origin!==t.url||baked.publishableKey!==t.key)
   stop(`public/index.html is wired to ${baked.supabaseUrl}, not ${t.url}. Nothing was deployed.`);
  // No secret from the env file, and no secret key of any project, may be in what is published.
- const secrets=['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD','PANDA_BACKUP_SECRET_KEY','PANDA_R2_ACCESS_KEY_ID','PANDA_R2_SECRET_ACCESS_KEY'].map(k=>String(t.env[k]||'').trim()).filter(v=>v.length>=8);
+ const secrets=['PANDA_VAPID_PRIVATE_KEY','PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD','PANDA_BACKUP_SECRET_KEY','PANDA_R2_ACCESS_KEY_ID','PANDA_R2_SECRET_ACCESS_KEY'].map(k=>String(t.env[k]||'').trim()).filter(v=>v.length>=8);
  const walk=d=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]);
  for(const file of walk(path.join(root,'public'))){
   const text=fs.readFileSync(file,'latin1');
@@ -278,7 +313,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages}${t.account?' · Cloudflare account '+t.account:''} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'media-backup':mediaBackup,'live-test':liveTest,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'media-backup':mediaBackup,'live-test':liveTest,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
  await actions[action](t);
 }
 main().catch(err=>{

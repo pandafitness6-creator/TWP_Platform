@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 38 migrations install into a fresh PostgreSQL test database",
+    "All 39 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -85,7 +85,7 @@
     "Edge Function keys: the \"default\" entry of SUPABASE_SECRET_KEYS / SUPABASE_PUBLISHABLE_KEYS is used first, the legacy SUPABASE_SERVICE_ROLE_KEY / SUPABASE_ANON_KEY when a new key is missing or unreadable; a new-style key is sent only as apikey, a legacy JWT key also as the bearer",
     "panda-accounts answers 503 not_configured without a project URL or keys, and makes no request; it uses the new keys first (secret only as apikey, the caller's token as bearer with the publishable key) and falls back to the legacy keys",
     "panda-signup answers 503 not_configured without keys and logs which ones are missing; it uses the new secret key only as apikey and falls back to the legacy keys",
-    "Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, coach:reset:prod, media:schedule:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)",
+    "Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, coach:reset:prod, media:schedule:prod, push:keys:prod, push:schedule:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)",
     "Every production write or publish (db:push, deploy, preview, bootstrap:coach, media:schedule) and media:backup:prod from another branch or a detached checkout is refused; dev commands and configure:prod are not checked",
     "Uncommitted, staged or untracked files (such as a new migration) make every production write or publish refuse; ignored env files do not",
     "Every production write or publish refuses while main has commits not pushed to origin, or origin/main has commits not pulled (origin is fetched first)",
@@ -147,6 +147,16 @@
     "The coach account cannot be reset by email; \"Delete client and all data\" also removes the recovery email, links and request log",
     "coach_summary returns three numbers and the portal address only: unread client messages, submitted check-ins, and submitted intakes of clients still onboarding",
     "coach:reset gives the one coach a random temporary password, printed once, requires a new one at sign-in and ends their sessions; without a coach, or if Supabase refuses, it says so and shows no password",
+    "Migration 039 installs over a running portal and re-runs; its tables are closed to every API role; a device can only be registered by a signed-in person, at the four browser push services, for the events of their role",
+    "Several messages give one notification per conversation, until it is read or an hour has passed; a message read before sending gives none; the queue holds no text or name",
+    "Submitted check-ins and intakes notify the coach, a review and a published, changed or assigned plan the client; plan edits wait 10 minutes after the last save (an hour at most) and give one notification; each opens its page",
+    "The coach hears once when a client's access is 7 days and once when it is 1 day from ending: one notification for all clients, between 08:00 and 20:00 in the coach's time zone",
+    "A failed device is tried again (5 times at most) without repeating the others; an address the push service no longer knows is deleted; a switched-off event is not sent; an expired client gets nothing until renewed",
+    "Signing out, a password reset, pausing, archiving and deleting remove the person's devices; pausing and archiving also end their sessions for good; sessions unused for 30 days end; another person on the same browser never gets the first one's notifications",
+    "With the notification queue broken or missing, messages, plan saves and pausing a client still work; the triggers make no network call",
+    "panda-push answers only the scheduled call's key; messages are encrypted for the device (RFC 8291 test vector) and signed with this portal's key; the text is one of seven fixed lines in English or Arabic; logs hold no address or key; 404/410 deletes a device, 429/5xx is tried again",
+    "The service worker handles install, activate, push and taps only: no fetch handler and no cache; it always shows something, and opens nothing but portal pages, in the open portal if there is one",
+    "The manifest has 192, 512 and maskable icons with the right sizes, plus an Apple touch icon",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",
@@ -237,7 +247,11 @@
     "\"Forgot password?\" appears on the sign-in page only when the build has the website address",
     "The coach sets the recovery email in the Client access window; the profile’s contact email is only suggested and nothing is stored until the coach saves",
     "A reset link drops a session still open in the tab, leaves the address bar, shows the username, saves the password and opens the portal; a used link says so and offers a new one",
-    "An expired client can reset the password and is then shown that access has expired"
+    "An expired client can reset the password and is then shown that access has expired",
+    "\"Stay signed in on this device\" is off by default, warns about shared devices, survives closing the browser when ticked, can be switched in Settings, and ends after 30 days without use",
+    "Tabs share one session and renew it once; signing out ends it everywhere (every session and every notification device); a device whose session was ended elsewhere shows the sign-in form instead of the portal",
+    "Permission is asked only by the tap on \"Turn on notifications\"; each event has its own switch per device; the Home Screen steps show only on an iPhone or iPad that needs them; everything is in Arabic too; without a key in the build the setting is hidden",
+    "A tapped notification opens its page: in the open portal, in a new window, and after signing in first; other addresses are ignored"
   ],
   "limits": [
     "No live deployment performed",

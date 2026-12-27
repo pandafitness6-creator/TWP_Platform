@@ -36,3 +36,4 @@
 202612260036_advisor_tidy_up.sql
 202612270037_password_reset.sql
 202612270038_coach_summary.sql
+202612270039_push_notifications.sql

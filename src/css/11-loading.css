@@ -18,3 +18,9 @@
 img.media-pending { background:#151b1c; }
 img.media-unavailable { object-fit:contain; background:#151b1c; }
 .photo-uploader { display:block; margin-top:var(--space-1, 4px); }
+/* "Stay signed in" (sign-in form and Settings) and the notifications panel (23-push.js). */
+.stay-signed-in .check-label { min-height:44px; }
+.stay-signed-in .caption { margin:0 0 var(--space-3); padding-inline-start:calc(1.25rem + var(--space-3)); }
+.push-steps { margin:var(--space-4) 0 0; padding-inline-start:1.4rem; list-style:decimal; color:#cdd7d5; }
+.push-steps li { margin:0 0 var(--space-3); padding-inline-start:.3rem; line-height:1.5; }
+.push-events { margin:var(--space-4) 0; }

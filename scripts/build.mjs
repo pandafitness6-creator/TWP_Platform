@@ -48,6 +48,11 @@ const bootstrap=pairs=>`/* TRAIN WITH PANDA · embedded media, generated from th
 for(const group of groups){const code=bootstrap(group),filename='panda-media-'+hash(code).slice(0,16)+'.js';fs.writeFileSync(path.join(media,filename),code);blocks.push('media/'+filename);}
 html=html.replace('<!--PANDA_MEDIA_BUNDLES-->',blocks.map(f=>`<script src="./${f}"></script>`).join('\n'));
 html=html.replace('</head>',blocks.map(f=>`<link rel="preload" as="script" href="./${f}">`).join('\n')+'\n</head>');
+// The installable app and notifications: only the published page has them (the standalone file has no server).
+const pwa=path.join(root,'src/pwa'),pwaFiles=['manifest.webmanifest','sw.js',...fs.readdirSync(path.join(pwa,'icons')).map(f=>'icons/'+f)];
+fs.rmSync(path.join(out,'icons'),{recursive:true,force:true});fs.mkdirSync(path.join(out,'icons'),{recursive:true});
+for(const f of pwaFiles)fs.copyFileSync(path.join(pwa,f),path.join(out,f));
+html=html.replace('</head>','<link rel="manifest" href="/manifest.webmanifest">\n<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">\n<meta name="apple-mobile-web-app-title" content="Panda">\n</head>');
 let connected=false;const configPath=path.join(root,'deployment-config.json');
 if(fs.existsSync(configPath)){
  const c=JSON.parse(fs.readFileSync(configPath,'utf8'));
@@ -58,7 +63,7 @@ if(fs.existsSync(configPath)){
 }
 fs.writeFileSync(path.join(out,'index.html'),html);
 fs.writeFileSync(path.join(out,'_headers'),`/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n  X-Frame-Options: DENY\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: public, max-age=0, must-revalidate\n/media/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
-const files=[...new Set(['index.html','_headers',...blocks,...externalMedia.map(x=>x.name),...(fs.existsSync(articleSource)?fs.readdirSync(articleSource).map(f=>'media/articles/'+f):[])])].map(name=>{const b=fs.readFileSync(path.join(out,name));return {name,bytes:b.length,sha256:hash(b)};});
+const files=[...new Set(['index.html','_headers',...pwaFiles,...blocks,...externalMedia.map(x=>x.name),...(fs.existsSync(articleSource)?fs.readdirSync(articleSource).map(f=>'media/articles/'+f):[])])].map(name=>{const b=fs.readFileSync(path.join(out,name));return {name,bytes:b.length,sha256:hash(b)};});
 if(files.some(x=>x.bytes>25*1024*1024))throw Error('A public asset exceeds the Cloudflare Pages limit.');
 fs.writeFileSync(path.join(root,'release.json'),JSON.stringify({version:JSON.parse(fs.readFileSync(path.join(root,'package.json'),'utf8')).version,standalone:{file:'standalone/Train-With-Panda-Portal.html',bytes:Buffer.byteLength(source),sha256:hash(source)},public_configured:connected,deployed:false,backend_live_tested:false,media_payloads:payloads.length,external_media:externalMedia,files},null,2)+'\n');
 console.log(`Built ${files.length} public files; ${payloads.length-externalMedia.length} embedded media payloads preserved in bundles; ${externalMedia.length} library images externalized byte-for-byte; largest asset ${(Math.max(...files.map(x=>x.bytes))/1048576).toFixed(2)} MiB.`);
