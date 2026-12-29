@@ -7,7 +7,7 @@ window.PANDA_TIMEZONES=/*@data src/data/panda-timezones.json*/null;
 (function () {
 'use strict';
 const configKey='panda:connection:v1', sessionKey='panda:session:v1';
-let config={...window.PANDA_CONFIG}, session=null, account=null, accountRows=[], revisions=new Map(), busy=false, refreshPromise=null;
+let config={...window.PANDA_CONFIG}, session=null, account=null, accountRows=[], revisions=new Map(), dayRows=new Map(), busy=false, refreshPromise=null;
 let mode=config.mode==='demo'?'demo':'online', connected=false, status='signed-out';
 let access=null, blocked=null, accessTimer=null, endTimer=null, accessCheck=null, dismissed='';
 const arrays=['clients','packages','foods','programs','nutrition_plans','checkins','measurements','activity','photos','articles','invoices','recipes','recipe_assignments','supplement_templates','supplement_references','client_intake'];
@@ -72,7 +72,7 @@ function shared(){
  closeSession();return false;
 }
 // Everything of this session leaves the screen and this browser. The server side is up to the caller.
-function closeSession(){clearInterval(accessTimer);accessTimer=null;clearTimeout(endTimer);endTimer=null;saveSession(null);account=null;accountRows=[];access=null;connected=false;revisions.clear();PandaServices.clearCloud();signal('signed-out');}
+function closeSession(){clearInterval(accessTimer);accessTimer=null;clearTimeout(endTimer);endTimer=null;saveSession(null);account=null;accountRows=[];access=null;connected=false;revisions.clear();dayRows.clear();PandaServices.clearCloud();signal('signed-out');}
 // Signed out of all devices, paused or reset elsewhere: the access token would still open the portal for up to an hour,
 // so the portal asks Supabase Auth whether its session still exists. No answer is not an ending.
 async function stillSignedIn(){
@@ -91,7 +91,7 @@ async function raw(path,options={},auth=true){
  const token=auth?session?.access_token:config.publishableKey;
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
  try{
-  const res=await fetch(config.supabaseUrl+path,{method:options.method||'GET',headers:{apikey:config.publishableKey,...(auth?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json',...options.headers},...(options.body===undefined?{}:{body:JSON.stringify(options.body)}),cache:'no-store',signal:controller.signal});
+  const res=await fetch(config.supabaseUrl+path,{method:options.method||'GET',headers:{apikey:config.publishableKey,...(auth?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json',...options.headers},...(options.body===undefined?{}:{body:JSON.stringify(options.body)}),cache:'no-store',...(options.keepalive?{keepalive:true}:{}),signal:controller.signal});
   const text=await res.text();let data;try{data=text?JSON.parse(text):null;}catch{throw Error('The server returned an unreadable response.');}
   if(!res.ok){const err=Error(data?.error_description||data?.msg||data?.message||data?.error||'The request failed.');err.status=res.status;err.code=data?.code;throw err;}
   return data;
@@ -278,6 +278,8 @@ async function read(){
   if(saving)await saving.catch(()=>{});
   const at=epoch,accessBefore=JSON.stringify(access);
   await loadAccount();if(account.must_change_password)return {password:true};
+  // The day on Home is asked for beside the data, not after it, and nothing waits for it.
+  if(account.role==='client')window.PandaToday?.refresh();
   const [records,events,accounts]=await Promise.all([list('panda_records'),list('panda_events'),list('panda_accounts')]);
   // A save started while this was loading: these rows may predate it. Read again rather than keep them.
   if(saving||at!==epoch){if(attempt<3)continue;throw Error('Your latest change is still saving. Refresh again in a moment.');}
@@ -289,6 +291,8 @@ async function read(){
 // Data and revisions are replaced together, never one without the other. Unchanged data keeps the screen's
 // copy; its fresh revisions describe the same data, so they still apply.
 function apply(next){
+ // Steps or water saved on Home after these rows were read: the newer copy stays.
+ for(const [id,r] of dayRows)if((next.revs.get(id)||0)<r.revision){next.revs.set(id,r.revision);const rows=next.state.activity,i=rows.findIndex(x=>x.id===r.data.id);if(i<0)rows.push(clone(r.data));else rows[i]=clone(r.data);}else dayRows.delete(id);
  if(next.changed)PandaServices.bindCloud(next.state,{commit,restore});revisions=next.revs;accountRows=next.accounts;
  connected=true;if(account.role==='client'&&!accessTimer)accessTimer=setInterval(checkAccess,300000);scheduleEnd();signal('ready');return next.state;
 }
@@ -350,6 +354,7 @@ async function signIn(login,password,remember=false){
 }
 // Signing out ends this device's session and its notifications; the person's other devices are not touched.
 async function signOut(){if(busy)throw Error('Wait for the current save to finish.');
+ await window.PandaToday?.settle(4000);
  // Offline, this browser still signs out; the server ends the session when its token expires.
  try{if(session){await window.PandaPush?.detach();
   await api('/auth/v1/logout?scope=local',{method:'POST'}).catch(err=>{if(session&&!err.offline&&!(err.status>=500))throw err;});}}finally{resetWarning();closeSession();}}
@@ -449,7 +454,17 @@ async function healthRPC(command,args={}){
  try{return await api('/rest/v1/rpc/panda_health_'+command,{method:'POST',body:args});}
  catch(err){if(err.code==='PHOFF'&&access){access={...access,health_log:false};window.dispatchEvent(new CustomEvent('panda:health'));}throw err;}
 }
-window.PandaCloud={chatRPC,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+// The Today card (migration 043, 25-today.js): one read and one save. A save also changes the day's activity record on
+// the server; its new copy and revision replace this browser's, so the Activity and Nutrition pages stay in step.
+async function todayRPC(command,args){
+ if(!session||!account||account.must_change_password||!['load','save'].includes(command))throw Error('Please sign in.');
+ const who=account.user_id;
+ if(command==='load')return api('/rest/v1/rpc/panda_today',{method:'POST',body:args});
+ const answer=await api('/rest/v1/rpc/panda_today_save',{method:'POST',body:args,keepalive:true});
+ if(account?.user_id===who)for(const r of answer.activity||[]){const id=key('activity',r.id);dayRows.set(id,r);if(connected){revisions.set(id,r.revision);PandaServices.merge('activity',r.data);}}
+ return answer;
+}
+window.PandaCloud={chatRPC,todayRPC,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

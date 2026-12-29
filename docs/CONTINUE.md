@@ -75,7 +75,7 @@ An online bodybuilding coach (Coach Panda). Two systems:
 
 **Coach's Phase 1 brief (29 December) changes the portal order:**
 1. Health log: built, migrations 040 to 042. Confirm that it is live and switched on in production (`npm run health:on:prod`)
-2. Part A: Today screen, being built on `feat/today-screen`
+2. Part A: Today screen: built on `feat/today-screen`, migration 043, on dev. Not merged and not on production yet
 3. Part B: scheduled reminders
 4. Part C: coach's traffic-light list, at-risk alerts, one page per client and client profile (includes Prompt 5)
 5. Part D: one-screen weekly check-in with voice reply

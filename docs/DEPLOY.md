@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 42 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 43 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 42 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 43 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -233,6 +233,23 @@ To undo: `npm run health:off:prod`.
 
 Questions for the legal review, which is still open: whether the client can withdraw the consent, how long the log is kept after a client leaves, whether clients who agreed to an earlier version must agree again (today they are not asked), and whether the consent in the intake covers entries the coach adds.
 
+## 4f. Today screen
+
+Migration 043. The client logs the day on Home: supplements, meals, steps, water and the workout, with a daily score. It needs no key, schedule or switch.
+
+- **What counts.** Only what the package includes and a plan or target asks for that day. Workout: a session on that weekday in the training plan. Steps: the client's steps target. Water and meals: the nutrition plan. Supplements: the client's supplement plan. Starter has steps and workout; Pro and Elite have all five.
+- **Score.** Each area counts from 0 to 1 and all areas weigh the same; the score is their average, rounded down. Supplements: taken of planned. Meals: followed or swapped of planned. Steps and water: the part of the target, at most 1. Workout: done or not. The database works it out (`panda_private.day_score`) and keeps it in `panda_days.score`.
+- **Supplement times.** The coach chooses the time in the supplement plan ("When on the Today card"). Without a choice it is read from the timing text. "Only when needed" is not asked for and does not count. Pre- and post-workout ones are asked for on training days only.
+- **Meals.** The training-day or rest-day menu is chosen by its name; the client can pick another. A meal without an answer shows "Not logged".
+- **Busy Day.** At most 2 from Monday to Sunday. Normally half the steps, water and meals, and the workout is optional. The coach can change this per client in the client's settings.
+- **Streak.** Days in a row with 80% or more. Days on which nothing is planned are skipped, and today never breaks it.
+- **Corrections.** Today and yesterday, in the client's own time zone. The Activity page can still change older steps and water, but not the score of a day that is over.
+- **One number.** Steps and water are the day's activity record, the same one the Activity and Nutrition pages use.
+- **Weak connection.** A tap waits in the client's browser (ids and numbers only) until the database has answered, and counts once however often it is sent.
+- **Not in the data export.** "Export data" contains steps and water, not `panda_days`. Supabase's database backups contain everything.
+
+**Live test on dev (`npm run test:live:today:dev`).** Never on production. Same needs as the health log's live test. It creates a temporary coach and a Starter, a Pro and an Elite client, logs a day with each on a phone-sized screen, and removes everything again. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots; `PANDA_LIVE_OLD=<address of an earlier dev deployment>` also compares how fast Home is.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -354,6 +371,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to the approved consent wording (migration 042).** `npm run db:push:<env>` is enough; the app does not change. It adds version 2 with the words of version 1, no longer marked as a draft. It does not switch the health log on. It stops with "review migration 042" and changes nothing if 041 is missing. Safe to re-run.
 
+**Updating to the Today screen (migration 043).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration shows Home without the card. It adds two tables and a trigger on activity records, and changes no existing row. It stops with "review migration 043" and changes nothing if 010 or 022 is missing. Safe to re-run.
+
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
 - The intake consent statement and note (migration 032 and `src/js/25-intake.js`), plus the coach's consent lines (INTAKE-DESIGN.md §1.10).
@@ -396,6 +415,81 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "There are no unfinished setup steps to complete." → `لا توجد خطوات إعداد غير مكتملة.`
 - On the contact page, for packages without check-ins: "Use Messages for private conversations with your coach. Your plans and progress remain in their own sections." → `استخدم الرسائل للمحادثات الخاصة مع مدربك. تبقى خططك وتقدمك في أقسامها.`
 - The parts of the meal and food windows with numbers or names in them (`src/js/26-portal.js`, "DRAFT"): "Protein / Carbs / Fat / Fiber N g" → `البروتين N غ`, `الكربوهيدرات N غ`, `الدهون N غ`, `الألياف N غ`; "Selected · 80 g" and "Reference · 100 g" → `الكمية المختارة · 80 غ`, `الحصة المرجعية · 100 غ`; "Fibre: not available for every ingredient. Energy is calculated from protein, carbohydrate and fat." → `الألياف: غير متاحة لكل المكونات. تُحسب الطاقة من البروتين والكربوهيدرات والدهون.`; the photo description "NAME · serving illustration" → `NAME · صورة توضيحية للتقديم`; for screen readers "Nutrition facts for NAME, 80 g" → `القيم الغذائية: NAME، 80 غ`, and in `src/js/09-i18n.js` "Protein N percent of calculated energy, …" → `من الطاقة المحسوبة: البروتين N٪، الكربوهيدرات N٪، الدهون N٪`; the unit "Prawns" → `حبة روبيان`; in the nutrition PDF "Targets and planned totals are separate. Fibre total: not available for every ingredient." → `الأهداف وإجماليات الخطة منفصلة. إجمالي الألياف: غير متاح لكل المكونات.`, and in the grocery list "… one complete day. Multiply quantities only for the number of days you will repeat this variant." → `يوم كامل واحد. اضرب الكميات فقط في عدد الأيام التي ستكرر فيها هذا اليوم.`
+- The Today card and the coach's fields for it (`AR` in `src/js/25-today.js`, migration 043). The streak is also a draft: "3-day streak" → `سلسلتك: 3 أيام متتالية`, with `يوم واحد`, `يومان متتاليان` and `يوماً متتالياً` for other numbers.
+  - "Today" → `اليوم`
+  - "Yesterday" → `أمس`
+  - "Daily score" → `نتيجة اليوم`
+  - "Which day" → `أي يوم`
+  - "Ready when you are." → `ابدأ متى شئت.`
+  - "A good start." → `بداية جيدة.`
+  - "Nice work so far." → `عمل جميل حتى الآن.`
+  - "A strong day." → `يوم قوي.`
+  - "Everything done. Enjoy it." → `أنجزت كل شيء. استمتع بيومك.`
+  - "Nothing planned today. Enjoy your day." → `لا شيء مخطط لليوم. استمتع بيومك.`
+  - "Nothing was planned for this day." → `لم يكن هناك شيء مخطط لهذا اليوم.`
+  - "Reach 80% to start a streak." → `صل إلى 80% لتبدأ سلسلة أيام.`
+  - "You can still fill in yesterday until midnight." → `ما زال بإمكانك إكمال يوم أمس حتى منتصف الليل.`
+  - "Busy Day" → `يوم مزدحم`
+  - "Short on time? Use smaller targets." → `وقتك ضيق؟ استخدم أهدافاً أصغر.`
+  - "Smaller targets. 80% keeps your streak." → `أهداف أصغر. تحافظ على سلسلتك عند 80%.`
+  - "2 left this week." → `متبقٍ يومان هذا الأسبوع.`
+  - "1 left this week." → `متبقٍ يوم واحد هذا الأسبوع.`
+  - "Both Busy Days are used this week. New ones start on Monday." → `استخدمت يومي الازدحام هذا الأسبوع. تتجدد يوم الاثنين.`
+  - "Supplements" → `المكملات`
+  - "Mark all taken" → `تحديد الكل كمأخوذ`
+  - "All taken" → `تم أخذ الكل`
+  - "Morning" → `الصباح`
+  - "Pre-workout" → `قبل التمرين`
+  - "Post-workout" → `بعد التمرين`
+  - "Evening" → `المساء`
+  - "Supplement" → `مكمل`
+  - "Meals" → `الوجبات`
+  - "Meal" → `وجبة`
+  - "Followed" → `التزمت`
+  - "Swapped" → `استبدلت`
+  - "Missed" → `لم أتناولها`
+  - "Not logged" → `غير مسجلة`
+  - "Menu" → `القائمة`
+  - "Swapped counts fully." → `الاستبدال يُحتسب كاملاً.`
+  - "Steps" → `الخطوات`
+  - "Water" → `الماء`
+  - "L" → `لتر`
+  - "+1,000 steps" → `+1,000 خطوة`
+  - "+500 ml" → `+500 مل`
+  - "Type the number" → `اكتب الرقم`
+  - "Total steps" → `إجمالي الخطوات`
+  - "Total water · litres" → `إجمالي الماء · لتر`
+  - "Save" → `حفظ`
+  - "Cancel" → `إلغاء`
+  - "Enter steps from 0 to 100,000." → `أدخل عدد خطوات من 0 إلى 100,000.`
+  - "Enter water from 0 to 15 litres." → `أدخل كمية ماء من 0 إلى 15 لتراً.`
+  - "Workout" → `التمرين`
+  - "Done" → `تم`
+  - "Mark as done" → `تحديد كمنجز`
+  - "Optional on a Busy Day" → `اختياري في اليوم المزدحم`
+  - "Undo" → `تراجع`
+  - "Saving…" → `جارٍ الحفظ…`
+  - "Saved" → `تم الحفظ`
+  - "No connection. Your taps are kept on this device and saved when you are back online." → `لا يوجد اتصال. ضغطاتك محفوظة على هذا الجهاز وستُحفظ عند عودة الاتصال.`
+  - "Loading your day…" → `جارٍ تحميل يومك…`
+  - "Your day could not be loaded." → `تعذر تحميل يومك.`
+  - "Try again" → `حاول مرة أخرى`
+  - "You are viewing the client’s day. Only the client can log it." → `أنت تعرض يوم العميل. العميل وحده يمكنه تسجيله.`
+  - "That day is closed now. You can log today and yesterday." → `أُغلق ذلك اليوم. يمكنك تسجيل اليوم وأمس.`
+  - "Your plan has changed. The card now shows the new plan." → `تغيرت خطتك. تعرض البطاقة الآن الخطة الجديدة.`
+  - "Something could not be saved. Please check your day." → `تعذر حفظ شيء ما. يرجى مراجعة يومك.`
+  - "A new day has started." → `بدأ يوم جديد.`
+  - "Your last taps are still being saved. Try again in a moment." → `ما زالت ضغطاتك الأخيرة قيد الحفظ. حاول مرة أخرى بعد لحظة.`
+  - "Busy Day · steps" → `يوم مزدحم · الخطوات`
+  - "Busy Day · water (litres)" → `يوم مزدحم · الماء (لتر)`
+  - "Busy Day · meals to follow" → `يوم مزدحم · عدد الوجبات`
+  - "Busy Day · workout" → `يوم مزدحم · التمرين`
+  - "Optional that day" → `اختياري ذلك اليوم`
+  - "Still counts" → `يبقى محتسباً`
+  - "Busy Day has smaller targets and protects the streak. The client can use it twice a week. Leave a field empty to use about half of the normal target." → `لليوم المزدحم أهداف أصغر وهو يحمي سلسلة الأيام. يمكن للعميل استخدامه مرتين في الأسبوع. اترك الحقل فارغاً لاستخدام نحو نصف الهدف المعتاد.`
+  - "When on the Today card" → `الوقت في بطاقة اليوم`
+  - "Automatic, from the timing text" → `تلقائي من نص التوقيت`
+  - "Only when needed · not in the score" → `عند الحاجة فقط · خارج النتيجة`
 - Forgot password and recovery email (`src/js/24-account-ui.js`, migration 037):
   - "Forgot password?" → `هل نسيت كلمة المرور؟`
   - "Set a new password." → `عيّن كلمة مرور جديدة.`

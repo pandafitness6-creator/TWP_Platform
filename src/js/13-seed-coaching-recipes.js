@@ -95,6 +95,7 @@ function supplements(items){
   for(const key of ['name','dose','timing','purpose','notes'])check(str(x[key]||'',3000),'Supplement text is too long.');
   check(String(x.name||'').trim(),'Give every supplement a name.');
   if(x.status!==undefined)check(['active','paused'].includes(x.status),'Invalid supplement status.');
+  if(x.slot!==undefined)check(['','morning','pre_workout','post_workout','evening','as_needed'].includes(x.slot),'Choose when the supplement is taken.');
   for(const key of ['start_date','end_date'])if(x[key])check(validDate(x[key]),'Choose valid supplement dates.');
   if(x.start_date&&x.end_date)check(x.end_date>=x.start_date,'The end date must follow the start date.');
  }
