@@ -361,7 +361,7 @@ function wire(db,run,handle,login){
   if(p==='/rest/v1/panda_accounts')return reply(200,(await asUser(()=>db.query(accounts+' order by created_at'))).rows);
   if(p==='/rest/v1/panda_records'){const limit=Number(u.searchParams.get('limit')||500),offset=Number(u.searchParams.get('offset')||0);
    return reply(200,(await asUser(()=>db.query('select kind,id,owner_id,data,revision::int revision from panda_records order by kind,id limit $1 offset $2',[limit,offset]))).rows);}
-  if(p==='/rest/v1/panda_events'||p.startsWith('/rest/v1/rpc/panda_chat_'))return reply(200,[]);
+  if(p==='/rest/v1/panda_events'||p.startsWith('/rest/v1/rpc/panda_chat_')||p==='/rest/v1/rpc/panda_health_board')return reply(200,[]);
   if(p==='/rest/v1/rpc/panda_recovery_email'||p==='/rest/v1/rpc/panda_set_recovery_email'){const k=Object.keys(body);try{return reply(200,(await asUser(()=>one(db,`select public.${p.split('/').pop()}(${k.map((x,i)=>x+'=>$'+(i+1)).join(',')}) r`,k.map(x=>body[x])))).r);}catch(e){return reply(400,{code:e.code,message:e.message});}}
   if(p==='/rest/v1/rpc/panda_access_status')return reply(200,(await asUser(()=>one(db,'select panda_access_status() s'))).s);
   if(p==='/rest/v1/rpc/panda_save'){try{return reply(200,(await asUser(()=>one(db,'select panda_save($1::jsonb,$2) r',[JSON.stringify(body.changes),body.label]))).r);}catch(e){return reply(400,{code:e.code,message:e.message});}}

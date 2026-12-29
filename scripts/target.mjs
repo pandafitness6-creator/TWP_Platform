@@ -3,7 +3,7 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, media-backup, live-test,
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, media-backup, live-test, live-health,
 // and the dev-only promo demo actions demo-seed, demo-clear, demo-capture and packages-match-prod.
 // Without a target it stops.
 //
@@ -34,7 +34,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','media-backup':'media:backup','live-test':'test:live','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','media-backup':'media:backup','live-test':'test:live','live-health':'test:live:health','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
 const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep','panda-push'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -304,14 +304,17 @@ async function mediaBackup(t){
 }
 // The live media test (tests/live-media-dev.mjs) against the dev project and the deployed dev portal. It
 // creates throwaway accounts and removes them again. Never on production.
-async function liveTest(t){
+async function liveTest(t,script='tests/live-media-dev.mjs',what='media'){
  if(t.target!=='dev')stop('The live test runs only on dev. Nothing was done.');
  const key=String(t.env.PANDA_SERVER_SECRET_KEY||t.env.PANDA_SERVER_SERVICE_ROLE_KEY||'').trim();
  if(!key)stop(`${t.file}: the live test needs PANDA_SERVER_SECRET_KEY (or PANDA_SERVER_SERVICE_ROLE_KEY) to create its throwaway accounts.`);
  if(!t.portal)stop(`${t.file}: PANDA_PORTAL_URL is empty.`);
  link(t);
- run(process.execPath,[path.join(root,'tests/live-media-dev.mjs')],{env:childEnv({PANDA_LIVE_REF:t.ref,PANDA_LIVE_URL:t.url,PANDA_LIVE_PUBLIC_KEY:t.key,PANDA_LIVE_SECRET_KEY:key,PANDA_LIVE_PORTAL:t.portal,PANDA_LIVE_SUPABASE_CLI:SUPABASE}),label:`Live media test on ${t.target} (${t.ref}) and ${t.portal}`});
+ run(process.execPath,[path.join(root,script)],{env:childEnv({PANDA_LIVE_REF:t.ref,PANDA_LIVE_URL:t.url,PANDA_LIVE_PUBLIC_KEY:t.key,PANDA_LIVE_SECRET_KEY:key,PANDA_LIVE_PORTAL:t.portal,PANDA_LIVE_SUPABASE_CLI:SUPABASE,...(process.env.PANDA_LIVE_SHOTS?{PANDA_LIVE_SHOTS:process.env.PANDA_LIVE_SHOTS}:{})}),label:`Live ${what} test on ${t.target} (${t.ref}) and ${t.portal}`});
 }
+
+// The live test of the health log (tests/live-health-dev.mjs), the same way.
+const liveHealth=t=>liveTest(t,'tests/live-health-dev.mjs','health log');
 
 // Promo demo data and screen capture (scripts/demo/). Dev only: production is refused here and again in
 // scripts/demo/guard.mjs. Uses the dev secret key from .env.local, passed to the script only.
@@ -339,7 +342,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages}${t.account?' · Cloudflare account '+t.account:''} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'media-backup':mediaBackup,'live-test':liveTest,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'media-backup':mediaBackup,'live-test':liveTest,'live-health':liveHealth,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
  await actions[action](t);
 }
 main().catch(err=>{

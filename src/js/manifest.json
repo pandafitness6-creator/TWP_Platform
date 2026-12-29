@@ -84,6 +84,9 @@
     "file": "25-intake.js"
   },
   {
+    "file": "25-health.js"
+  },
+  {
     "file": "26-portal.js"
   }
 ]

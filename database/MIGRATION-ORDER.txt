@@ -37,3 +37,4 @@
 202612270037_password_reset.sql
 202612270038_coach_summary.sql
 202612270039_push_notifications.sql
+202612290040_health_log.sql

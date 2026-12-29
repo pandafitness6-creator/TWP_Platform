@@ -42,5 +42,9 @@
   {
     "file": "11-loading.css",
     "id": "panda-loading"
+  },
+  {
+    "file": "12-health.css",
+    "id": "panda-health"
   }
 ]

@@ -15,6 +15,7 @@ export const TEXT = {
  'coach.checkin': {en: 'A check-in is ready for your review.', ar: 'هناك متابعة جاهزة لمراجعتك.'},
  'coach.intake': {en: 'A new intake has been submitted.', ar: 'تم إرسال استبيان جديد.'},
  'coach.access': {en: 'Client access is ending soon.', ar: 'صلاحية وصول أحد العملاء تنتهي قريباً.'},
+ 'coach.update': {en: 'A client update needs your attention.', ar: 'هناك تحديث من أحد العملاء يحتاج إلى انتباهك.'},
  'client.message': {en: 'You have a new message.', ar: 'لديك رسالة جديدة.'},
  'client.checkin': {en: 'Your check-in has been reviewed.', ar: 'تمت مراجعة متابعتك.'},
  'client.plan': {en: 'Your coach updated your plan.', ar: 'حدّث مدربك خطتك.'}

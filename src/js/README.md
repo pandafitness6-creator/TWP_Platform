@@ -47,4 +47,5 @@ The "Lines" column gives the line numbers of the v0.9.16 standalone.
 | 24-account-ui.js | 6359–6416 | `PandaAccountUI`, plus a dictionary extension |
 | 25-calories.js | 6417–6440 | `PandaCalories` |
 | 25-intake.js | – (new) | `PandaIntake`: the client intake questionnaire (six-step form, read-only view, when it shows), the coach's read-only view (health flag, intake state, reopen rules), plus its dictionary extensions. Styles in `src/css/10-intake.css` |
+| 25-health.js | – (new) | `PandaHealth`: the health log (the client's page and forms, the coach's dialog, attention items, plan warnings, the check-in question). Reads and writes only through `PandaCloud.healthRPC`, apart from the portal's data. Styles in `src/css/12-health.css` |
 | 26-portal.js | 6441–7064 | `PandaPortal`: the app, routes and rendering; **starts the app** |

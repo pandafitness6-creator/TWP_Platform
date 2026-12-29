@@ -3,7 +3,7 @@
    The server decides what is sent: this file only registers the device and keeps its switches. */
 window.PandaPush=(()=>{'use strict';
 const EVENTS={
- coach:[['message','New messages'],['checkin','Check-ins to review'],['intake','New intakes'],['access','Client access ending soon']],
+ coach:[['message','New messages'],['checkin','Check-ins to review'],['intake','New intakes'],['access','Client access ending soon'],['update','Client updates']],
  client:[['message','Messages from your coach'],['checkin','Check-in reviewed'],['plan','Plan published or updated']]};
 const nav=window.navigator,key=()=>PandaCloud.settings.vapidPublicKey;
 let state={on:false,events:[],busy:false,error:'',note:''},synced='',target='';

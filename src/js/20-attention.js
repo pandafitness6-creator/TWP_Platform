@@ -4,6 +4,8 @@
 function derive(state,today){
  const client=state.clients.find(c=>c.id===state.preferences.client_id),pack=state.packages.find(p=>p.id===client?.package_id),has=key=>key==='library'||!!pack?.features.includes(key),items=[];
  if(state.preferences.role==='coach'){
+  // The health log: what clients reported and the coach has not marked as seen (25-health.js).
+  if(window.PandaHealth)items.push(...PandaHealth.attentionItems());
   // Health screening flags come first: these clients need medical clearance before a plan is written (25-intake.js).
   if(window.PandaIntake)state.clients.filter(c=>c.status!=='archived').forEach(c=>{const item=PandaIntake.healthItem(state,c);if(item)items.push(item);});
   state.checkins.filter(c=>c.status==='submitted').sort((a,b)=>a.week.localeCompare(b.week)).forEach(c=>items.push({id:'review:'+c.id,kind:'action',icon:'checkins',title:'Review '+(state.clients.find(x=>x.id===c.client_id)?.name||'client')+'’s check-in',detail:'Week of '+c.week,cta:'Open review',action:'review',data:{id:c.id}}));

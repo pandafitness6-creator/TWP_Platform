@@ -1,0 +1,33 @@
+/* Health log (25-health.js): the client's page, the coach's dialog, and the plan warnings. */
+.health-card { display:grid; gap:var(--space-3); padding:var(--space-4); border:1px solid var(--line); border-radius:var(--radius-small); background:var(--surface-2); min-width:0; }
+.health-card+.health-card { margin-top:var(--space-3); }
+.health-card h3,.health-card p { margin:0; }
+.health-tags { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.health-note { white-space:pre-wrap; overflow-wrap:anywhere; }
+.health-card .actions { flex-wrap:wrap; }
+.health-attention { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3); padding:var(--space-3); border:1px solid #77504a; border-radius:var(--radius-small); }
+.health-history ol { margin:0; padding-inline-start:1.25em; display:grid; gap:var(--space-3); }
+.health-history li { overflow-wrap:anywhere; }
+.health-private { display:grid; gap:var(--space-2); padding-top:var(--space-3); border-top:1px solid var(--line); }
+.health-private .form-actions,.health-private .form-error { margin-top:0; }
+.health-private .form-error:empty { display:none; }
+.health-consent { display:grid; gap:var(--space-3); min-width:0; margin:var(--space-4) 0 0; padding:var(--space-4); border:1px solid var(--line); border-radius:var(--radius-small); }
+.health-consent legend { padding:0 var(--space-2); }
+.health-consent .check-label { align-items:flex-start; }
+.health-consent .tag { justify-self:start; }
+.health-question { margin-top:var(--space-4); }
+.health-warning ul { list-style:none; margin:var(--space-3) 0 0; padding:0; display:grid; gap:var(--space-3); }
+.health-warning li { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3); }
+.health-warning li p { margin:var(--space-1) 0 0; }
+[data-health-warning]:not(:empty) { margin-top:var(--space-4); }
+[data-health-warning="row"]:not(:empty) { margin-top:var(--space-1); }
+.health-row,td .caption.health-row { display:flex; align-items:flex-start; gap:var(--space-2); color:var(--warning); }
+.health-row .icon { flex:none; width:16px; height:16px; margin-top:2px; }
+.health-row.danger { color:var(--danger); }
+/* One more button per client: on a phone they wrap instead of widening the page. */
+@media (max-width:768px) {
+ .client-board .board-actions { flex-wrap:wrap; }
+}
+@media (max-width:480px) {
+ .health-card .actions .btn,.health-add .btn { flex:1 1 auto; }
+}

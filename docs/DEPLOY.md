@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 39 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 40 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 39 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 40 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -153,7 +153,7 @@ Order for each environment: `db:push`, then `deploy` (functions and page) with `
 
 ## 4d. Notifications and "Stay signed in"
 
-Both are migration 039. "Stay signed in on this device" is a checkbox on the sign-in form and in Settings, off by default. The session is then kept in the browser instead of the tab, for 30 days after the last use. "Sign out" ends the sign-in and the notifications on that device only. "Sign out of all devices" in Settings (for a lost phone or a shared device), a password change or reset, pausing, archiving or deleting the account ends both on every device: another device notices when it is next opened or brought back into view, or within 5 minutes while it is open. After the person changes their own password, the device they did it on stays signed in.
+Both are migration 039 (the health report was added by 040). "Stay signed in on this device" is a checkbox on the sign-in form and in Settings, off by default. The session is then kept in the browser instead of the tab, for 30 days after the last use. "Sign out" ends the sign-in and the notifications on that device only. "Sign out of all devices" in Settings (for a lost phone or a shared device), a password change or reset, pausing, archiving or deleting the account ends both on every device: another device notices when it is next opened or brought back into view, or within 5 minutes while it is open. After the person changes their own password, the device they did it on stays signed in.
 
 Notifications are switched on per device in Settings > Notifications, which has a switch for each kind:
 
@@ -163,6 +163,7 @@ Notifications are switched on per device in Settings > Notifications, which has 
 | Check-in submitted | Coach | Check-in reviews |
 | Intake submitted | Coach | Clients |
 | Access ends in 7 days, then in 1 day | Coach, one for all clients, from 08:00 in the default time zone | Overview |
+| Health report that is new, worse or back (section 4e) | Coach, one until the coach has looked or an hour has passed | Overview |
 | Check-in reviewed | Client | Check-ins |
 | Plan published, updated or assigned | Client, 10 minutes after the last change | That plan |
 
@@ -180,6 +181,30 @@ To stop all notifications: run `select cron.unschedule('panda-push-send');` in t
 Nothing arriving? Look at the logs of `panda-push` (counts and HTTP statuses only). 403 from a push service means the public key in the page and the function's keys do not match. On iPhone and iPad the portal must be on the Home Screen (iOS 16.4 or later).
 
 The service worker only shows notifications and opens pages. It has no fetch handler and no cache, so a deploy shows at the next page load; `npm run check` stops a build whose `sw.js` fetches or caches anything.
+
+## 4e. Health log
+
+Migration 040. Clients in every package report injuries, illness, pain and limitations on the **Health log** page; the weekly check-in links to it. It is separate from the intake questionnaire, which stays locked as the original record. It needs no setting, key or schedule of its own.
+
+- **Data.** `panda_health_issues` (each problem as it is now), `panda_health_history` (a copy of every version) and `panda_health_notes` (the coach's private note, what is waiting, when it was seen). Nobody writes to them directly; the `panda_health_*` functions check the person, the values and the version. A client reads only their own problems and history. Nothing a client can read changes when the coach marks a report as seen.
+- **What the coach sees.** New reports, problems that got worse and problems that came back stay on the attention list until marked as seen. The database decides what is worse: training is affected more than before, or one side has become both. The training, cardio and nutrition editors, the client's settings, the client list, the calculator, "Add to client plan" and assigning a supplement plan show the current problems of every client concerned. They never stop a save.
+- **When it cannot load** every one of these places says so. It never shows "no problems" instead.
+- **Notification.** "A client update needs your attention." It never mentions health. After one is sent, no other follows until the coach has marked the reports as seen or an hour has passed. The switch in Settings is "Client updates"; devices that already had notifications on get it switched on once, by the migration.
+- **Not in the data export.** "Export data" and "Restore data export" do not contain the health log. Supabase's database backups do.
+- **Deletion.** "Delete client and all data" removes the problems, history, private notes and consent. There is no automatic deletion after a client is archived.
+
+**Live test on dev (`npm run test:live:health:dev`).** Never on production. Same needs as the live media test (section 7), and Google Chrome. It creates a temporary coach and two clients, checks what each can read and write, uses the pages on a phone-sized screen, deletes one client through the portal and removes everything again. A coach device on dev with notifications on may get one alert while it runs.
+
+**Consent: DRAFT FOR LEGAL REVIEW.** Before the first report the client agrees once to this statement. The exact wording shown, its language and the time are saved in `panda_accounts.health_consent`.
+
+> I agree that Train With Panda stores the health information I add to this health log, and that my coach uses it to plan and adjust my coaching.
+
+The form shows "DRAFT · for legal review" beside it. Before production, have the wording approved in both languages. Then:
+
+1. Put the approved text in `CONSENT` in `src/js/25-health.js` and in `panda_private.health_consent_wording()` through a new migration (change migration 040 itself only if it has not been applied to production). The two must match exactly; a test checks it.
+2. Set `CONSENT_DRAFT` to `false` in `src/js/25-health.js`.
+
+Questions for the review: whether the client can withdraw the consent, how long the log is kept after a client leaves, and whether the coach may add an entry for a client who has not agreed yet (today this is possible, and the entry shows "Added by coach").
 
 ## 5. Create the initial coach
 
@@ -296,6 +321,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to notifications and "Stay signed in" (migration 039).** Apply it with `npm run db:push:<env>` BEFORE deploying the app from the same release; the older app keeps working with it in place. It stops with "review migration 039" and changes nothing if migration 017 or 022 is missing. It adds tables only the database functions can reach, triggers on messages, records and accounts that queue notifications and never stop or delay a save, and ends an account's sessions when it is paused or archived. "Sign out" still ends only the device it is used on; "Sign out of all devices" is new in Settings. Then follow section 4d. Safe to re-run.
 
+**Updating to the health log (migration 040).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-push` function, which has the new notification text). The older app keeps working with the migration in place. It stops with "review migration 040" and changes nothing if migration 039 is missing. It patches two functions of 039: after any re-run of 039, re-run 040. See section 4e for the consent wording, which must be approved before production.
+
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
 - The intake consent statement and note (migration 032 and `src/js/25-intake.js`), plus the coach's consent lines (INTAKE-DESIGN.md §1.10).
@@ -388,6 +415,7 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Turn on notifications" → `تفعيل الإشعارات`
   - "Notifications are on for this device. Choose what you want to hear about." → `الإشعارات مفعّلة على هذا الجهاز. اختر ما تريد أن تصلك تنبيهات بشأنه.`
   - "New messages" → `الرسائل الجديدة`
+  - "Client updates" → `تحديثات العملاء`
   - "Check-ins to review" → `متابعات بانتظار المراجعة`
   - "New intakes" → `استبيانات جديدة`
   - "Client access ending soon" → `وصول العملاء الذي ينتهي قريباً`
@@ -405,9 +433,140 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "You have a new message." → `لديك رسالة جديدة.`
   - "A check-in is ready for your review." → `هناك متابعة جاهزة لمراجعتك.`
   - "A new intake has been submitted." → `تم إرسال استبيان جديد.`
+  - "A client update needs your attention." → `هناك تحديث من أحد العملاء يحتاج إلى انتباهك.`
   - "Client access is ending soon." → `صلاحية وصول أحد العملاء تنتهي قريباً.`
   - "Your check-in has been reviewed." → `تمت مراجعة متابعتك.`
   - "Your coach updated your plan." → `حدّث مدربك خطتك.`
+- The health log (`AR` in `src/js/25-health.js`, migration 040). The consent statement is also a DRAFT FOR LEGAL REVIEW, in both languages (section 4e):
+  - "I agree that Train With Panda stores the health information I add to this health log, and that my coach uses it to plan and adjust my coaching." → `أوافق على أن تحتفظ Train With Panda بالمعلومات الصحية التي أضيفها إلى هذا السجل الصحي، وأن يستخدمها مدربي لتخطيط تدريبي وتعديله.`
+  - "This is not medical advice, and your coach may not see it right away. In an emergency, call your local emergency number or get medical help now." → `هذه ليست نصيحة طبية، وقد لا يطّلع مدربك عليها فوراً. في حالات الطوارئ، اتصل برقم الطوارئ المحلي أو اطلب المساعدة الطبية الآن.`
+  - "Health log" → `السجل الصحي`
+  - "Injuries, illness, pain and limitations your coach should know about." → `الإصابات والأمراض والآلام والقيود التي ينبغي أن يعرفها مدربك.`
+  - "Tell your coach about injuries, pain and illness." → `أخبر مدربك عن الإصابات والآلام والأمراض.`
+  - "Current problems" → `المشكلات الحالية`
+  - "Past problems" → `المشكلات السابقة`
+  - "Report a problem" → `الإبلاغ عن مشكلة`
+  - "Add a problem" → `إضافة مشكلة`
+  - "Change this entry" → `تعديل هذا الإدخال`
+  - "No current problems in the health log." → `لا توجد مشكلات حالية في السجل الصحي.`
+  - "Report a problem when something changes." → `أبلغ عن المشكلة عندما يتغير شيء ما.`
+  - "No past problems in the health log." → `لا توجد مشكلات سابقة في السجل الصحي.`
+  - "Your intake questionnaire stays as you sent it. Changes since then belong here." → `يبقى استبيان البداية كما أرسلته. أضف هنا ما تغيّر منذ ذلك الحين.`
+  - "The intake questionnaire is the original record. This log holds what changed since." → `استبيان البداية هو السجل الأصلي. يضم هذا السجل ما تغيّر منذ ذلك الحين.`
+  - "Injury" → `إصابة`
+  - "Illness" → `مرض`
+  - "Pain" → `ألم`
+  - "Limitation" → `قيد حركي`
+  - "Head" → `الرأس`
+  - "Neck" → `الرقبة`
+  - "Shoulder" → `الكتف`
+  - "Arm" → `الذراع`
+  - "Elbow" → `المرفق`
+  - "Wrist or hand" → `المعصم أو اليد`
+  - "Chest" → `الصدر`
+  - "Upper back" → `أعلى الظهر`
+  - "Lower back" → `أسفل الظهر`
+  - "Abdomen" → `البطن`
+  - "Hip" → `الورك`
+  - "Thigh" → `الفخذ`
+  - "Knee" → `الركبة`
+  - "Lower leg" → `أسفل الساق`
+  - "Ankle or foot" → `الكاحل أو القدم`
+  - "Whole body" → `الجسم كله`
+  - "Other area" → `منطقة أخرى`
+  - "Left" → `اليسار`
+  - "Right" → `اليمين`
+  - "Both sides" → `الجانبان`
+  - "No side" → `بدون جانب محدد`
+  - "No effect on training" → `لا يؤثر في التدريب`
+  - "Some exercises are harder" → `بعض التمارين أصعب`
+  - "Can’t do some exercises" → `لا يمكن أداء بعض التمارين`
+  - "Can’t train" → `لا يمكن التدريب`
+  - "What is it?" → `ما نوع المشكلة؟`
+  - "Body area" → `منطقة الجسم`
+  - "Side" → `الجانب`
+  - "When did it start?" → `متى بدأت؟`
+  - "Effect on training" → `التأثير في التدريب`
+  - "Note · optional, up to 2,000 characters" → `ملاحظة · اختيارية، حتى 2,000 حرف`
+  - "Choose…" → `اختر…`
+  - "Send to your coach" → `إرسال إلى مدربك`
+  - "Add to the health log" → `إضافة إلى السجل الصحي`
+  - "Save changes" → `حفظ التغييرات`
+  - "Reopen this entry" → `إعادة فتح هذا الإدخال`
+  - "Cancel" → `إلغاء`
+  - "The client sees this entry, marked “Added by coach”." → `يرى العميل هذا الإدخال مع عبارة «أضافه المدرب».`
+  - "The same entry opens again. Describe how it is now." → `سيُفتح الإدخال نفسه مجدداً. صف الحالة كما هي الآن.`
+  - "Update" → `تحديث`
+  - "Mark as resolved" → `تحديد كمنتهية`
+  - "It’s back" → `عادت المشكلة`
+  - "Entered by mistake" → `أُدخلت بالخطأ`
+  - "When was it resolved?" → `متى انتهت؟`
+  - "Take this entry off the list? It stays in the history." → `هل تريد إزالة هذا الإدخال من القائمة؟ سيبقى في السجل السابق.`
+  - "Since" → `منذ`
+  - "Resolved on" → `انتهت في`
+  - "Added by coach" → `أضافه المدرب`
+  - "History" → `السجل السابق`
+  - "Reported" → `تم الإبلاغ`
+  - "Updated" → `تم التحديث`
+  - "Marked as resolved" → `حُددت كمنتهية`
+  - "You" → `أنت`
+  - "Coach" → `المدرب`
+  - "Client" → `العميل`
+  - "Loading the health log…" → `جار تحميل السجل الصحي…`
+  - "The health log could not be loaded. This does not mean it is empty." → `تعذّر تحميل السجل الصحي. لا يعني ذلك أنه فارغ.`
+  - "Try again" → `حاول مرة أخرى`
+  - "Your consent" → `موافقتك`
+  - "DRAFT · for legal review" → `مسودة · قيد المراجعة القانونية`
+  - "You are asked once. The wording, language and date are saved." → `نطلب ذلك مرة واحدة. يُحفظ النص واللغة والتاريخ.`
+  - "Consent given on" → `مُنحت الموافقة في`
+  - "The client has not given consent in the health log yet." → `لم يمنح العميل موافقته في السجل الصحي بعد.`
+  - "Saved to your health log." → `حُفظ في سجلك الصحي.`
+  - "Saved to the client’s health log." → `حُفظ في السجل الصحي للعميل.`
+  - "Anything changed with your health?" → `هل تغيّر شيء في صحتك؟`
+  - "Injuries, illness, pain or a new limitation go in your health log. Your check-in is saved as a draft first." → `أضف الإصابات أو الأمراض أو الآلام أو القيود الجديدة إلى سجلك الصحي. تُحفظ متابعتك كمسودة أولاً.`
+  - "Open the health log" → `فتح السجل الصحي`
+  - "Back to your check-in" → `العودة إلى متابعتك`
+  - "You are viewing the client’s page. Open the health log from Clients to add or mark an entry." → `أنت تعرض صفحة العميل. افتح السجل الصحي من صفحة العملاء لإضافة إدخال أو تعليمه.`
+  - "The health log works in the online coaching portal. It is not part of this demo." → `يعمل السجل الصحي في بوابة التدريب عبر الإنترنت. وهو ليس جزءاً من هذا العرض التجريبي.`
+  - "New report" → `بلاغ جديد`
+  - "Got worse" → `ازدادت سوءاً`
+  - "Is back" → `عادت`
+  - "Mark as seen" → `تحديد كمقروء`
+  - "Marked as seen." → `تم التحديد كمقروء.`
+  - "Seen on" → `اطّلعت عليه في`
+  - "Private note · only you can see it" → `ملاحظة خاصة · لا يراها غيرك`
+  - "Save private note" → `حفظ الملاحظة الخاصة`
+  - "Private note saved." → `حُفظت الملاحظة الخاصة.`
+  - "New health report" → `بلاغ صحي جديد`
+  - "Health problem got worse" → `ازدادت مشكلة صحية سوءاً`
+  - "Health problem is back" → `عادت مشكلة صحية`
+  - "Reports may be waiting. Try again." → `قد تكون هناك بلاغات بانتظارك. حاول مرة أخرى.`
+  - "Health log could not be loaded" → `تعذّر تحميل السجل الصحي`
+  - "Checking the health log…" → `جار التحقق من السجل الصحي…`
+  - "Current health problems" → `مشكلات صحية حالية`
+  - "These clients use this plan. Check it against their health log. You can still save." → `يستخدم هؤلاء العملاء هذه الخطة. راجعها وفق سجلهم الصحي. لا يزال بإمكانك الحفظ.`
+  - "Check the plan against the health log. You can still save." → `راجع الخطة وفق السجل الصحي. لا يزال بإمكانك الحفظ.`
+  - "The health log could not be loaded. The clients on this plan may have health problems. You can still save." → `تعذّر تحميل السجل الصحي. قد تكون لدى عملاء هذه الخطة مشكلات صحية. لا يزال بإمكانك الحفظ.`
+  - "The health log could not be loaded. This client may have health problems. You can still save." → `تعذّر تحميل السجل الصحي. قد تكون لدى هذا العميل مشكلات صحية. لا يزال بإمكانك الحفظ.`
+  - "The health log could not be loaded. This client may have health problems." → `تعذّر تحميل السجل الصحي. قد تكون لدى هذا العميل مشكلات صحية.`
+  - "This client has current health problems. Check the plan against the health log." → `لدى هذا العميل مشكلات صحية حالية. راجع الخطة وفق السجل الصحي.`
+  - "Account unavailable. Sign in again." → `الحساب غير متاح. سجّل الدخول مرة أخرى.`
+  - "This entry is not available." → `هذا الإدخال غير متاح.`
+  - "This health log is not available." → `هذا السجل الصحي غير متاح.`
+  - "Only the client can change an entry they added." → `لا يمكن تعديل الإدخال إلا من العميل الذي أضافه.`
+  - "Only the coach can do this." → `هذا الإجراء متاح للمدرب فقط.`
+  - "This entry was changed in the meantime. Nothing was saved. Reopen it and try again." → `تم تغيير هذا الإدخال في هذه الأثناء. لم يُحفظ شيء. أعد فتحه وحاول مرة أخرى.`
+  - "This is no longer possible for this entry." → `لم يعد ذلك ممكناً لهذا الإدخال.`
+  - "Choose a date between the start date and today." → `اختر تاريخاً بين تاريخ البداية واليوم.`
+  - "This entry could not be added. Try again." → `تعذّرت إضافة هذا الإدخال. حاول مرة أخرى.`
+  - "This health log is full. Contact your coach." → `هذا السجل الصحي ممتلئ. تواصل مع مدربك.`
+  - "Read and tick the consent statement first." → `اقرأ نص الموافقة وحدد المربع أولاً.`
+  - "The consent statement has changed. Reload the page, read it and tick it again." → `تغيّر نص الموافقة. أعد تحميل الصفحة واقرأه وحدد المربع مرة أخرى.`
+  - "This entry is not complete." → `هذا الإدخال غير مكتمل.`
+  - "Choose one of the listed answers." → `اختر إحدى الإجابات المدرجة.`
+  - "The note can have up to 2,000 characters." → `يمكن أن تصل الملاحظة إلى 2,000 حرف.`
+  - "Choose a valid start date." → `اختر تاريخ بداية صحيحاً.`
+  - "The start date cannot be in the future." → `لا يمكن أن يكون تاريخ البداية في المستقبل.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

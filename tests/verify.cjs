@@ -14,6 +14,7 @@ const products=require('./signup-products.cjs');
 const bootstrapCoach=require('./bootstrap-coach.cjs');
 const passwordReset=require('./password-reset.cjs');
 const push=require('./push.cjs');
+const healthLog=require('./health-log.cjs');
 const mediaLoading=require('./media-loading.cjs');
 const supabaseKeys=require('./supabase-keys.cjs');
 const packageDefaults=require('./package-defaults.cjs');
@@ -32,9 +33,9 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
 (async()=>{
  const bootstrap=`create role anon;create role authenticated;create role service_role;create schema auth;create table auth.users(id uuid primary key);create function auth.uid() returns uuid language sql stable as $$select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid$$;create function auth.jwt() returns jsonb language sql stable as $$select jsonb_build_object('iat',9999999999)$$;grant usage on schema auth to authenticated;grant execute on all functions in schema auth to authenticated;`+require('./media-storage.cjs').storageStandIn;
  const db=new PGlite();await db.exec(bootstrap);
- const files=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,39);
+ const files=fs.readdirSync(path.join(root,'supabase/migrations')).filter(f=>f.endsWith('.sql')).sort();assert.equal(files.length,40);
  for(const f of files)await db.exec(fs.readFileSync(path.join(root,'supabase/migrations',f),'utf8'));
- pass('All 39 migrations install into a fresh PostgreSQL test database');
+ pass('All 40 migrations install into a fresh PostgreSQL test database');
  assert.equal((await db.query('select count(*)::int n from panda_accounts')).rows[0].n,0);assert.equal((await db.query('select count(*)::int n from auth.users')).rows[0].n,0);pass('No customer or coach accounts seeded');
  const articles=(await db.query("select id,data from panda_records where kind='articles'")).rows;assert(articles.some(x=>/tempo/i.test(x.data.title)));assert(articles.some(x=>/how much weight/i.test(x.data.title)));assert(articles.some(x=>/how hard/i.test(x.data.title)));pass('All three v0.9.16 training articles seeded');
  assert((await db.query("select relrowsecurity from pg_class where relname='panda_records'")).rows[0].relrowsecurity);await db.exec('set role anon');await assert.rejects(()=>db.query('select * from panda_records'));await db.exec('reset role');pass('RLS enabled; anonymous record reads denied');
@@ -60,6 +61,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await privacy.sql({PGlite,bootstrap,migrations},pass);
  await passwordReset.sql({PGlite,bootstrap,migrations,root},pass);
  await push.sql({PGlite,bootstrap,migrations,root},pass);
+ await healthLog.sql({PGlite,bootstrap,migrations,root},pass);
  // Test what src/ assembles to now, not a missing or stale generated standalone.
  const assembled=path.join(os.tmpdir(),`panda-verify-${process.pid}.html`);
  execFileSync(process.execPath,[path.join(root,'scripts/assemble.mjs'),'--out',assembled],{stdio:'inherit'});
@@ -81,6 +83,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await privacy.ui({PGlite,bootstrap,migrations},html,pass);
  await passwordReset.ui({PGlite,bootstrap,migrations,root},html,pass);
  await push.ui({PGlite,bootstrap,migrations,root},html,pass);
+ await healthLog.ui({PGlite,bootstrap,migrations,root},html,pass);
  await mediaLoading.ui({root},html,pass);
  const report={date:'2026-10-02',checks,limits:['No live deployment performed','Hosted Auth, Edge Function and two-client browser acceptance require customer accounts','Local DOM checks are not visual desktop/mobile testing']};
  fs.mkdirSync(path.join(root,'docs'),{recursive:true});fs.writeFileSync(path.join(root,'docs/VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');

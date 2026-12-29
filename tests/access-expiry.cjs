@@ -200,7 +200,7 @@ function backendFor(w,scenario){
   if(path==='/rest/v1/rpc/panda_access_status')return scenario.rpc===false?[404,{code:'PGRST202',message:'Could not find the function'}]:[200,scenario.status()];
   if(path.startsWith('/rest/v1/panda_records'))return [200,records];
   if(path.startsWith('/rest/v1/panda_accounts'))return [200,scenario.coach?[me,clientRow]:[]];
-  if(path.startsWith('/rest/v1/panda_events')||path.startsWith('/rest/v1/rpc/panda_chat_'))return [200,[]];
+  if(path.startsWith('/rest/v1/panda_events')||path.startsWith('/rest/v1/rpc/panda_chat_')||path==='/rest/v1/rpc/panda_health_board')return [200,[]];
   if(path.startsWith('/auth/v1/logout'))return [204];
   return [404,{message:'Not in test backend: '+method+' '+path}];
  };
