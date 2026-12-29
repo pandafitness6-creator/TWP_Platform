@@ -103,16 +103,22 @@ button.water-bottles:focus-visible,button.water-symbol:focus-visible { outline:2
 @media (max-width:760px) { .cardio-row { grid-template-columns:72px minmax(0,1fr); } .cardio-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .cardio-method-list { grid-template-columns:minmax(0,1fr); } }
 @media print { .document-cardio-row { break-inside:avoid; color:#111; background:#fff; border-color:#ddd; } .document-cardio-row .cardio-metrics { grid-template-columns:repeat(3,minmax(0,1fr)); border-color:#ddd; } .document-cardio-row dt,.document-cardio-row .caption { color:#555; } .document-cardio-row .cardio-legacy .cardio-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
+/* The row follows the width of the list itself, not of the window (sidebar, zoom and scrollbar change it).
+   Narrow: the plans in one to five columns, buttons on their own line. From 1000px: client and plans in one
+   line, buttons below the plans. From 1400px: everything in one line. Values wrap, nothing is shortened.
+   td{max-width:360px} (01) is for text tables: seven buttons are wider, and slid over the Supplements list. */
+.client-board { container:client-board/inline-size; }
 .client-board .table-wrap { height:auto!important; max-height:none!important; overflow:visible!important; border:0; background:transparent; contain:none; }
 .client-board table,.client-board tbody { display:block; min-width:0; width:100%; }
 .client-board thead { display:none; }
 .client-board tbody { display:grid; gap:10px; }
-.client-board tr { display:grid; grid-template-columns:minmax(200px,1.25fr) repeat(5,minmax(0,1fr)) auto; gap:10px 14px; align-items:center; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface-1); }
-.client-board td { display:block; padding:0; border:0; min-width:0; }
+.client-board tr { display:grid; grid-template-columns:minmax(0,1fr); gap:10px 14px; align-items:start; padding:10px 14px; border:1px solid var(--line); border-radius:12px; background:var(--surface-1); }
+.client-board td { display:block; padding:0; border:0; min-width:0; max-width:none; }
+.client-board td:first-child,.client-board td:last-child { grid-column:1/-1; }
 .board-client { display:flex; gap:10px; align-items:center; min-width:0; }
 .board-client-copy { min-width:0; }
-.board-client strong { display:block; font-size:.9375rem; line-height:1.2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.board-client .caption { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.board-client strong { display:block; font-size:.9375rem; line-height:1.25; overflow-wrap:anywhere; }
+.board-client .caption { display:block; overflow-wrap:anywhere; }
 .board-status { display:flex; gap:8px; align-items:center; margin-top:4px; }
 .board-status .tag { font-size:.6875rem; padding:2px 8px; }
 .board-field { display:block; min-width:0; }
@@ -120,14 +126,35 @@ button.water-bottles:focus-visible,button.water-symbol:focus-visible { outline:2
 .board-field small { display:block; color:var(--muted); font-size:.6875rem; margin-top:2px; }
 .client-board .select-control { width:100%; min-width:0; }
 .client-board .select-trigger { width:100%; min-width:0; min-height:38px; height:auto; padding:6px 10px; font-size:.8125rem; text-align:start; }
-.client-board .select-trigger>span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.client-board .select-trigger>span { min-width:0; line-height:1.35; }
 .client-board select { width:100%; font-size:.8125rem; }
 .client-board .inline-save-status:empty { display:none; }
-.board-actions { display:flex; gap:6px; align-items:center; justify-content:flex-end; flex-wrap:nowrap; }
+.board-actions { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
 .board-actions .btn { min-height:38px; padding:6px 10px; white-space:nowrap!important; }
 .board-actions .btn:not(.primary) { padding:6px 9px; }
-@media (max-width:1320px) { .client-board tr { grid-template-columns:repeat(3,minmax(0,1fr)); } .client-board td:first-child,.client-board td:last-child { grid-column:1/-1; } .board-actions { justify-content:flex-start; } }
-@media (max-width:640px) { .client-board tr { grid-template-columns:repeat(2,minmax(0,1fr)); padding:12px; } }
+@container client-board (min-width:360px) { .client-board tr { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@container client-board (min-width:560px) { .client-board tr { grid-template-columns:repeat(3,minmax(0,1fr)); } }
+@container client-board (min-width:800px) { .client-board tr { grid-template-columns:repeat(5,minmax(0,1fr)); } }
+@container client-board (min-width:1000px) {
+ .client-board tr { grid-template:auto 1fr / minmax(200px,1.4fr) repeat(5,minmax(0,1fr)); }
+ .client-board td:first-child { grid-column:1; grid-row:1/3; }
+ .client-board td:last-child { grid-column:2/-1; }
+}
+@container client-board (min-width:1400px) {
+ .client-board tr { grid-template:auto / minmax(200px,1.4fr) repeat(5,minmax(0,1fr)) auto; align-items:center; }
+ .client-board td:first-child { grid-row:auto; }
+ .client-board td:last-child { grid-column:auto; }
+ .board-actions { flex-wrap:nowrap; }
+}
+/* Coach rows and cards: when there is no room, the buttons move to their own line. */
+.coach-view .list-row { flex-wrap:wrap; }
+.coach-view .list-row>.spacer { flex:1 1 150px; overflow-wrap:anywhere; }
+.recipe-card { container:recipe-card/inline-size; }
+.recipe-card-actions { flex-wrap:wrap; }
+@container recipe-card (max-width:300px) { .recipe-card-actions>.caption { flex-basis:100%; } }
+.exercise-card .card-actions { flex-wrap:wrap; justify-content:flex-start; }
+.exercise-card .card-actions>.caption { flex:1 1 120px; }
+#review-table .tag { white-space:nowrap; overflow-wrap:normal; }
 .phase-thumb .image-unavailable .guide-mark,.picker-thumb .image-unavailable .guide-mark,.cardio-thumb .image-unavailable .guide-mark { display:flex; align-items:center; justify-content:center; width:100%; height:100%; margin:0; }
 .phase-thumb .image-unavailable .guide-mark .icon,.picker-thumb .image-unavailable .guide-mark .icon,.cardio-thumb .image-unavailable .guide-mark .icon { display:block; width:16px; height:16px; opacity:.55; }
 .meal-photo-tools { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:8px; }

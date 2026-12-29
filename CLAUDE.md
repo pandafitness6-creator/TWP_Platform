@@ -26,7 +26,8 @@ and [docs/CONTINUE.md](docs/CONTINUE.md) (where the work stands). Don't repeat t
 ## Commands
 
 - `npm ci`, and once `npm install` inside `tests/`.
-- `npm test`: the full suite, on an in-memory database. It rewrites `docs/VERIFICATION.json`.
+- `npm test`: the full suite, on an in-memory database. It rewrites `docs/VERIFICATION.json`. The layout check
+  (`tests/layout.cjs`) opens the coach pages in headless Chrome or Edge, so one of them must be installed.
 - `npm run build`, then `npm run check`: build `public/` and check it.
 - `npm run manifest`: refresh `MANIFEST.json` and `MANIFEST.sha256` after adding or changing any file, before the commit.
 - `npm run media:thumbs`: after adding or changing a photograph.

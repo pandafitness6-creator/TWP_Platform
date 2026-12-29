@@ -1,0 +1,162 @@
+// The coach pages in a real browser: nothing in a row may overlap, be cut off or widen the page, and every
+// button that shows only an icon needs a tooltip and a name for screen readers. jsdom has no layout, so this
+// opens headless Chrome or Edge (PANDA_BROWSER chooses another one) on the page assembled from src/, signed in
+// as the coach against PGlite with every migration. Nothing leaves this machine: the page comes from a local
+// server and every other request is answered here or refused.
+// Called from verify.cjs; each check reports through pass().
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
+const {pathToFileURL}=require('node:url');
+const {helpers:{as,one,install,coachAccount,profile,plans,filled,save}}=require('./client-intake.cjs');
+const {backend}=require('./intake-restore.cjs');
+const COACH='00000000-0000-4000-9000-000000000001',API='https://test.supabase.co';
+const id=n=>'00000000-0000-4000-9600-'+String(n).padStart(12,'0');
+const EDGE=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge','/usr/bin/microsoft-edge'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+// Every page in the coach's menu, and Settings.
+const PAGES=['coach','clients','messages','plans','cardio-plans','meal-plans','recipes','supplements','foods','reviews','library','cardio-library','content','packages','invoices','sources','contact','settings'];
+
+// Clients with long and short names, every package, a health warning, an intake, an expiry date and long plan names.
+const PEOPLE=[
+ {name:'Alexandria Montgomery-Featherstonehaugh',pkg:'coaching',goal:'Rebuild strength and lose 8 kg after two years off',access_expires_on:'2027-01-02'},
+ {name:'عبد الرحمن بن محمد الكتبي',pkg:'coaching',goal:'زيادة القوة وخسارة الدهون'},
+ {name:'Jo Li',pkg:'essential',goal:'Strength',status:'paused'},
+ {name:'Kai Client',pkg:'coaching',goal:'Hypertrophy',status:'active'}
+];
+async function database({PGlite,bootstrap,migrations}){
+ const db=await install(PGlite,bootstrap,migrations);await coachAccount(db);
+ const longest=async(kind,where)=>(await one(db,`select id from panda_records where kind=$1 and data->>'status'='published' and ${where} order by length(data->>'name') desc,id limit 1`,[kind]))?.id;
+ const cardio=await longest('programs',"data->>'plan_type'='cardio'"),training=await longest('programs',"coalesce(data->>'plan_type','')<>'cardio'"),food=await longest('nutrition_plans','true'),pills=await longest('supplement_templates','true');
+ assert(cardio&&training&&food&&pills,'seeded plans');
+ for(const [i,p] of PEOPLE.entries()){
+  const uid=id(i+1),full=p.pkg==='coaching',{pkg,...extra}=p;
+  await db.query('insert into auth.users(id) values($1)',[uid]);
+  await db.query('select panda_register_client($1,$2,$3)',[uid,'client.layout'+(i+1),JSON.stringify(profile(uid,await plans(db,pkg),{...extra,status:'onboarding'}))]);
+  await db.query('update panda_accounts set must_change_password=false where user_id=$1',[uid]);
+  if(!i)await save(db,uid,[{kind:'client_intake',id:uid,data:filled(uid),revision:0}],'Updated intake questionnaire');
+  await db.query("update panda_records set data=data||$2::jsonb where kind='clients' and id=$1",[uid,JSON.stringify({status:p.status||'active',program_id:training,cardio_id:i%2?'':cardio,...(full?{nutrition_id:food,supplement_template_id:pills}:{})})]);
+  if(full){
+   const week='2026-12-'+String(7+7*(i%2)).padStart(2,'0'),rid='layout_checkin_'+i;
+   await db.query("insert into panda_records(kind,id,owner_id,data) values('checkins',$1,$2,$3)",[rid,uid,JSON.stringify({id:rid,client_id:uid,date:week,week,weight:81.5,adherence:80,energy:4,sleep_hours:7.5,sleep_quality:4,hunger:3,digestion:4,stress:2,training_days:3,training:'Good week',nutrition:'',wins:'',challenges:'',questions:'',status:i?'reviewed':'submitted',coach_feedback:i?'Well done':''})]);
+  }
+  const inv='layout_invoice_'+i;
+  await db.query("insert into panda_records(kind,id,owner_id,data) values('invoices',$1,$2,$3)",[inv,uid,JSON.stringify({id:inv,number:'TWP-2026-00'+(i+1),client_id:uid,date:'2026-12-0'+(i+1),currency:'AED',lines:[{name:'Coaching',quantity:1,price:1250}],discount:0,tax:5,notes:''})]);
+ }
+ // The health log on, as npm run health:on:dev sets it, and one new report: the row shows its warning and button.
+ await one(db,'select panda_private.health_log_switch(true,true) r');
+ await as(db,COACH,()=>db.query('select panda_health_report($1,$2,$3,null)',[id(90),id(1),JSON.stringify({type:'injury',area:'knee',side:'left',started_on:'2026-12-01',effect:'all',note:'Hurts on stairs'})]));
+ return db;
+}
+
+// Runs in the page. Returns the problems found as text.
+//  - overlap: two controls, or a control and a text, that cover each other by more than 1 px.
+//  - cut off: a control or text that ends outside the window or outside a box that hides what does not fit,
+//    or a text shortened with "…". A list the user can scroll sideways is allowed (except where noScroll says so).
+//  - icon: a control without visible words (a count is not a name) that has no tooltip or no name.
+function inspect({scope,noScroll}){
+ const root=document.querySelector(scope);if(!root)return ['missing '+scope];
+ const out=new Set(),vw=document.documentElement.clientWidth,shown=el=>el.checkVisibility({opacityProperty:true,visibilityProperty:true});
+ const words=el=>(el.innerText||'').replace(/\s+/g,' ').trim();
+ const name=el=>{const t=el.getAttribute('title')||el.getAttribute('aria-label')||words(el)||el.getAttribute('placeholder')||'';return `${el.tagName.toLowerCase()}${el.classList.length?'.'+[...el.classList].slice(0,2).join('.'):''} "${t.slice(0,40)}"`;};
+ // A bar fixed to the window lies over the page on purpose: only things in the same layer are compared.
+ const layer=el=>{for(let p=el;p;p=p.parentElement)if(/fixed|sticky/.test(getComputedStyle(p).position))return p;return null;};
+ const hides=v=>v==='hidden'||v==='clip',scrolls=v=>v==='auto'||v==='scroll';
+ // The visible part of a box, and whether something hides the rest sideways.
+ const visible=(el,rect)=>{let {left,right,top,bottom}=rect,cut=null;const inside=right-left;
+  for(let p=el;p&&p!==document.documentElement;p=p.parentElement){const s=getComputedStyle(p);if(p===el&&!hides(s.overflowX))continue;
+   if(s.overflowX==='visible'&&s.overflowY==='visible')continue;const b=p.getBoundingClientRect();
+   if(hides(s.overflowX)&&(rect.left<b.left-1||rect.right>b.right+1))cut=cut||p;
+   if(scrolls(s.overflowX)&&p.scrollWidth>p.clientWidth+1){rect={...rect,left:Math.max(rect.left,b.left),right:Math.min(rect.right,b.right)};}
+   left=Math.max(left,b.left);right=Math.min(right,b.right);top=Math.max(top,b.top);bottom=Math.min(bottom,b.bottom);}
+  if(!cut&&(rect.left<-1||rect.right>vw+1))cut=document.body;
+  return {left,right,top,bottom,cut,empty:inside<=0||right-left<=1||bottom-top<=1};};
+ const controls=[...root.querySelectorAll('button,a[href],input,textarea,select,[role=button],summary')].filter(el=>!el.matches('.select-native,.studio-file,[type=hidden],[type=file]')&&shown(el));
+ const items=controls.map(el=>({el,control:true,box:visible(el,el.getBoundingClientRect())}));
+ const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+ for(let node;(node=walk.nextNode());){
+  const el=node.parentElement;if(!node.data.trim()||!el||el.closest('script,style,option,svg,.select-native,textarea')||!shown(el))continue;
+  const range=document.createRange();range.selectNodeContents(node);
+  // Text meant only for screen readers sits in a box of 1 px.
+  if([...range.getClientRects()].every(r=>r.width<1||r.height<1)||el.getBoundingClientRect().width<=1)continue;
+  for(let p=el;p&&p!==root.parentElement;p=p.parentElement)if(getComputedStyle(p).textOverflow==='ellipsis'&&p.scrollWidth>p.clientWidth+1)out.add('cut off: shortened text "'+node.data.trim().slice(0,40)+'"');
+  for(const r of range.getClientRects())if(r.width>1&&r.height>1)items.push({el,node,control:false,box:visible(el,{left:r.left,right:r.right,top:r.top+2,bottom:r.bottom-2})});
+ }
+ for(const x of items){if(!x.box.cut)continue;out.add(`cut off: ${x.control?name(x.el):'text "'+x.node.data.trim().slice(0,40)+'"'} by ${x.box.cut===document.body?'the window':name(x.box.cut)}`);}
+ for(const x of items)x.layer=layer(x.el);
+ const live=items.filter(x=>!x.box.empty).sort((a,b)=>a.box.top-b.box.top);
+ for(let i=0;i<live.length;i++)for(let j=i+1;j<live.length;j++){const a=live[i],b=live[j];if(b.box.top>=a.box.bottom-1)break;
+  if(a.layer!==b.layer||!a.control&&!b.control||a.el.contains(b.el)||b.el.contains(a.el))continue;
+  const w=Math.min(a.box.right,b.box.right)-Math.max(a.box.left,b.box.left),h=Math.min(a.box.bottom,b.box.bottom)-Math.max(a.box.top,b.box.top);
+  if(w>1&&h>1){const s=x=>x.control?name(x.el):`text "${x.node.data.trim().slice(0,40)}"`;out.add(`overlap: ${s(a)} and ${s(b)} by ${Math.round(w)}x${Math.round(h)} px`);}}
+ for(const el of controls){if(!el.matches('button,a,[role=button]')||/[^\d+\s]/.test(words(el)))continue;
+  const label=(el.getAttribute('aria-label')||'').trim(),image=[...el.querySelectorAll('img[alt]')].some(x=>x.alt.trim());
+  if(!label&&!image)out.add('icon without a name: '+el.outerHTML.slice(0,120));
+  if(el.querySelector('svg')&&!el.querySelector('img')&&!(el.getAttribute('title')||'').trim())out.add('icon without a tooltip: '+name(el));}
+ if(document.documentElement.scrollWidth>vw+1)out.add(`wider than the window: ${document.documentElement.scrollWidth} > ${vw}`);
+ for(const el of noScroll?root.querySelectorAll(noScroll):[])if(el.scrollWidth>el.clientWidth+1)out.add(`scrolls sideways: ${name(el)} ${el.scrollWidth} > ${el.clientWidth}`);
+ return [...out];
+}
+
+// The coach signed in, in a real browser. open(language) returns a page with size(), go(), inspect() and shot().
+async function stage({PGlite,bootstrap,migrations,root},html){
+ if(!process.env.CHROME_PATH&&process.env.PANDA_BROWSER)process.env.CHROME_PATH=process.env.PANDA_BROWSER;
+ const cdp=pathToFileURL(path.join(root,'scripts/demo/cdp.mjs')).href;
+ let {findChrome,launchChrome,openPage}=await import(cdp);
+ if(!findChrome()){const edge=EDGE.find(p=>fs.existsSync(p));if(!edge)return null;process.env.CHROME_PATH=edge;({findChrome,launchChrome,openPage}=await import(cdp+'?edge'));}
+ const db=await database({PGlite,bootstrap,migrations}),route=backend(db,[],COACH);
+ const server=http.createServer((q,r)=>{r.writeHead(q.url==='/'?200:404,{'content-type':'text/html; charset=utf-8'});r.end(q.url==='/'?html:'');});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));
+ const home=`http://127.0.0.1:${server.address().port}/`,conn=await launchChrome(),pages=[];
+ async function open(language){
+  const page=await openPage(conn,{width:1290,height:900,scale:1});pages.push(page);
+  await page.send('Fetch.enable',{patterns:[{urlPattern:'*'}]});
+  page.on('Fetch.requestPaused',async({requestId,request})=>{try{
+   const u=new URL(request.url);if(request.url.startsWith(home)||/^(data|blob|about):/.test(u.protocol))return await page.send('Fetch.continueRequest',{requestId});
+   if(u.origin!==API)return await page.send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'});
+   const [status,data]=request.method==='OPTIONS'?[204]:await route(u.pathname+u.search,request.postData?JSON.parse(request.postData):undefined);
+   await page.send('Fetch.fulfillRequest',{requestId,responseCode:status,responseHeaders:[['access-control-allow-origin','*'],['access-control-allow-headers','*'],['access-control-allow-methods','*'],['content-type','application/json']].map(([name,value])=>({name,value})),...(data===undefined?{}:{body:Buffer.from(JSON.stringify(data)).toString('base64')})});
+  }catch{/* The page was closed while answering. */}});
+  const session={project:API,session:{access_token:'h.'+Buffer.from('{"iat":1}').toString('base64')+'.s',refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+36e3,user:{id:COACH}}};
+  await page.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(location.origin==='${new URL(home).origin}'){localStorage.setItem('panda:connection:v1',${JSON.stringify(JSON.stringify({supabaseUrl:API,publishableKey:'sb_publishable_test',authDomain:'accounts.panda.invalid',mode:'online'}))});localStorage.setItem('panda.presentation.v1',${JSON.stringify(JSON.stringify({language,imagery:'male',confirmed:true}))});sessionStorage.setItem('panda:session:v1',${JSON.stringify(JSON.stringify(session))});}`});
+  const until=async(test,label)=>{for(let i=0;i<600;i++){if(await page.eval(test).catch(()=>false))return;await sleep(50);}throw Error('Timed out: '+label+' · '+await page.eval('document.querySelector("#main")?.innerText.slice(0,300)').catch(()=>''));};
+  await page.send('Page.navigate',{url:home+'#/clients'});
+  await until("!!document.querySelector('[data-client-row] .select-trigger')&&PandaHealth.on",'clients page in '+language);
+  await page.eval("(()=>{const s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important;animation:none!important}';document.head.append(s);return document.fonts.ready.then(()=>true);})()");
+  return Object.assign(page,{until,
+   size:async(width,height=900)=>{await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await page.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');},
+   go:async(route,ready="!!document.querySelector('#main h1')")=>{await page.eval(`location.hash='#/${route}'`);await until(`PandaPortal.getRoute()==='${route}'&&(${ready})`,route);await sleep(150);},
+   inspect:(scope='#main',noScroll='')=>page.eval(`(${inspect})(${JSON.stringify({scope,noScroll})})`),
+   shot:async(file,clip)=>{const r=await page.send('Page.captureScreenshot',{format:'png',...(clip?{clip:{...clip,scale:1},captureBeyondViewport:true}:{})});fs.writeFileSync(file,Buffer.from(r.data,'base64'));}});
+ }
+ return {db,open,async close(){for(const p of pages)await p.close();await conn.close();await new Promise(r=>{server.closeAllConnections();server.close(r);});await db.close();}};
+}
+
+async function ui({PGlite,bootstrap,migrations,root},html,pass){
+ const s=await stage({PGlite,bootstrap,migrations,root},html);
+ assert(s,'The layout check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
+ try{
+  const windows=[];for(let w=360;w<=1920;w+=40)windows.push(w);windows.push(1024,1290,1366,1920);
+  for(const language of ['en','ar']){
+   const page=await s.open(language);
+   assert.equal(await page.eval('document.documentElement.dir||document.body.dir||getComputedStyle(document.body).direction'),language==='ar'?'rtl':'ltr');
+   assert.equal(await page.eval("document.querySelectorAll('[data-client-row]').length"),PEOPLE.length);
+   assert.equal(await page.eval("document.querySelector('[data-client-row] .board-actions').children.length"),7,'every button of a row, the health log included');
+   for(const width of windows){await page.size(width);assert.deepEqual(await page.inspect('body','.client-board .table-wrap'),[],`Clients, ${language}, ${width} px`);}
+   // Short of room the buttons have their own line; with room everything is in one.
+   const own=()=>page.eval("(()=>{const box=n=>document.querySelector('[data-client-row]').children[n].getBoundingClientRect();return box(6).top>=box(5).bottom;})()");
+   for(const [width,expected] of [[360,true],[1024,true],[1290,true],[1440,true],[1920,false]]){await page.size(width);assert.equal(await own(),expected,`buttons on their own line, ${language}, ${width} px`);}
+   for(const route of PAGES){await page.go(route);for(const width of [1024,1290,1440]){await page.size(width);assert.deepEqual(await page.inspect('body','.table-wrap'),[],`${route}, ${language}, ${width} px`);}}
+   // The check itself: with the rules that caused the bug it must report the overlap (in Arabic the button is
+   // narrower and just fitted).
+   if(language==='en'){
+    await page.go('clients',"!!document.querySelector('[data-client-row]')");await page.size(1440);
+    await page.eval("(()=>{const s=document.createElement('style');s.id='old';s.textContent='.client-board tr{grid-template:auto/minmax(200px,1.25fr) repeat(5,minmax(0,1fr)) auto!important}.client-board td{grid-area:auto!important;max-width:360px!important}.board-actions{flex-wrap:nowrap!important;justify-content:flex-end!important}';document.head.append(s);})()");
+    const old=await page.inspect('#main');assert(old.some(x=>/^overlap: .*btn\.primary/.test(x)),'the check must see the old overlap, found: '+JSON.stringify(old));
+   }
+  }
+  pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px, and the buttons move to their own line when space is short');
+  pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');
+ }finally{await s.close();}
+}
+module.exports={ui,stage,PAGES};

@@ -295,7 +295,9 @@
     "All 1047 photographs are listed with smaller copies made from the current originals",
     "Every exercise (710) and recipe (40) asks for its own photograph, male and female, English and Arabic: the card copy in lists, the small copy in pickers, the full one when opened or printed (12000 checks), with its space reserved",
     "Switching between male and female photographs keeps small copies small and full photographs full",
-    "The sign-in film loads after the page, stops when the person signs in, and on a data-saving connection waits for \"Play video\""
+    "The sign-in film loads after the page, stops when the person signs in, and on a data-saving connection waits for \"Play video\"",
+    "In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px, and the buttons move to their own line when space is short",
+    "In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button"
   ],
   "limits": [
     "No live deployment performed",
