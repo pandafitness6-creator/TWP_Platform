@@ -53,18 +53,18 @@
     },
     {
       "path": "database/FRESH-INSTALL.sql",
-      "bytes": 1159029,
-      "sha256": "67ae034add18926d241ccf4774b52e1615e9d07952822a0d62ae74191c7f309d"
+      "bytes": 1159957,
+      "sha256": "7d93c794a83da7a9b9fd5d79f4a938e73ee5c52975171644963e705d32472447"
     },
     {
       "path": "database/MIGRATION-ORDER.txt",
-      "bytes": 1401,
-      "sha256": "8a24bbe8ba96cb7a1ec997d706e34b579cecfc3ccad33649e9d6216bc6a3e178"
+      "bytes": 1442,
+      "sha256": "88105d164901634c855dd24c6077d290cd60be3c27d3fc9bc059ccab9fb03e17"
     },
     {
       "path": "database/README.md",
-      "bytes": 22348,
-      "sha256": "3954bdc4122d855e95b6fd1fdcd0d6fd8074d53c36cada64a509213cfd87422f"
+      "bytes": 22460,
+      "sha256": "2e98a3a8564b4f623edcf85906840d03faae8cecb761a3815de7d1b602afe11e"
     },
     {
       "path": "docs/ACCEPTANCE.md",
@@ -73,8 +73,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 86440,
-      "sha256": "28a5f645d53bfd72fdfc68fe80e95f2322bc6a6bf98241b108cd3efc453de766"
+      "bytes": 86621,
+      "sha256": "6225b97a6b88a4d36a924ab3a3452a53f659d1b5fd871903d635fd25ba419591"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -88,8 +88,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 48954,
-      "sha256": "aaa0b9e08ed1aa738dbbd9d5a06a7c94f8824edb177973abe7ac74e71cf4d233"
+      "bytes": 49111,
+      "sha256": "b3b507aaefff86b65b553b7fb0224789a1648e8ca4d71ebab49c5ee7e9d2a4b0"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -13377,6 +13377,11 @@
       "sha256": "dc1df74212e92bf68aea8fd05d125de51d860aad95a1a32782285727d236e408"
     },
     {
+      "path": "supabase/migrations/202612290042_health_consent_approved.sql",
+      "bytes": 872,
+      "sha256": "6911af2452f28fe9acf96c5d65886985698207b2d6c831cc48c2e8bd9e023d46"
+    },
+    {
       "path": "tests/access-expiry.cjs",
       "bytes": 37281,
       "sha256": "c0de189e7581453fb122a52e981bb4169ec84acf28f9f336439851dfac410ffc"
@@ -13423,8 +13428,8 @@
     },
     {
       "path": "tests/health-log.cjs",
-      "bytes": 51894,
-      "sha256": "249f3f0c0de1d8bfb252fc854a8e8df8e1a21883d10c67f119de2663ea623d47"
+      "bytes": 53467,
+      "sha256": "6432e1ef9589624867d51fd1bea14896ce91d537711984b99504abb1de9bbdac"
     },
     {
       "path": "tests/intake-coach.cjs",
@@ -13448,8 +13453,8 @@
     },
     {
       "path": "tests/live-health-dev.mjs",
-      "bytes": 29491,
-      "sha256": "6da9916c270678611e30efffcd4265f483489bb93fff7afc9a80292fd91adb0f"
+      "bytes": 29631,
+      "sha256": "f669f28b94fd24da89af3ae7be535259f35178e356cdaad6e12089cacc6f084b"
     },
     {
       "path": "tests/live-media-dev.mjs",
@@ -13539,7 +13544,7 @@
     {
       "path": "tests/verify.cjs",
       "bytes": 8873,
-      "sha256": "1a7e5912f57e0c4b224ccc6e35370d1dba4fcd5cd2e196613097e020837af28e"
+      "sha256": "d864339fc5444973e64859d8f3d273a5322e48b25f1e69d441ef71388ca6cbbb"
     },
     {
       "path": "tests/website-signup.cjs",

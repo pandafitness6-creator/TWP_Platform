@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 41 migrations install into a fresh PostgreSQL test database",
+    "All 42 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -160,6 +160,7 @@
     "Migration 040 stops without 039, installs over a running portal, re-runs without changes; its three tables have RLS and no API role can write to them",
     "The health log is off in every database until it is switched on; while off every function refuses the client and the coach, nothing can be written, the tables read as empty, the alert does not exist and earlier entries are kept; it cannot be switched on with draft wording unless that is allowed",
     "Consent wordings have versions: a new migration adds the approved text, new clients are asked with it, and a client who agreed before keeps the exact words, language and date; no version can be changed or removed",
+    "Migration 042 adds the current wording, word for word, as the approved version 2; earlier consents and the switch stay as they are",
     "The first report needs the consent: the exact wording shown, its language and the date are saved once; the same report sent twice is added once",
     "Only listed answers, real dates that are not in the future and notes of up to 2,000 characters are saved; a client changes only their own entries, nobody writes to the tables directly, and the coach cannot change what a client wrote",
     "Update, resolve with a date, \"It's back\" on the same entry and \"Entered by mistake\" each add a version; the history keeps a copy of every one; a change from an old screen is refused",
@@ -267,7 +268,7 @@
     "Switched off, the portal shows nothing of the health log to the client or the coach (menu, page, check-in, attention list, client list, client settings, editors, alert setting), makes no request for it, and the database refuses a report",
     "Switching it on or off reaches open pages without a new sign-in or deploy; a report sent just after it was switched off is refused and the page goes away",
     "Health page: in every package, loaded only when opened (Home and the exercise library ask for nothing), with the safety text; when the log cannot load it says so and never shows \"no problems\"",
-    "A client reports with one consent (marked DRAFT), a lost answer does not add the report twice; Update, Mark as resolved with a date, \"It's back\" on the same entry, and \"Entered by mistake\" off the list but in the history",
+    "A client reports with one consent (approved wording, no DRAFT mark), a lost answer does not add the report twice; Update, Mark as resolved with a date, \"It's back\" on the same entry, and \"Entered by mistake\" off the list but in the history",
     "The weekly check-in asks \"Anything changed with your health?\" and saves the draft before opening the health log; if the draft cannot be saved the page stays as it is",
     "The coach sees reports first on the attention list, opens the log with history and consent, marks a version as seen without losing a note being written, keeps a private note, and adds an entry",
     "For a client who has not given consent the coach sees a short reason instead of \"Add a problem\"",

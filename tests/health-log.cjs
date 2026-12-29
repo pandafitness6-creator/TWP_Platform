@@ -6,7 +6,7 @@ const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,install,coachAccount,profile,plans,filled,save,record}}=require('./client-intake.cjs');
 const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
 const {backend}=require('./intake-restore.cjs');
-const M40='202612290040_health_log.sql',M41='202612290041_health_log_switch.sql';
+const M40='202612290040_health_log.sql',M41='202612290041_health_log_switch.sql',M42='202612290042_health_consent_approved.sql';
 const COACH='00000000-0000-4000-9000-000000000001',A='00000000-0000-4000-9000-0000000000a1',B='00000000-0000-4000-9000-0000000000a2',C='00000000-0000-4000-9000-0000000000a3';
 const n=async(db,q,a)=>(await one(db,'select count(*)::int n from '+q,a)).n;
 const uuid=()=>crypto.randomUUID();
@@ -70,6 +70,16 @@ async function switchSql({PGlite,bootstrap,migrations},db,m40,{events,defs},pass
   await turn(v,false);assert.deepEqual((await turn(v,true,false)).r,{health_log:'on',consent_version:2,consent_is_draft:false},'approved wording: no exception needed');await v.close();
  }
  pass('Consent wordings have versions: a new migration adds the approved text, new clients are asked with it, and a client who agreed before keeps the exact words, language and date; no version can be changed or removed');
+ // Migration 042: the same words, approved, and nothing else.
+ {
+  const text=migrations.find(([f])=>f===M42)?.[1];assert(text,'Migration 042 is missing');
+  const bare=await install(PGlite,bootstrap,migrations.filter(([f])=>f<M41));await assert.rejects(()=>bare.exec(text),/review migration 042/);await bare.exec('rollback');await bare.close();
+  const v=await install(PGlite,bootstrap,migrations.filter(([f])=>f<=M41));await coachAccount(v);await client(v,A,'client.a');await turn(v,true);const first=await wordings(v);await call(v,A,'panda_health_report',uuid(),A,entry(),{language:'en',version:1,wording:first.en});
+  const rows=async()=>(await v.query('select user_id,health_consent from panda_accounts order by user_id')).rows,was=await rows();await turn(v,false);
+  for(let i=0;i<2;i++){await v.exec(text);assert.deepEqual(await wordings(v),{...first,version:2,draft:false});assert.equal((await one(v,'select count(*)::int n from panda_private.health_consents')).n,2);assert.deepEqual(await rows(),was);assert.equal((await one(v,'select panda_private.health_on() o')).o,false,'does not switch it on');}
+  assert.equal((await turn(v,true,false)).r.consent_is_draft,false);await v.close();
+ }
+ pass('Migration 042 adds the current wording, word for word, as the approved version 2; earlier consents and the switch stay as they are');
  // The rest of the checks: on, and a fresh start.
  await turn(db,true);await db.exec('delete from panda_health_issues;delete from panda_private.push_queue;update panda_accounts set health_consent=null');
 }
@@ -292,7 +302,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   a.$('[data-action="health-new"]').click();await tick();f=a.$('[data-form="health-entry"]');a.fill(f,{type:'illness',area:'whole_body',side:'none',effect:'none',started_on:'2026-12-02'});a.send(f);await until(()=>a.all('[data-health-issue]').length===2&&!a.$('#modal').open,'second');
   a.all('[data-health-issue]').find(x=>/Whole body/.test(x.textContent)).querySelector('[data-action="health-mistake"]').click();await until(()=>a.$('.health-mistakes'),'off the list');assert(!a.$('.health-section [data-health-issue] h3')?.textContent.includes('Whole body'));assert.match(text(a,'.health-mistakes'),/Whole body/);
   assert.equal(a.all('.health-card')[0].querySelectorAll('.health-history li').length,4);
-  pass('A client reports with one consent (marked DRAFT), a lost answer does not add the report twice; Update, Mark as resolved with a date, "It\'s back" on the same entry, and "Entered by mistake" off the list but in the history');
+  pass('A client reports with one consent (approved wording, no DRAFT mark), a lost answer does not add the report twice; Update, Mark as resolved with a date, "It\'s back" on the same entry, and "Entered by mistake" off the list but in the history');
 
   // The weekly check-in, in a package that has it.
   const b=await open(B,'client.b');windows.push(b);
@@ -354,7 +364,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   const own=[...a.$('#main [data-health-root]').cloneNode(true).querySelectorAll('.health-note')].map(x=>x.textContent);assert(own.includes('Sharp <b>pain</b>\nwhen squatting'));
   const copy=a.$('#main [data-health-root]').cloneNode(true);copy.querySelectorAll('.health-note,[lang="en"]').forEach(x=>x.remove());assert.doesNotMatch(copy.textContent,/[A-Za-z]{2,}/,'English left: '+(copy.textContent.match(/[A-Za-z][A-Za-z ]+/)||[''])[0]);
   const guide=fs.readFileSync(path.join(root,'docs/DEPLOY.md'),'utf8');for(const [en,ar] of [...Object.entries(AR),...(now.draft?[[now.en,now.ar]]:[])])assert(guide.includes(`"${en}" → \`${ar}\``),'Not on the DRAFT list in DEPLOY.md: '+en);
-  if(now.draft)assert.match(guide,/Consent: DRAFT FOR LEGAL REVIEW/);
+  assert.equal(now.draft,false);assert(guide.includes('Approved by the business owner, 29 December 2026. Legal review still open.'));assert(guide.includes('> '+now.en)&&guide.includes('> '+now.ar),'the guide shows the current wording');
   // Signing out empties the page's memory of it.
   await a.w.PandaCloud.signOut();await until(()=>a.$('[data-auth-form="login"]'),'signed out');assert(!a.w.document.body.innerHTML.includes('Sharp &lt;b'));
   for(const x of windows)assert.deepEqual(x.errors||[],[]);

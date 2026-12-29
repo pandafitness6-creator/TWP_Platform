@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 41 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 42 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 41 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 42 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -206,33 +206,32 @@ Migrations 040 and 041. Clients in every package report injuries, illness, pain 
 
 **Live test on dev (`npm run test:live:health:dev`).** Never on production. Same needs as the live media test (section 7), and Google Chrome. It creates a temporary coach and two clients, checks what each can read and write, uses the pages on a phone-sized screen, deletes one client through the portal and removes everything again. A coach device on dev with notifications on may get one alert while it runs.
 
-**Consent: DRAFT FOR LEGAL REVIEW.** Before the first report the client agrees once to this statement (version 1). The exact wording shown, its version, its language and the time are saved in `panda_accounts.health_consent`.
+**Consent.** Approved by the business owner, 29 December 2026. Legal review still open. Before the first report the client agrees once to this statement (version 2, migration 042; the same words as version 1). The exact wording shown, its version, its language and the time are saved in `panda_accounts.health_consent`.
 
 > I agree that Train With Panda stores the health information I add to this health log, and that my coach uses it to plan and adjust my coaching.
+>
+> أوافق على أن تحتفظ Train With Panda بالمعلومات الصحية التي أضيفها إلى هذا السجل الصحي، وأن يستخدمها مدربي لتخطيط تدريبي وتعديله.
 
-The form shows "DRAFT · for legal review" beside it while the newest version is a draft. The wordings are rows in `panda_private.health_consents`, one per version with both languages. They cannot be changed or removed. The portal always shows the newest.
+The form shows no DRAFT mark now; it would show one only if the newest version were marked as a draft. The wordings are rows in `panda_private.health_consents`, one per version with both languages. They cannot be changed or removed. The portal always shows the newest.
 
-**Adding the approved text.** Create a new migration with both approved texts, add it to `database/MIGRATION-ORDER.txt` and `database/FRESH-INSTALL.sql`, and raise the migration counts here, in `database/README.md` and in `tests/verify.cjs`:
+**Changing the wording,** for example after the legal review. Create a new migration with both texts as the next version, add it to `database/MIGRATION-ORDER.txt` and `database/FRESH-INSTALL.sql`, and raise the migration counts here, in `database/README.md` and in `tests/verify.cjs`:
 
 ```sql
 insert into panda_private.health_consents(version,en,ar,draft)
-values(2,'Approved English text','Approved Arabic text',false)
+values(3,'New English text','New Arabic text',false)
 on conflict (version) do nothing;
 ```
 
-No portal code changes. If the review approves version 1 as it is, add the same words as version 2 with `draft` false. Clients who already agreed keep the exact wording they accepted and are not asked again.
+No portal code changes. Clients who already agreed keep the exact wording they accepted and are not asked again.
 
-**Switching it on in production, later.** Only after the wording is approved in both languages:
+**Switching it on in production, later.** The business owner decides when. Migrations 040–042 and the app must already be in production; no deploy is needed.
 
-1. Add the approved text in a new migration, as above. Run `npm test`, `npm run db:push:dev` and `npm run test:live:health:dev`.
-2. Commit, merge into `main` and push.
-3. `npm run db:push:prod`. The dry run should list only the new migration.
-4. `npm run health:on:prod`. It should answer `"health_log": "on"` and `"consent_is_draft": false`.
-5. Reload the portal as the coach: the health button is on the Clients page, and "Client updates" is in the notification settings.
+1. `npm run health:on:prod`. It should answer `"health_log": "on"` and `"consent_is_draft": false`. The wording is no longer a draft, so only the usual checks (`main`, clean and pushed) and the prompt for the project ref hold this command back.
+2. Reload the portal as the coach: the health button is on the Clients page, and "Client updates" is in the notification settings.
 
 To undo: `npm run health:off:prod`.
 
-Questions for the review: whether the client can withdraw the consent, how long the log is kept after a client leaves, whether clients who agreed to an earlier version must agree again (today they are not asked), and whether the consent in the intake covers entries the coach adds.
+Questions for the legal review, which is still open: whether the client can withdraw the consent, how long the log is kept after a client leaves, whether clients who agreed to an earlier version must agree again (today they are not asked), and whether the consent in the intake covers entries the coach adds.
 
 ## 5. Create the initial coach
 
@@ -353,6 +352,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to the health log switch (migration 041).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. After it the health log is off, also on a database where 040 was already in use; run `npm run health:on:dev` on dev. Production stays off until the steps in section 4e. The older app keeps working with it in place, and an app deployed before the migration shows no health log. It stops with "review migration 041" and changes nothing if 040 is missing. After any re-run of 022, 039 or 040, re-run 041. Safe to re-run: the switch and the wordings stay as they are.
 
+**Updating to the approved consent wording (migration 042).** `npm run db:push:<env>` is enough; the app does not change. It adds version 2 with the words of version 1, no longer marked as a draft. It does not switch the health log on. It stops with "review migration 042" and changes nothing if 041 is missing. Safe to re-run.
+
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
 - The intake consent statement and note (migration 032 and `src/js/25-intake.js`), plus the coach's consent lines (INTAKE-DESIGN.md §1.10).
@@ -467,8 +468,7 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Client access is ending soon." → `صلاحية وصول أحد العملاء تنتهي قريباً.`
   - "Your check-in has been reviewed." → `تمت مراجعة متابعتك.`
   - "Your coach updated your plan." → `حدّث مدربك خطتك.`
-- The health log (`AR` in `src/js/25-health.js`, migrations 040 and 041). The consent statement (version 1 in migration 041) is also a DRAFT FOR LEGAL REVIEW, in both languages (section 4e):
-  - "I agree that Train With Panda stores the health information I add to this health log, and that my coach uses it to plan and adjust my coaching." → `أوافق على أن تحتفظ Train With Panda بالمعلومات الصحية التي أضيفها إلى هذا السجل الصحي، وأن يستخدمها مدربي لتخطيط تدريبي وتعديله.`
+- The health log (`AR` in `src/js/25-health.js`). The consent statement is not in this list: the business owner approved it in both languages (section 4e):
   - "This is not medical advice, and your coach may not see it right away. In an emergency, call your local emergency number or get medical help now." → `هذه ليست نصيحة طبية، وقد لا يطّلع مدربك عليها فوراً. في حالات الطوارئ، اتصل برقم الطوارئ المحلي أو اطلب المساعدة الطبية الآن.`
   - "Health log" → `السجل الصحي`
   - "Injuries, illness, pain and limitations your coach should know about." → `الإصابات والأمراض والآلام والقيود التي ينبغي أن يعرفها مدربك.`
