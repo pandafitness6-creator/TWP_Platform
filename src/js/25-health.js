@@ -125,6 +125,9 @@ function page(client){
  if(log.client!==client||log.status==='error'||log.status==='idle'||log.status==='ready'&&Date.now()-log.at>15000)setTimeout(()=>{if(document.querySelector('#main [data-health-root]')?.dataset.client===client)loadLog(client);},0);
  return `<div class="stack section">${safety()}${fromCheckin?`<div class="actions"><a class="btn" href="#/checkins">${icon('back')}${e(t('Back to your check-in'))}</a></div>`:''}<p class="caption">${e(t(view==='preview'?'You are viewing the client’s page. Open the health log from Clients to add or mark an entry.':'Your intake questionnaire stays as you sent it. Changes since then belong here.'))}</p>${root(client,view)}</div>`;
 }
+// The coach's page of this client shows the log itself (25-client.js): dialogs then close onto it.
+const embedded=client=>[...document.querySelectorAll('#main [data-health-root][data-view="coach"]')].some(x=>x.dataset.client===client);
+function embed(client){if(!isCoach()||!on())return '';if(log.client!==client){logAsk++;log={...emptyLog(),client,status:'loading'};}return `<p class="caption">${e(t('The intake questionnaire is the original record. This log holds what changed since.'))}</p>${root(client,'coach')}`;}
 function openClient(client){
  if(!isCoach())throw Error('Only the coach can do this.');if(!on())throw Error('The health log is switched off.');
  if(log.client!==client){logAsk++;log={...emptyLog(),client,status:'loading'};}
@@ -144,7 +147,7 @@ function entryForm(mode,i){
 }
 // Back to where the change was made, with what the server now holds.
 function after(client){
- if(isCoach()){loadBoard(true);return openClient(client);}
+ if(isCoach()){loadBoard(true);if(!embedded(client))return openClient(client);}
  U.close();return loadLog(client);
 }
 const saved=()=>U.toast(t(isCoach()?'Saved to the client’s health log.':'Saved to your health log.'));
@@ -171,7 +174,7 @@ async function action(a,el){
  if(a==='health-open'){openClient(id);return;}
  if(a==='health-retry'){if(log.client)await loadLog(log.client);return;}
  if(a==='health-board-retry'){board=emptyBoard();fillWarnings();await loadBoard(true);return;}
- if(a==='health-back'){if(isCoach())openClient(log.client);else U.dismiss();return;}
+ if(a==='health-back'){if(isCoach()&&!embedded(log.client))openClient(log.client);else U.dismiss();return;}
  if(log.status!=='ready')throw Error('This health log is not available.');
  if(a==='health-new'){entryForm('report');return;}
  if(!i)throw Error('This entry is not available.');
@@ -223,5 +226,5 @@ function CSS_NAME(name){return String(name).replace(/[^\w-]/g,'');}
 const checkinQuestion=()=>{fromCheckin=false;return !on()?'':`<section class="notice health-question"><p><strong>${e(t('Anything changed with your health?'))}</strong></p><p>${e(t('Injuries, illness, pain or a new limitation go in your health log. Your check-in is saved as a draft first.'))}</p><div class="actions section">${btn('checkin-health',icon('health')+e(t('Open the health log')))}</div></section>`;};
 
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {SAFETY,AR,t,get on(){return on();},page,openClient,submit,action,attentionItems,checking,warning,assignedNote,checkinQuestion,loadBoard,get board(){return board.status;},set fromCheckin(v){fromCheckin=v;}};
+return {SAFETY,AR,t,get on(){return on();},page,openClient,embed,loadLog,submit,action,attentionItems,checking,warning,assignedNote,checkinQuestion,loadBoard,get board(){return board.status;},set fromCheckin(v){fromCheckin=v;}};
 })();

@@ -18,6 +18,7 @@ const URL_BASE='https://test.supabase.co';
 // it. t.sawLogin records whether the sign-in form was ever put in the page, even for a moment.
 function page(html,{user,session=true,expired=false,hash='',net}){
  const errors=[],vc=new VirtualConsole();vc.on('jsdomError',e=>{if(!/Not implemented/.test(e.message))errors.push(e.message);});
+ // The coach's overview is asked for by itself, a moment after the page (25-overview.js): not a refresh, so not counted.
  const t={net,errors,sawLogin:false,requests:[]};
  const dom=new JSDOM(html,{url:'https://panda.test/'+hash,runScripts:'dangerously',pretendToBeVisual:true,storageQuota:50000000,virtualConsole:vc,beforeParse(w){
   w.localStorage.setItem('panda:connection:v1',JSON.stringify({supabaseUrl:URL_BASE,publishableKey:'sb_publishable_test',authDomain:'accounts.panda.invalid',mode:'online'}));
@@ -26,7 +27,7 @@ function page(html,{user,session=true,expired=false,hash='',net}){
   const Observer=w.MutationObserver;w.PANDA_TEST_OBSERVERS=[];w.MutationObserver=class extends Observer{constructor(cb){super(cb);w.PANDA_TEST_OBSERVERS.push(this)}};
   w.structuredClone=structuredClone;w.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){}});w.scrollTo=()=>{};w.HTMLElement.prototype.scrollIntoView=()=>{};w.HTMLDialogElement.prototype.showModal=function(){this.open=true};w.HTMLDialogElement.prototype.close=function(){if(!this.open)return;this.open=false;setTimeout(()=>this.dispatchEvent(new w.Event('close')),0);};w.HTMLMediaElement.prototype.play=()=>Promise.resolve();w.HTMLMediaElement.prototype.pause=()=>{};w.URL.createObjectURL=()=>'blob:test';w.URL.revokeObjectURL=()=>{};w.ResizeObserver=class{observe(){}unobserve(){}disconnect(){}};w.IntersectionObserver=class{observe(){}unobserve(){}disconnect(){}};w.confirm=()=>true;
   w.WebSocket=class{constructor(){this.readyState=0;}send(){}close(){}};
-  w.fetch=async(url,options={})=>{const u=new URL(url),body=options.body?JSON.parse(options.body):undefined;t.requests.push(u.pathname);const [status,data]=await t.net(u.pathname+u.search,body,w);return {ok:status<300,status,text:async()=>data===undefined?'':JSON.stringify(data)};};
+  w.fetch=async(url,options={})=>{const u=new URL(url),body=options.body?JSON.parse(options.body):undefined;if(!u.pathname.endsWith('/panda_overview'))t.requests.push(u.pathname);const [status,data]=await t.net(u.pathname+u.search,body,w);return {ok:status<300,status,text:async()=>data===undefined?'':JSON.stringify(data)};};
   // Every node ever added, checked as it arrives: a sign-in form drawn and replaced at once still counts.
   new Observer(records=>{for(const r of records)for(const n of r.addedNodes)if(n.nodeType===1&&(n.matches('[data-auth-form="login"]')||n.querySelector('[data-auth-form="login"]')))t.sawLogin=true;}).observe(w.document,{childList:true,subtree:true});
  }});

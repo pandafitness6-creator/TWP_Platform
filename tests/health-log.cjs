@@ -236,13 +236,13 @@ async function offPages({db,open,text,windows,n},pass){
  const S=t.w.PandaServices,cl=S.get().clients.find(c=>c.id===B),edit=async(type,id)=>{await t.go(type==='programs'?'#/plans':'#/meal-plans',()=>t.$('#main h1'));const x=t.w.document.createElement('button');Object.assign(x.dataset,{action:'plan-edit',id,type});t.$('#main').append(x);x.click();await until(()=>t.$('[data-form="editor"]'),'editor');};
  for(const [type,id] of [['programs',cl.program_id],['nutrition_plans',cl.nutrition_id]]){await edit(type,id);quiet(t,'the '+type+' editor');t.$('[data-action="editor-cancel"]').click();await tick(50);}
  const alerts=async()=>{await t.go('#/settings',()=>t.$('[data-push-event]'));return t.all('[data-push-event]').map(x=>x.dataset.pushEvent);};
- assert.deepEqual(await alerts(),['message','checkin','intake','access']);assert.doesNotMatch(text(t,'#main'),/Client updates/);quiet(t,'Settings');
+ assert.deepEqual(await alerts(),['message','checkin','intake','access','quiet']);assert.doesNotMatch(text(t,'#main'),/Client updates/);quiet(t,'Settings');
  await assert.rejects(()=>t.w.PandaCloud.healthRPC('board'),/switched off/);await assert.rejects(()=>b.w.PandaCloud.healthRPC('report',{p_id:uuid(),p_client:B,p_entry:entry(),p_consent:null}),/switched off/);assert.equal(await n(db,'panda_health_issues'),0);
  pass('Switched off, the portal shows nothing of the health log to the client or the coach (menu, page, check-in, attention list, client list, client settings, editors, alert setting), makes no request for it, and the database refuses a report');
 
  // On: both follow at their next refresh, without signing in again.
  await turn(db,true);for(const x of [b,t]){await x.w.PandaCloud.refresh();x.w.PandaPortal.render();}
- assert(b.$('#sidebar a[href="#/health"]'));await t.go('#/dashboard',()=>true);assert.deepEqual(await alerts(),['message','checkin','intake','access','update']);
+ assert(b.$('#sidebar a[href="#/health"]'));await t.go('#/dashboard',()=>true);assert.deepEqual(await alerts(),['message','checkin','intake','access','quiet','update']);
  await b.go('#/checkins',()=>b.$('.health-question'));await b.go('#/health',()=>/No current problems/.test(text(b,'#main')));
  b.$('[data-action="health-new"]').click();await tick();await turn(db,false);
  const f=b.$('[data-form="health-entry"]');b.fill(f,{type:'pain',area:'knee',side:'left',effect:'some',started_on:'2026-12-01',consent:true});b.send(f);

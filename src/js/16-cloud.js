@@ -141,7 +141,31 @@ async function storage(method,path,{json,blob}={}){
   return data;
  }catch(err){if(err.name==='AbortError')throw Object.assign(Error('The upload timed out. Check your connection and try again.'),{offline:true});if(err instanceof TypeError)throw Object.assign(Error('No connection. Reconnect and try again.'),{offline:true});throw err;}finally{clearTimeout(timer);}
 }
-async function list(table){const all=[];for(let offset=0;;offset+=500){const rows=await api('/rest/v1/'+table+'?select=*&order='+ (table==='panda_records'?'kind.asc,id.asc':table==='panda_events'?'id.desc':'created_at.asc')+'&limit=500&offset='+offset);all.push(...rows);if(rows.length<500||table==='panda_events')break;if(all.length>20000)throw Error('The portal contains too many records for this view.');}return all;}
+// The first page alone; when it is full, the next ones side by side, so many clients do not mean many waits in a row.
+async function list(table,filter=''){
+ const page=offset=>api('/rest/v1/'+table+'?select=*'+filter+'&order='+(table==='panda_records'?'kind.asc,id.asc':table==='panda_events'?'id.desc':'created_at.asc')+'&limit=500&offset='+offset);
+ const all=await page(0);if(table==='panda_events')return all;
+ for(let offset=500,last=all.length,wave=2;last===500;offset+=wave*500,wave=4){
+  const pages=await Promise.all(Array.from({length:wave},(_,i)=>page(offset+i*500)));for(const rows of pages)all.push(...rows);last=pages.at(-1).length;
+  if(all.length>60000)throw Error('The portal contains too many records for this view.');
+ }
+ return all;
+}
+// The daily activity of every client is by far the most rows, and the coach's pages do not show it: the scores come from
+// the database (25-overview.js). The coach's browser holds it only for the client whose portal is being previewed.
+const previewed=()=>{const p=connected&&PandaServices.online?PandaServices.preferences():null;return p?.role==='client'?p.client_id:'';};
+const activityFilter=id=>'&kind=eq.activity'+(id==='all'?'':'&owner_id=eq.'+encodeURIComponent(id));
+async function records(){
+ if(account.role!=='coach')return list('panda_records');
+ const who=previewed(),[rest,activity]=await Promise.all([list('panda_records','&kind=neq.activity'),who?list('panda_records',activityFilter(who)):[]]);
+ return rest.concat(activity);
+}
+// Before a preview opens (one client), and before a backup is made or restored ('all').
+async function openActivity(id){
+ if(account?.role!=='coach'||!connected)return;
+ for(const r of await list('panda_records',activityFilter(id))){revisions.set(key('activity',r.id),r.revision);PandaServices.merge('activity',r.data);}
+ epoch++;
+}
 function username(value){const v=String(value||'').trim().toLowerCase();if(!/^[a-z0-9][a-z0-9._-]{2,31}$/.test(v))throw Error('Enter the username from your coach (3–32 characters).');return v;}
 // Access expiry. RLS (panda_private.ready) enforces it; this code only explains it.
 // access_expires_on is the client's LAST day of access. Access ends at 00:00 the next day in the
@@ -276,14 +300,14 @@ async function read(){
  for(let attempt=0;;attempt++){
   // Never read while a save is on its way: wait for it, then read what it saved.
   if(saving)await saving.catch(()=>{});
-  const at=epoch,accessBefore=JSON.stringify(access);
+  const at=epoch,shown=previewed(),accessBefore=JSON.stringify(access);
   await loadAccount();if(account.must_change_password)return {password:true};
   // The day on Home is asked for beside the data, not after it, and nothing waits for it.
   if(account.role==='client')window.PandaToday?.refresh();
-  const [records,events,accounts]=await Promise.all([list('panda_records'),list('panda_events'),list('panda_accounts')]);
+  const [rows,events,accounts]=await Promise.all([records(),list('panda_events'),list('panda_accounts')]);
   // A save started while this was loading: these rows may predate it. Read again rather than keep them.
-  if(saving||at!==epoch){if(attempt<3)continue;throw Error('Your latest change is still saving. Refresh again in a moment.');}
-  const {state,revs}=assemble(records,events),live=connected&&PandaServices.online?PandaServices.get():null;
+  if(saving||at!==epoch||shown!==previewed()){if(attempt<3)continue;throw Error('Your latest change is still saving. Refresh again in a moment.');}
+  const {state,revs}=assemble(rows,events),live=connected&&PandaServices.online?PandaServices.get():null;
   const changed=!live||comparable(PandaRecipes.migrate(clone(state)))!==comparable(live)||!equal(accounts,accountRows)||JSON.stringify(access)!==accessBefore;
   return {at,state,revs,accounts,changed};
  }
@@ -324,6 +348,9 @@ async function commit(before,after,label){
  const a=flatten(before),b=flatten(after),changes=[];
  for(const [id,rec]of b)if(!a.has(id)||!equal(a.get(id).data,rec.data))changes.push({...rec,revision:revisions.get(id)||0});
  for(const [id,rec]of a)if(!b.has(id))changes.push({...rec,data:null,revision:revisions.get(id)||0});
+ // A preview opens: load that client's activity. Only now, when the changes are known: rows that arrive are put in the
+ // state `before` points to, and would otherwise look like rows this save deletes.
+ if(account.role==='coach'&&after.preferences.role==='client'&&after.preferences.client_id!==previewed()){await openActivity(after.preferences.client_id);if(busy)throw Error('A save is already in progress. Please wait.');}
  if(before.preferences.reduced_motion!==after.preferences.reduced_motion)try{localStorage.setItem('panda:reduced-motion',String(after.preferences.reduced_motion));}catch{}
  if(!changes.length)return;
  // client_intake after clients: at submission the intake trigger copies the profile into submitted_profile,
@@ -345,6 +372,8 @@ async function restore(before,after){if(account.role!=='coach')throw Error('Ask 
  // Intakes are never restored: they belong to the clients. The database refuses to delete them and
  // (migration 025) refuses any coach change but a reopen, so restoring them would fail the whole restore.
  after=clone(after);after.client_intake=clone(before.client_intake||[]);
+ // The daily activity is not in this browser: read it first, so the backup's rows are compared with what is stored.
+ await openActivity('all');before={...before,activity:PandaServices.get().activity};
  await commit(before,after,'Restored portal data');return after;}
 async function accountCommand(action,body){return api('/functions/v1/panda-accounts',{method:'POST',body:{action,...body}});}
 async function signIn(login,password,remember=false){
@@ -469,7 +498,12 @@ async function remindersRPC(changes){
  if(!session||!account||account.must_change_password)throw Error('Please sign in.');
  return changes?api('/rest/v1/rpc/panda_reminders_save',{method:'POST',body:{p_changes:changes}}):api('/rest/v1/rpc/panda_reminders',{method:'POST',body:{}});
 }
-window.PandaCloud={chatRPC,todayRPC,remindersRPC,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+// The coach's overview and client pages (migration 045, 25-overview.js and 25-client.js). Read only.
+async function overviewRPC(command,args={}){
+ if(!connected||account?.role!=='coach'||!['overview','client_scores','client_plans'].includes(command))throw Error('Coach access required.');
+ return api('/rest/v1/rpc/panda_'+command,{method:'POST',body:args});
+}
+window.PandaCloud={chatRPC,todayRPC,remindersRPC,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

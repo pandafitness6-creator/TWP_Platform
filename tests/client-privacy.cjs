@@ -80,6 +80,9 @@ async function sql({PGlite,bootstrap,migrations},pass){
  await refused(db,ids.ada,saveSql,change('checkin_private','week-01',{id:'week-01',client_id:ids.ada,coach_private:'x'},1),/Coach access required/);
  await refused(db,ids.ada,saveSql,change('checkin_private','new-one',{id:'new-one',client_id:ids.ada,coach_private:'x'},0),/Coach access required/);
  await refused(db,ids.ada,saveSql,change('client_private',ids.ada,null,priv.revision),/Coach access required/);
+ // The coach's overview and client page (045): not even about themselves, and the tables behind it are closed.
+ for(const k of ['ada','bo']){await refused(db,ids[k],'select panda_overview()',[],/Coach access required/);for(const f of ['panda_client_scores','panda_client_plans'])await refused(db,ids[k],`select ${f}($1)`,[ids[k]],/Coach access required/);
+  for(const x of ['overview_settings','quiet_notices','plan_assignments'])await refused(db,ids[k],'select * from panda_private.'+x,[],/permission denied/);}
  for(const q of ["update panda_records set kind='activity' where kind='client_private'","delete from panda_records where kind='client_private'","insert into panda_records(kind,id,owner_id,data) values('client_private','x',null,'{}')"])await refused(db,ids.ada,q,[],/permission denied/);
  // And not by the coach's portal putting a private note in the wrong record.
  await refused(db,ids.coach,saveSql,change('clients',ids.ada,{...mine.data,coach_notes:SECRET.adaNote},mine.revision),/Private notes must be stored separately/);
@@ -120,7 +123,7 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
   // Each client signs in and visits the pages where such notes could show.
   for(const k of ['ada','bo']){
    const t=await signIn(html,db,ids[k],'client.'+k);open.push(t);
-   for(const r of ['profile','progress','checkins','messages'])if(k==='ada'||r!=='checkins'){t.w.location.hash='#/'+r;await tick(60);}
+   for(const r of ['profile','progress','checkins','messages','client?id='+ids[k],'coach'])if(k==='ada'||r!=='checkins'){t.w.location.hash='#/'+r;await tick(60);}
    assert(t.received.length>=3);const all=t.received.join('\n')+JSON.stringify(t.S.get())+t.S.export()+t.w.document.documentElement.outerHTML.replace(/<script[\s\S]*?<\/script>/g,'')+Object.values(t.w.localStorage).join('\n');
    assert.deepEqual(leaks(all),[],k);assert(!/"(client|checkin)_private"/.test(t.received.join('\n')),k+' received a private record');
    const me=t.S.get();assert.deepEqual(me.clients.map(c=>[c.id,c.coach_notes]),[[ids[k],'']]);for(const r of me.checkins)assert.equal(r.coach_private,'');

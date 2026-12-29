@@ -3,7 +3,7 @@
    The server decides what is sent: this file only registers the device and keeps its switches. */
 window.PandaPush=(()=>{'use strict';
 const EVENTS={
- coach:[['message','New messages'],['checkin','Check-ins to review'],['intake','New intakes'],['access','Client access ending soon'],['update','Client updates']],
+ coach:[['message','New messages'],['checkin','Check-ins to review'],['intake','New intakes'],['access','Client access ending soon'],['quiet','Clients who stopped logging'],['update','Client updates']],
  client:[['message','Messages from your coach'],['checkin','Check-in reviewed'],['plan','Plan published or updated']]};
 // "Client updates" is the health log's alert (migration 041): no switch for it while the health log is off.
 const eventsOf=role=>EVENTS[role].filter(([k])=>k!=='update'||PandaCloud.healthOn);

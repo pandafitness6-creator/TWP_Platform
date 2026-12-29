@@ -15,6 +15,7 @@ export const TEXT = {
  'coach.checkin': {en: 'A check-in is ready for your review.', ar: 'هناك متابعة جاهزة لمراجعتك.'},
  'coach.intake': {en: 'A new intake has been submitted.', ar: 'تم إرسال استبيان جديد.'},
  'coach.access': {en: 'Client access is ending soon.', ar: 'صلاحية وصول أحد العملاء تنتهي قريباً.'},
+ 'coach.quiet': {en: 'Someone could use a friendly hello today.', ar: 'قد يسعد أحدهم بتحية لطيفة منك اليوم.'},
  'coach.update': {en: 'A client update needs your attention.', ar: 'هناك تحديث من أحد العملاء يحتاج إلى انتباهك.'},
  'client.message': {en: 'You have a new message.', ar: 'لديك رسالة جديدة.'},
  'client.checkin': {en: 'Your check-in has been reviewed.', ar: 'تمت مراجعة متابعتك.'},
@@ -23,7 +24,9 @@ export const TEXT = {
  'client.reminder.supplements': {en: 'A small step from your plan is ready for you.', ar: 'خطوة صغيرة من خطتك بانتظارك.'},
  'client.reminder.steps': {en: 'Time for some fresh air? Your day has room for it.', ar: 'ما رأيك ببعض الهواء النقي؟ في يومك متسع لذلك.'},
  'client.reminder.log': {en: 'Got a minute? Your Today card is ready for you.', ar: 'هل لديك دقيقة؟ بطاقة اليوم جاهزة لك.'},
- 'client.reminder.checkin': {en: 'It is your check-in day. Your coach looks forward to hearing from you.', ar: 'اليوم موعد متابعتك. مدربك يتطلع إلى سماع أخبارك.'}
+ 'client.reminder.checkin': {en: 'It is your check-in day. Your coach looks forward to hearing from you.', ar: 'اليوم موعد متابعتك. مدربك يتطلع إلى سماع أخبارك.'},
+ // After two quiet days, once (migration 045).
+ 'client.reminder.nudge': {en: 'Hello from Panda. Your Today card is here whenever you are ready.', ar: 'تحية من باندا. بطاقة اليوم هنا متى أردت.'}
 };
 // The same four push services the database accepts (migration 039).
 const SERVICES = /^https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)+push\.services\.mozilla\.com|([a-z0-9-]+\.)+notify\.windows\.com|([a-z0-9-]+\.)+push\.apple\.com)\//;

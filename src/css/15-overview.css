@@ -1,0 +1,93 @@
+/* The coach's overview by colour (25-overview.js), the coach's page of one client (25-client.js) and the package on "My profile". */
+.light { display:inline-flex; align-items:center; gap:var(--space-2); font-weight:700; color:var(--text); }
+.light .icon { flex:none; width:20px; height:20px; padding:3px; border-radius:50%; background:#3a474c; color:var(--text); }
+.light-red .icon { background:var(--danger); color:#05090a; }
+.light-yellow .icon { background:var(--warning); color:#05090a; }
+.light-green .icon { background:var(--success); color:#05090a; }
+.light-none .icon { background:none; box-shadow:inset 0 0 0 1px var(--muted); }
+.overview-board { min-width:0; }
+.overview-wait { min-height:160px; }
+.overview-tools { display:grid; gap:var(--space-3); margin-bottom:var(--space-5); }
+.overview-tools input { width:100%; }
+.overview-tools .tabs { display:flex; flex-wrap:wrap; gap:var(--space-2); margin:0; overflow:visible; }
+.overview-tools .tab { display:inline-flex; align-items:center; gap:var(--space-2); min-height:44px; white-space:nowrap; }
+.overview-group+.overview-group { margin-top:var(--space-6); }
+.overview-group-head { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-3); margin-bottom:var(--space-3); }
+.overview-group-head h3,.overview-group-head p { margin:0; }
+.overview-light { border-inline-start:4px solid #3a474c; }
+.light-edge-red { border-inline-start-color:var(--danger); }
+.light-edge-yellow { border-inline-start-color:var(--warning); }
+.light-edge-green { border-inline-start-color:var(--success); }
+.overview-light-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3) var(--space-5); }
+.overview-light-top .overview-client-identity { flex:1 1 200px; }
+.overview-light-top a:hover { text-decoration:underline; }
+.overview-light .caption { margin:0; }
+.overview-why { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-1) var(--space-3); margin:var(--space-3) 0; overflow-wrap:anywhere; }
+.overview-why>span:last-child:not(.light) { color:var(--muted); }
+.overview-out { margin-top:var(--space-5); }
+@media (max-width:640px) {
+ .overview-light .overview-client-bottom .actions { display:flex; flex-wrap:wrap; }
+ .overview-light .overview-client-bottom .btn { flex:1 1 auto; }
+}
+/* 7 days, one hue. The bar's length is the score; a cross stands for a day without a log. */
+.light-week { display:flex; gap:var(--space-1); flex:none; }
+.light-day { display:grid; justify-items:center; gap:2px; width:22px; }
+.light-day small { font-size:.6875rem; line-height:1; }
+.light-bar { display:flex; align-items:flex-end; justify-content:center; width:100%; height:36px; border-bottom:1px solid #3a474c; }
+.light-bar b { display:block; width:12px; border-radius:4px 4px 0 0; background:var(--success); }
+.light-bar .is-none { width:16px; background:none; color:var(--muted); }
+.light-bar .is-none .icon { display:block; width:16px; height:16px; }
+.light-bar .is-out { width:4px; height:4px; margin-bottom:4px; border-radius:50%; background:#3a474c; }
+/* The coach's page of one client. */
+/* A client's name is the title here: a long one breaks instead of running out of the box. */
+body[data-page=client] .hero h1 { overflow-wrap:anywhere; hyphens:auto; }
+.client-page { display:grid; gap:var(--space-3); min-width:0; margin-top:var(--space-5); }
+.client-status { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); }
+.client-status:empty { display:none; }
+.client-status .overview-why { margin:0; }
+.client-part { min-width:0; padding-block:0; }
+.client-part>summary { min-height:56px; display:flex; align-items:center; }
+.client-part>summary .summary-copy { display:flex; align-items:center; gap:var(--space-3); }
+.client-part[open]>summary { padding-block:var(--space-3); }
+.client-count { min-width:24px; padding:0 var(--space-2); border-radius:999px; background:var(--surface-2); color:var(--muted); font-size:.8125rem; line-height:24px; text-align:center; }
+.client-part-body { padding-block:var(--space-3) var(--space-5); min-width:0; }
+.client-part-body th[scope=row] { text-align:start; font-weight:600; color:var(--muted); }
+.client-part-body td { overflow-wrap:anywhere; }
+/* A cell of its own height in every row, also where there is no button: the lines between rows stay whole. */
+.client-part-body td.table-actions { display:table-cell; vertical-align:middle; }
+.client-part-body td.table-actions .btn+.btn { margin-inline-start:var(--space-2); }
+.client-part-body h3+.table-wrap { margin-top:var(--space-3); }
+.client-part-body .table-wrap+.caption,.client-part-body .score-table+.caption { margin-top:var(--space-3); }
+.client-part-body>p>.icon { width:16px; height:16px; vertical-align:-3px; }
+.client-includes { list-style:none; margin:var(--space-3) 0 0; padding:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr)); gap:var(--space-2) var(--space-4); }
+.client-includes li { display:flex; align-items:center; gap:var(--space-2); margin:0; }
+.client-includes .icon { flex:none; width:18px; height:18px; color:var(--green); }
+.client-value { display:inline-block; margin-inline-end:var(--space-4); color:var(--muted); }
+.client-value strong { color:var(--text); font-weight:600; }
+.client-messages { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-2); }
+.client-messages li { max-width:560px; margin:0; padding:var(--space-3) var(--space-4); border:1px solid var(--line); border-radius:var(--radius-small); overflow-wrap:anywhere; white-space:pre-wrap; }
+.client-messages li.is-coach { justify-self:end; background:var(--surface-2); }
+.client-messages li.is-client { justify-self:start; }
+.client-messages p { margin:0; }
+/* On a phone the tables fit the page instead of scrolling: names wrap, and the buttons stay in view. */
+@media (max-width:600px) {
+.client-part-body table { min-width:0; width:100%; table-layout:auto; }
+.client-part-body :is(th,td) { padding-inline:6px; white-space:normal; overflow-wrap:break-word; }
+.client-part-body td .tag { white-space:nowrap; overflow-wrap:normal; word-break:normal; }
+.client-part-body td .tag .icon,.client-part-body td.table-actions .btn .icon { display:none; }
+.client-part-body td.table-actions .btn { padding-inline:var(--space-2); }
+.client-part-body td.table-actions .btn+.btn { margin:var(--space-2) 0 0; }
+}
+/* 30 days, one hue, one axis. */
+.score-tiles { margin:var(--space-4) 0; }
+.score-chart { margin:var(--space-5) 0 var(--space-3); min-width:0; }
+.score-chart figcaption { margin-bottom:var(--space-3); color:var(--muted); font-size:.875rem; }
+.score-plot { display:flex; gap:var(--space-2); height:140px; }
+.score-axis { display:flex; flex-direction:column; justify-content:space-between; margin-block:-8px; color:var(--muted); font-size:.75rem; line-height:16px; text-align:end; }
+.score-bars { flex:1; min-width:0; display:flex; gap:2px; border-bottom:1px solid #3a474c; background:linear-gradient(var(--line),var(--line)) 0 0/100% 1px no-repeat,linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat; }
+.score-bars>span { flex:1; min-width:0; display:flex; align-items:flex-end; justify-content:center; }
+.score-bars b { display:block; width:100%; max-width:16px; border-radius:4px 4px 0 0; background:var(--success); }
+.score-bars>span:hover b { background:var(--text); }
+.score-bars .is-none { height:6px; border-radius:0; background:none; border:1px solid var(--muted); border-bottom:0; }
+.score-bars .is-out { width:3px; height:3px; margin-bottom:4px; border-radius:50%; background:#3a474c; }
+.score-ends { display:flex; justify-content:space-between; margin-top:var(--space-2); padding-inline-start:44px; color:var(--muted); font-size:.75rem; }

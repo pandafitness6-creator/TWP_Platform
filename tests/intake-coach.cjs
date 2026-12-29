@@ -72,14 +72,13 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  assert.match(m.textContent,/Submitted on /);assert.match(m.textContent,/Weight at intake\s*70 kg/);assert.match(m.textContent,/Neck at intake\s*35\.5 cm/);assert.match(m.textContent,/Back pain/);
  assert.equal(m.querySelectorAll('input,select,textarea,form').length,0);assert.equal(m.querySelector('[data-action^="intake-"]'),null);
  t.$('#modal [data-action="close"]')?.click();
- // From a dashboard card, a draft: the profile part is labelled as the current profile, not "at intake".
- await t.go('#/coach',()=>t.$('.overview-client'),'coach home');
- const card=t.$$('.overview-client').find(c=>c.querySelector(`[data-action="client-intake"][data-id="${ids.ben}"]`));
- card.querySelector('[data-action="client-intake"]').click();await until(()=>t.modal()?.querySelector('[data-intake-coach="draft"]'),'ben intake modal');
- m=t.modal();assert.match(m.textContent,/Weight · current profile/);assert.doesNotMatch(m.textContent,/Weight at intake/);assert.match(m.textContent,/Draft\. The client has not submitted it yet\./);
+ // On the client's page, a draft: the profile part is labelled as the current profile, not "at intake".
+ await t.go('#/client?id='+ids.ben,()=>t.$('[data-client-part="intake"]'),'the page of ben');
+ t.$('[data-client-part="intake"]').open=true;await until(()=>t.$('[data-client-part="intake"] [data-intake-coach="draft"]'),'ben intake');
+ m=t.$('[data-client-part="intake"]');assert.match(m.textContent,/Weight · current profile/);assert.doesNotMatch(m.textContent,/Weight at intake/);assert.match(m.textContent,/Draft\. The client has not submitted it yet\./);
  assert.equal(m.querySelector('[data-action="client-intake-reopen"]'),null);
  assert.equal(t.saves.length,sent);
- pass('The coach opens any client\'s intake from the Clients page or a dashboard card: seven sections (consent last) in coach wording, submitted date, and the profile snapshot labelled "at intake" (or "current profile" for a draft)');
+ pass('The coach opens any client\'s intake from the Clients page or on the client\'s page: seven sections (consent last) in coach wording, submitted date, and the profile snapshot labelled "at intake" (or "current profile" for a draft)');
 
  // 3. Health flag: the warning, the markers and the attention item appear for cara, not for dev.
  await t.go('#/clients',()=>t.$$('[data-client-row]').length===6,'clients page again');
@@ -93,7 +92,7 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  t.$(`[data-client-row="${ids.dev}"] [data-action="client-intake"]`).click();await until(()=>t.modal()?.textContent.includes('Dev Client'),'dev modal again');
  assert.equal(t.modal().querySelector('.intake-health-flag'),null);t.$('#modal [data-action="close"]')?.click();
  await t.go('#/coach',()=>t.$('.overview-client'),'coach home again');
- const cardFor=key=>t.$$('.overview-client').find(c=>c.querySelector(`[data-action="client-intake"][data-id="${ids[key]}"]`));
+ const cardFor=key=>t.$$('.overview-client').find(c=>c.dataset.overviewClient===ids[key]);
  assert(cardFor('cara').querySelector('.intake-flag-marker'));assert.equal(cardFor('dev').querySelector('.intake-flag-marker'),null);
  const items=t.w.PandaAttention.derive(S.get(),new Date().toISOString().slice(0,10)).items;
  assert.equal(items[0].id,'health:'+ids.cara);assert.equal(items.filter(x=>x.id.startsWith('health:')).length,1);assert.match(items[0].detail,/chest pain, pregnancy\. Medical clearance is needed before a plan is written\./);

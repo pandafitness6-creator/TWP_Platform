@@ -64,7 +64,7 @@ async function run_({root},pass){
   r=run(s.work,'media-backup prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/PANDA_BACKUP_SECRET_KEY is empty\. Set up the R2 bucket and keys first/);
   r=run(s.work,'coach-reset prod');assert.match(r.out,/Git: main, clean, same commit as origin\/main/);assert.match(r.out,/coach:reset needs PANDA_SERVER_SECRET_KEY[\s\S]*Nothing was done/);
   r=run(s.work,'live-test prod');assert.equal(r.status,1);assert.match(r.out,/The live test runs only on dev/);
-  for(const c of ['live-today','live-reminders']){r=run(s.work,c+' prod');assert.equal(r.status,1);assert.match(r.out,/The live test runs only on dev/);}
+  for(const c of ['live-today','live-reminders','live-overview']){r=run(s.work,c+' prod');assert.equal(r.status,1);assert.match(r.out,/The live test runs only on dev/);}
   for(const c of ['preview prod','bootstrap-coach prod']){r=run(s.work,c);assert.match(r.out,/Git: main, clean, same commit as origin\/main/,c);assert.match(r.out,/The project ref was not typed correctly/,c);}
   pass('Every :prod npm script runs through scripts/target.mjs and is either configure:prod or one of the checked commands; db:push:prod, deploy:prod, preview:prod, bootstrap:coach:prod, coach:reset:prod, media:schedule:prod, push:keys:prod, push:schedule:prod, health:on:prod, health:off:prod and media:backup:prod pass the release check on main with a clean tree that matches origin/main (then stop at their next step)');
 

@@ -54,5 +54,9 @@
   {
     "file": "14-reminders.css",
     "id": "panda-reminders"
+  },
+  {
+    "file": "15-overview.css",
+    "id": "panda-overview"
   }
 ]

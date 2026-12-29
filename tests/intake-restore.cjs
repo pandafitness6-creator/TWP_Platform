@@ -27,13 +27,13 @@ function backend(db,saves,user=ids.coach){
   const u=new URL(path,'https://test.supabase.co'),p=u.pathname;
   if(p==='/auth/v1/token')return [200,{access_token:'h.'+Buffer.from('{"iat":1}').toString('base64')+'.s',refresh_token:'r',expires_in:3600,user:{id:user}}];
   if(p==='/auth/v1/logout')return [204];
-  if(p==='/rest/v1/panda_accounts'&&u.searchParams.has('user_id'))return [200,(await coach(()=>db.query('select * from panda_accounts where user_id=$1',[user]))).rows];
-  if(p==='/rest/v1/panda_accounts')return [200,(await coach(()=>db.query('select * from panda_accounts order by created_at'))).rows];
-  if(p==='/rest/v1/panda_records'){const limit=Number(u.searchParams.get('limit')||500),offset=Number(u.searchParams.get('offset')||0);
-   return [200,(await coach(()=>db.query('select kind,id,owner_id,data,revision::int revision from panda_records order by kind,id limit $1 offset $2',[limit,offset]))).rows];}
+  if(p==='/rest/v1/panda_accounts'&&u.searchParams.has('user_id'))return [200,(await coach(()=>db.query('select to_jsonb(a) r from panda_accounts a where user_id=$1',[user]))).rows.map(x=>x.r)];
+  if(p==='/rest/v1/panda_accounts')return [200,(await coach(()=>db.query('select to_jsonb(a) r from panda_accounts a order by created_at'))).rows.map(x=>x.r)];
+  if(p==='/rest/v1/panda_records'){const limit=Number(u.searchParams.get('limit')||500),offset=Number(u.searchParams.get('offset')||0),kind=u.searchParams.get('kind')||'',own=u.searchParams.get('owner_id')||'';
+   return [200,(await coach(()=>db.query('select kind,id,owner_id,data,revision::int revision from panda_records where ($3=\'\' or ($3=\'neq.activity\' and kind<>\'activity\') or ($3=\'eq.activity\' and kind=\'activity\')) and ($4=\'\' or \'eq.\'||owner_id=$4) order by kind,id limit $1 offset $2',[limit,offset,kind,own]))).rows];}
   if(p==='/rest/v1/panda_events'||p.startsWith('/rest/v1/rpc/panda_chat_'))return [200,[]];
-  // The health log (migration 040), the Today card (043) and reminders (044): the real functions.
-  if(/^\/rest\/v1\/rpc\/panda_(health_|today|reminders)/.test(p)){const k=Object.keys(body||{});
+  // The health log (migration 040), the Today card (043), reminders (044), the overview (045) and the recovery email (037): the real functions.
+  if(/^\/rest\/v1\/rpc\/panda_(health_|today|reminders|overview$|client_scores$|client_plans$|recovery_email$)/.test(p)){const k=Object.keys(body||{});
    try{return [200,(await coach(()=>one(db,`select ${p.split('/').pop()}(${k.map((x,i)=>x+'=>$'+(i+1)).join(',')}) r`,k.map(x=>body[x]&&typeof body[x]==='object'?JSON.stringify(body[x]):body[x])))).r];}
    catch(e){return [e.code==='42501'?403:400,{code:e.code,message:e.message}];}}
   if(p==='/rest/v1/rpc/panda_access_status')return [200,(await coach(()=>one(db,'select panda_access_status() s'))).s];

@@ -9,6 +9,7 @@ const fs=require('node:fs'),http=require('node:http'),path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,install,coachAccount,profile,plans,filled,save}}=require('./client-intake.cjs');
 const {backend}=require('./intake-restore.cjs');
+const {helpers:{days,old}}=require('./overview.cjs');
 const COACH='00000000-0000-4000-9000-000000000001',API='https://test.supabase.co';
 const id=n=>'00000000-0000-4000-9600-'+String(n).padStart(12,'0');
 const EDGE=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge','/usr/bin/microsoft-edge'];
@@ -25,7 +26,7 @@ const PEOPLE=[
  {name:'Kai Client',pkg:'coaching',goal:'Hypertrophy',status:'active'}
 ];
 async function database({PGlite,bootstrap,migrations}){
- const db=await install(PGlite,bootstrap,migrations);await coachAccount(db);
+ const db=await install(PGlite,bootstrap,migrations);await db.exec("set timezone='UTC'");await coachAccount(db);
  const longest=async(kind,where)=>(await one(db,`select id from panda_records where kind=$1 and data->>'status'='published' and ${where} order by length(data->>'name') desc,id limit 1`,[kind]))?.id;
  const cardio=await longest('programs',"data->>'plan_type'='cardio'"),training=await longest('programs',"coalesce(data->>'plan_type','')<>'cardio'"),food=await longest('nutrition_plans','true'),pills=await longest('supplement_templates','true');
  assert(cardio&&training&&food&&pills,'seeded plans');
@@ -43,6 +44,9 @@ async function database({PGlite,bootstrap,migrations}){
   const inv='layout_invoice_'+i;
   await db.query("insert into panda_records(kind,id,owner_id,data) values('invoices',$1,$2,$3)",[inv,uid,JSON.stringify({id:inv,number:'TWP-2026-00'+(i+1),client_id:uid,date:'2026-12-0'+(i+1),currency:'AED',lines:[{name:'Coaching',quantity:1,price:1250}],discount:0,tax:5,notes:''})]);
  }
+ // Two weeks behind them, with a log or without: the overview shows a group for each, with every kind of day.
+ await old(db);await db.query("update panda_records set data=data||'{\"start_date\":\"2026-01-02\",\"phone\":\"+971501234567\"}' where kind='clients'");
+ const today=(await one(db,'select current_date::text d')).d;await days(db,id(1),[null,null,null,null,40,100,'skip'],today);await days(db,id(2),[95,100,85,90,88,92,100],today);await days(db,id(4),[20,35,40,30,null,45,10],today);
  // The health log on, as npm run health:on:dev sets it, and one new report: the row shows its warning and button.
  await one(db,'select panda_private.health_log_switch(true,true) r');
  await as(db,COACH,()=>db.query('select panda_health_report($1,$2,$3,null)',[id(90),id(1),JSON.stringify({type:'injury',area:'knee',side:'left',started_on:'2026-12-01',effect:'all',note:'Hurts on stairs'})]));
@@ -125,7 +129,7 @@ async function stage({PGlite,bootstrap,migrations,root},html){
   await page.eval("(()=>{const s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important;animation:none!important}';document.head.append(s);return document.fonts.ready.then(()=>true);})()");
   return Object.assign(page,{until,
    size:async(width,height=900)=>{await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await page.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');},
-   go:async(route,ready="!!document.querySelector('#main h1')")=>{await page.eval(`location.hash='#/${route}'`);await until(`PandaPortal.getRoute()==='${route}'&&(${ready})`,route);await sleep(150);},
+   go:async(route,ready="!!document.querySelector('#main h1')")=>{await page.eval(`location.hash='#/${route}'`);await until(`PandaPortal.getRoute()==='${route.split('?')[0]}'&&(${ready})`,route);await sleep(150);},
    inspect:(scope='#main',noScroll='')=>page.eval(`(${inspect})(${JSON.stringify({scope,noScroll})})`),
    shot:async(file,clip)=>{const r=await page.send('Page.captureScreenshot',{format:'png',...(clip?{clip:{...clip,scale:1},captureBeyondViewport:true}:{})});fs.writeFileSync(file,Buffer.from(r.data,'base64'));}});
  }
@@ -147,6 +151,16 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    const own=()=>page.eval("(()=>{const box=n=>document.querySelector('[data-client-row]').children[n].getBoundingClientRect();return box(6).top>=box(5).bottom;})()");
    for(const [width,expected] of [[360,true],[1024,true],[1290,true],[1440,true],[1920,false]]){await page.size(width);assert.equal(await own(),expected,`buttons on their own line, ${language}, ${width} px`);}
    for(const route of PAGES){await page.go(route);for(const width of [1024,1290,1440]){await page.size(width);assert.deepEqual(await page.inspect('body','.table-wrap'),[],`${route}, ${language}, ${width} px`);}}
+   // The coloured list, and one client's page with every part open, from a phone to a wide screen.
+   const some=[360,390,600,768,900,1024,1290,1440,1920];
+   await page.go('coach',"document.querySelectorAll('[data-overview-client]').length===3");
+   for(const width of some){await page.size(width);assert.deepEqual(await page.inspect('body',width<1024?'':'.table-wrap'),[],`overview, ${language}, ${width} px`);}
+   for(const n of [1,2]){
+    await page.go('client?id='+id(n),`!!document.querySelector('[data-client-page="${id(n)}"]')`);
+    await page.eval("document.querySelectorAll('[data-client-part]').forEach(x=>{x.open=true;})");
+    await page.until("document.querySelectorAll('[data-client-part]').length===12&&[...document.querySelectorAll('[data-part-body]')].every(x=>x.innerHTML&&!/Loading…|جار/.test(x.textContent))&&!!document.querySelector('.score-chart')",'every part open');
+    for(const width of some){await page.size(width);assert.deepEqual(await page.inspect('body',width<1024?'':'.table-wrap'),[],`client page ${n}, ${language}, ${width} px`);}
+   }
    // The check itself: with the rules that caused the bug it must report the overlap (in Arabic the button is
    // narrower and just fitted).
    if(language==='en'){
@@ -156,6 +170,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    }
   }
   pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px, and the buttons move to their own line when space is short');
+  pass('In a real browser, English and Arabic: the coloured client list and a client\'s page with all 12 parts open have nothing overlapping or cut off from 360 to 1920 px');
   pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');
  }finally{await s.close();}
 }

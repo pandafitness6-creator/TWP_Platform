@@ -1,6 +1,6 @@
 # Train With Panda: continue from here
 
-Status on 29 December 2026. This file contains no secrets. Keep it that way.
+Status on 30 December 2026. This file contains no secrets. Keep it that way.
 
 **How to use it:** give this file to a new Claude chat, or save it as `docs/CONTINUE.md` in the portal folder, and say:
 
@@ -69,7 +69,7 @@ An online bodybuilding coach (Coach Panda). Two systems:
 2. Prompt 2: Intake check for clients added by hand (portal)
 3. Prompt 3: Security warnings (website)
 4. Prompt 4: Site images (website)
-5. Prompt 5: Client pages (portal)
+5. Prompt 5: Client pages (portal). Built with Part C, don't run it again
 6. Prompt 6: View as client, access and renewals (both)
 7. Prompt 7: Photo and database backups. **Do this before clients upload many photos**
 8. Prompt 8: Handover document
@@ -78,8 +78,8 @@ An online bodybuilding coach (Coach Panda). Two systems:
 **Coach's Phase 1 brief (29 December) changes the portal order:**
 1. Health log: DONE, live and switched on
 2. Part A: Today screen: DONE, live (migration 043)
-3. Part B: scheduled reminders: built on `feat/reminders`, migration 044, on dev. Not merged and not on production yet. Steps in `docs/DEPLOY.md`, section 4g
-4. Part C: coach's traffic-light list, at-risk alerts, one page per client and client profile (includes Prompt 5)
+3. Part B: scheduled reminders: merged to `main` (migration 044). Whether production has it is not recorded here: `npm run db:push:prod` lists it if not. Steps in `docs/DEPLOY.md`, section 4g
+4. Part C: coach's traffic-light list, at-risk alerts, one page per client and client profile (includes Prompt 5): built on `feat/coach-overview`, migration 045, on dev. Not merged and not on production yet. Steps in `docs/DEPLOY.md`, section 4h
 5. Part D: one-screen weekly check-in with voice reply
 6. Access and renewals (Prompt 6): before the first 30-day client expires
 Photo backups (Prompt 7) can go in between, before many clients upload photos.
