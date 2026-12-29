@@ -52,6 +52,11 @@
       "sha256": "81835864e588b713f1db919ff7b4db50f8faa5db000720402443d7bed0022ef2"
     },
     {
+      "path": "CLAUDE.md",
+      "bytes": 4518,
+      "sha256": "71dd7e0be1a385ba5878eeb168fa8fa217ff3a24446f0ba4734e30d496dd7cdc"
+    },
+    {
       "path": "database/FRESH-INSTALL.sql",
       "bytes": 1159957,
       "sha256": "7d93c794a83da7a9b9fd5d79f4a938e73ee5c52975171644963e705d32472447"
@@ -70,6 +75,11 @@
       "path": "docs/ACCEPTANCE.md",
       "bytes": 1189,
       "sha256": "a5be715e116f293a39d495e9acf5711808396d539995cba5b55330cf978a7e7d"
+    },
+    {
+      "path": "docs/CONTINUE.md",
+      "bytes": 20858,
+      "sha256": "4357fc78a41e42dcc451ae4058a05b2f8d059cbb7e3fc2d274740bbf8e82cff1"
     },
     {
       "path": "docs/DEPLOY.md",
