@@ -3,7 +3,7 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, media-backup, live-test, live-health,
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, health-on, health-off, media-backup, live-test, live-health,
 // and the dev-only promo demo actions demo-seed, demo-clear, demo-capture and packages-match-prod.
 // Without a target it stops.
 //
@@ -18,7 +18,7 @@
 // deploy:prod and preview:prod stop unless it is set: production lives in the coach's account.
 //
 // Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach,
-// coach:reset, media:schedule, push:keys, push:schedule), and media:backup:prod, which reads production with a secret key,
+// coach:reset, media:schedule, push:keys, push:schedule, health:on, health:off), and media:backup:prod, which reads production with a secret key,
 // also runs only from what is on origin: the main branch, a clean working tree (no uncommitted or untracked
 // files) and main the same commit as origin/main, fetched just before. configure:prod only writes the local
 // deployment-config.json, so it is not checked.
@@ -34,7 +34,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','media-backup':'media:backup','live-test':'test:live','live-health':'test:live:health','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','health-on':'health:on','health-off':'health:off','media-backup':'media:backup','live-test':'test:live','live-health':'test:live:health','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
 const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep','panda-push'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -186,6 +186,18 @@ async function pushSchedule(t){
   await confirmProduction(t,'create the panda-push key in Vault and schedule notifications (pg_cron: every 15 seconds, and hourly)');
   supabase(['db','query','--linked',`select panda_private.push_schedule('${url}')`],`Scheduling panda-push on ${t.target} (${t.ref})`);
   say(`panda-push is scheduled on ${t.target}.`);
+ }finally{unlink(t);}
+}
+// The health log's switch (migration 041), kept in each environment's own database: off in a new one. Production cannot
+// switch it on while the consent wording is a draft; the database refuses. Open pages follow at their next refresh.
+async function healthSwitch(t,on){
+ const word=on?'on':'off';
+ requirePushedMain(t,`health:${word}:prod`);
+ try{
+  link(t);
+  await confirmProduction(t,`switch the health log ${word.toUpperCase()} for every client and the coach`);
+  supabase(['db','query','--linked',`select panda_private.health_log_switch(${on}${on&&t.target==='dev'?',true':''}) as health_log`],`Switching the health log ${word} on ${t.target} (${t.ref})`);
+  say(`The health log is ${word} on ${t.target}.`);
  }finally{unlink(t);}
 }
 // Makes this environment's own notification (VAPID) keys and stores both as Edge Function secrets. The private key
@@ -342,7 +354,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages}${t.account?' · Cloudflare account '+t.account:''} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'media-backup':mediaBackup,'live-test':liveTest,'live-health':liveHealth,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'health-on':t=>healthSwitch(t,true),'health-off':t=>healthSwitch(t,false),'media-backup':mediaBackup,'live-test':liveTest,'live-health':liveHealth,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
  await actions[action](t);
 }
 main().catch(err=>{

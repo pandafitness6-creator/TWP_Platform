@@ -439,10 +439,17 @@ function watchChat(onChange,onStatus){
  connect();return ()=>{stopped=true;clearTimeout(retry);cleanup();};
 }
 
-// The health log (migration 040, 25-health.js). Read apart from the portal's data and never kept in this browser.
+// The health log (migrations 040 and 041, 25-health.js). Read apart from the portal's data and never kept in this browser.
+// Its on/off switch is in the database and arrives with the account status. Switched off while this page was open: the
+// server says so (PHOFF), and the page follows.
+const healthOn=()=>connected&&access?.health_log===true;
 const healthCommands=new Set(['log','board','report','update','resolve','return','mistake','seen','note']);
-async function healthRPC(command,args={}){if(!connected||!healthCommands.has(command))throw Error('Sign in before opening the health log.');return api('/rest/v1/rpc/panda_health_'+command,{method:'POST',body:args});}
-window.PandaCloud={chatRPC,healthRPC,pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
+async function healthRPC(command,args={}){
+ if(!connected||!healthCommands.has(command))throw Error('Sign in before opening the health log.');
+ try{return await api('/rest/v1/rpc/panda_health_'+command,{method:'POST',body:args});}
+ catch(err){if(err.code==='PHOFF'&&access){access={...access,health_log:false};window.dispatchEvent(new CustomEvent('panda:health'));}throw err;}
+}
+window.PandaCloud={chatRPC,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

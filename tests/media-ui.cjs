@@ -31,7 +31,7 @@ function backend(db,user,log){
   if(p==='/rest/v1/panda_accounts')return [200,(await run(()=>db.query('select * from panda_accounts order by created_at'))).rows];
   if(p==='/rest/v1/panda_records'){const limit=Number(u.searchParams.get('limit')||500),offset=Number(u.searchParams.get('offset')||0);
    return [200,(await run(()=>db.query('select kind,id,owner_id,data,revision::int revision from panda_records order by kind,id limit $1 offset $2',[limit,offset]))).rows];}
-  if(p==='/rest/v1/panda_events'||p.startsWith('/rest/v1/rpc/panda_chat_')||p==='/rest/v1/rpc/panda_health_board')return [200,[]];
+  if(p==='/rest/v1/panda_events'||p.startsWith('/rest/v1/rpc/panda_chat_'))return [200,[]];
   if(p==='/rest/v1/rpc/panda_access_status')return [200,(await run(()=>one(db,'select panda_access_status() s'))).s];
   if(p==='/rest/v1/rpc/panda_save'){log.saves.push(body.changes);
    try{return [200,(await run(()=>one(db,'select panda_save($1::jsonb,$2) r',[JSON.stringify(body.changes),body.label]))).r];}

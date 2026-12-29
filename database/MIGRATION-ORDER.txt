@@ -38,3 +38,4 @@
 202612270038_coach_summary.sql
 202612270039_push_notifications.sql
 202612290040_health_log.sql
+202612290041_health_log_switch.sql

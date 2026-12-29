@@ -114,7 +114,7 @@ export async function openScene(conn,ctx,{user,device,timezone,prefs,route='',cl
    if(p==='/rest/v1/rpc/panda_chat_mark_read'){let b={};try{b=JSON.parse(request.postData||'{}');}catch{}return reply({through_id:String(b.through_id||'0')});}
    if(p==='/rest/v1/rpc/panda_chat_send'){let b={};try{b=JSON.parse(request.postData||'{}');}catch{}
     return reply({id:String(++fakeId),thread_id:b.thread,sender_id:session?.user?.id,body:String(b.message||'').trim(),created_at:new Date(Date.now()+offset).toISOString()});}
-   if(p.startsWith('/rest/v1/rpc/')&&!/\/panda_chat_(contacts|inbox|history|open)$|\/panda_access_status$|\/panda_signup_mapping$/.test(p))return reply({message:'Not available while capturing.'},400);
+   if(p.startsWith('/rest/v1/rpc/')&&!/\/panda_chat_(contacts|inbox|history|open)$|\/panda_access_status$|\/panda_signup_mapping$|\/panda_health_(board|log)$/.test(p))return reply({message:'Not available while capturing.'},400);
    if(method!=='GET'&&!p.startsWith('/rest/v1/rpc/'))return reply({message:'Not available while capturing.'},400);
    if(p==='/rest/v1/panda_records'&&method==='GET'&&u.searchParams.get('order')==='kind.asc,id.asc'){
     const offsetRows=Number(u.searchParams.get('offset')||0),limit=Number(u.searchParams.get('limit')||500);

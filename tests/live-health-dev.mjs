@@ -1,10 +1,12 @@
-// Live test of the health log (migration 040) on the DEV project: npm run test:live:health:dev (scripts/target.mjs,
+// Live test of the health log (migrations 040 and 041) on the DEV project: npm run test:live:health:dev (scripts/target.mjs,
 // which refuses production). Needs the deployed dev portal and the dev secret key in .env.local.
 //
 // It creates a temporary coach and two temporary clients (live-<run>-coach|a|b), checks with their own sign-ins what
 // each can read and write, walks through the pages on a phone-sized screen, deletes client A through the portal's own
 // function, and removes everything again, also after a failure. While it runs, a coach device on dev that has
 // notifications on may get one "A client update needs your attention."
+// Near the end it switches the health log off on dev for about a minute, checks that it is hidden and refused, and puts
+// the switch back as it was, also after a failure.
 // PANDA_LIVE_SHOTS=<folder>: also saves screenshots there. It prints PASS/FAIL lines only: never a key, password or token.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -85,13 +87,17 @@ async function phone(conn,user,language='en'){
 
 async function main(){
  console.log(`Live health log test on dev (${REF}) and ${PORTAL} · run ${RUN}\n`);if(SHOTS)fs.mkdirSync(SHOTS,{recursive:true});
- let conn=null;
+ let conn=null,wasOn=null;
  try{
   const left=await sweep();if(left)console.log(`Removed ${left} leftover live account(s) of an earlier run.`);
+  wasOn=sql('select panda_private.health_on() o')[0].o;need(wasOn,'the health log is off on dev; run npm run health:on:dev first');
   await createCoach();await createClient('a','Sara Live','essential');await createClient('b','Omar Live','coaching');const {a:A,b:B,coach}=users;
-  const wording=lang=>sql(`select panda_private.health_consent_wording('${lang}') w`)[0].w,consent={language:'en',wording:wording('en')};
+  const words=sql('select panda_private.health_consent_current() w')[0].w,consent={language:'en',version:words.version,wording:words.en};
   const entry=o=>({type:'pain',area:'shoulder',side:'right',started_on:day(-10),effect:'harder',note:'',...o}),report=(u,client,e,c=consent,id=uuid())=>rpc(u,'panda_health_report',{p_id:id,p_client:client,p_entry:e,p_consent:c});
 
+  // The coach adds only for a client whose consent is recorded.
+  const early=await report(coach,A.id,entry({area:'neck'}),null);need(!early.ok&&/has not given consent/.test(early.data?.message||''),'the coach added an entry without consent: HTTP '+early.status);
+  need((await must(rpc(coach,'panda_health_log',{p_client:A.id}),'the log')).may_add===false,'the coach is told that adding is possible');
   // 1. Who can read and write what, with their own sign-ins, against the hosted database.
   await refused(report(A,A.id,entry(),null),'A report without consent');
   const b1=await must(report(B,B.id,entry({area:'shoulder',effect:'some',note:'Sore after bench press'})),'client B reports'),a1=await must(report(A,A.id,entry({area:'hip',note:'Tight after running'})),'client A reports');
@@ -138,8 +144,8 @@ async function main(){
   const draft=(await must(as(B,'GET','/rest/v1/panda_records?kind=eq.drafts&select=data'),'the draft'))[0];need(draft?.data.training==='ثلاث جلسات هذا الأسبوع','the check-in draft was not saved');
   await b.run(`$('[data-action="health-new"]').click();const f=await until(()=>$('#modal[open] [data-form="health-entry"]'),'the form');fill(f,{type:'illness',area:'whole_body',side:'none',effect:'harder',consent:true});`);await b.shot('08-client-consent-arabic','.health-consent');
   await b.run(`$('[data-form="health-entry"]').requestSubmit();await until(()=>!$('#modal').open&&all('.health-section [data-health-issue]').length===2,'the report');`);
-  const given=(await must(as(B,'GET','/rest/v1/panda_accounts?select=health_consent'),'consent'))[0].health_consent;need(given.language==='ar'&&given.wording===wording('ar')&&Math.abs(Date.now()-Date.parse(given.given_at))<120000,'the consent was not saved with its wording, language and date');
-  pass('The check-in asks about health and keeps the draft first; the consent is saved with the wording shown, its language and date (Arabic)');
+  const given=(await must(as(B,'GET','/rest/v1/panda_accounts?select=health_consent'),'consent'))[0].health_consent;need(given.language==='ar'&&given.wording===words.ar&&given.version===words.version&&Math.abs(Date.now()-Date.parse(given.given_at))<120000,'the consent was not saved with its wording, language and date');
+  pass('The check-in asks about health and keeps the draft first; the consent is saved with the wording shown, its version, language and date (Arabic)');
 
   // 3. The coach's phone.
   const c=await phone(conn,coach);
@@ -163,13 +169,35 @@ async function main(){
   need(queued.length===1&&queued[0].event==='update'&&queued[0].version===3&&queued[0].ref==='','three reports did not give one notification: '+JSON.stringify(queued));
   pass('Three reports in a row wait as one notification, with nothing about health in it');
 
-  // 5. Delete client and all data.
+  // 5. Switched off: hidden and refused. Then on again, with everything still there.
+  const all=u=>rpc(u,'panda_health_log',{p_client:A.id}).then(r=>r.text),keep=await all(A);sql('select panda_private.health_log_switch(false) r');
+  const off=async(promise,what)=>{const r=await promise;need(!r.ok&&r.data?.code==='PHOFF'&&/switched off/.test(r.data.message),what+' was not refused as switched off: HTTP '+r.status+' '+(r.data?.code||''));};
+  await off(report(A,A.id,entry()),'A report');await off(report(coach,A.id,entry(),null),'An entry by the coach');await off(rpc(B,'panda_health_resolve',{p_issue:b1.id,p_version:1,p_on:day()}),'A change');
+  await off(rpc(A,'panda_health_log',{p_client:A.id}),'The client\'s log');await off(rpc(coach,'panda_health_board'),'The coach\'s overview');await off(rpc(coach,'panda_health_note',{p_issue:a1.id,p_version:1,p_note:'x'}),'A private note');
+  for(const u of [A,coach])for(const t of TABLES)need((await must(as(u,'GET',`/rest/v1/${t}?select=*`),t)).length===0,'rows of '+t+' are readable while it is off');
+  // The same phones, at their next refresh.
+  // A closed dialog keeps its old markup in the page: only what is shown counts.
+  const gone=`{const left=all('a[href="#/health"],[data-action^="health-"],[data-health-warning] *,.health-question').filter(x=>!x.closest('dialog:not([open])')),said=/.{0,40}(health log|السجل الصحي).{0,40}/i.exec(document.body.innerText);if(left.length||said)throw Error('something of the health log is shown at '+location.hash+': '+(said?said[0]:left[0].outerHTML.slice(0,160)));}`;
+  const refresh=`if($('#modal').open)$('#modal [data-action="close"]').click();await PandaCloud.refresh();PandaPortal.render();await new Promise(r=>setTimeout(r,500));`;
+  for(const p of [b,c])await p.run(refresh);const askedB=b.health(),askedC=c.health();
+  await b.run(`location.hash='#/checkins';await until(()=>$('[data-form="checkin"]'),'the check-in');${gone}$('#mobile-nav [data-action="menu"]').click();await until(()=>$('#modal a[href="#/checkins"]'),'the menu');${gone}`);await b.shot('14-off-client-menu');
+  await b.run(`$('#modal [data-action="close"]').click();location.hash='#/health';await until(()=>location.hash==='#/dashboard','sent Home');${gone}`);
+  await c.run(`location.hash='#/clients';await until(()=>$('[data-client-row="${A.id}"]'),'the client list');${gone}`);await c.shot('15-off-coach-client-list',`[data-client-row="${A.id}"]`);
+  await c.run(`location.hash='#/plans';await until(()=>location.hash==='#/plans'&&$('#main h1'),'the plans');const x=document.createElement('button');Object.assign(x.dataset,{action:'plan-edit',id:'plan_strength',type:'programs'});$('#main').append(x);x.click();await until(()=>$('[data-form="editor"]'),'the editor');${gone}$('[data-action="editor-cancel"]').click();$('.notification-btn').click();await until(()=>$('#modal [data-attention-list]'),'the attention list');${gone}$('#modal [data-action="close"]').click();location.hash='#/settings';await until(()=>/Settings/i.test(text('#main h1')),'Settings');if(/Client updates/i.test(text('#main')))throw Error('the alert setting is shown');${gone}`);
+  need(b.health()===askedB&&c.health()===askedC,'the portal asks for the health log while it is off');
+  sql('select panda_private.health_log_switch(true,true) r');need(await all(A)===keep,'entries changed while it was off');await b.run(refresh+`await until(()=>$('a[href="#/health"]'),'the menu entry');`);
+  for(const [n,p] of Object.entries({b,c}))need(!p.errors.length,`script error on phone ${n}: ${p.errors[0]}`);
+  pass('Switched off: clients and the coach see nothing of it (menu, page, check-in, client list, editor, attention list, alert setting), the portal makes no request for it, and the database refuses every entry, change and read; switched on again, every entry is still there');
+
+  // 6. Delete client and all data.
   await must(rpc(coach,'panda_delete_client',{p_user:A.id,p_name:A.name}),'delete client A');
   for(const t of TABLES)need((await must(admin('GET',`/rest/v1/${t}?client_id=eq.${A.id}&select=*`),t)).length===0,'rows left in '+t);
   need((await must(admin('GET',`/rest/v1/panda_health_issues?client_id=eq.${B.id}&select=id`),'client B')).length===2,'client B lost entries');
   pass('"Delete client and all data" removed client A\'s problems, history and notes; client B\'s are still there');
  }catch(err){failed++;console.log('FAIL '+(err&&err.message||err));}
- finally{if(conn)await conn.close();try{await cleanup();}catch(err){failed++;console.log('FAIL Clean-up: '+(err&&err.message||err));}}
+ finally{if(conn)await conn.close();
+  if(wasOn)try{sql('select panda_private.health_log_switch(true,true) r');}catch(err){failed++;console.log('FAIL The switch could not be put back. Run npm run health:on:dev. '+(err&&err.message||err));}
+  try{await cleanup();}catch(err){failed++;console.log('FAIL Clean-up: '+(err&&err.message||err));}}
  console.log(`\n${passed} passed, ${failed} failed.`);process.exitCode=failed?1:0;
 }
 main();

@@ -5,6 +5,8 @@ window.PandaPush=(()=>{'use strict';
 const EVENTS={
  coach:[['message','New messages'],['checkin','Check-ins to review'],['intake','New intakes'],['access','Client access ending soon'],['update','Client updates']],
  client:[['message','Messages from your coach'],['checkin','Check-in reviewed'],['plan','Plan published or updated']]};
+// "Client updates" is the health log's alert (migration 041): no switch for it while the health log is off.
+const eventsOf=role=>EVENTS[role].filter(([k])=>k!=='update'||PandaCloud.healthOn);
 const nav=window.navigator,key=()=>PandaCloud.settings.vapidPublicKey;
 let state={on:false,events:[],busy:false,error:'',note:''},synced='',target='';
 // A tap opened the portal in a new window: /?open=#/page. Kept until the portal is on screen, also through a sign-in.
@@ -63,7 +65,7 @@ async function turnOn(){
 async function turnOff(){const sub=await current();if(sub){await PandaCloud.pushCall('off',{p_endpoint:sub.endpoint});await sub.unsubscribe();}state.on=false;state.events=[];}
 async function choose(event,on){
  const sub=await current();if(!sub)throw Error('Notifications are off on this device. Turn them on again.');
- const events=EVENTS[PandaCloud.account.role].map(([k])=>k).filter(k=>k===event?on:state.events.includes(k));state.events=(await save(sub,events)).events;
+ const events=eventsOf(PandaCloud.account.role).map(([k])=>k).filter(k=>k===event?on:state.events.includes(k));state.events=(await save(sub,events)).events;
 }
 // Signing out: this browser stops at once and its address is removed from the server. The person's other devices keep
 // theirs. tell=false: "Sign out of all devices" has already removed them all (16-cloud.js).
@@ -78,7 +80,7 @@ function body(){
  if(s==='unsupported')return head+'<p class="muted">This browser does not support notifications.</p>';
  if(s==='blocked')return head+'<p class="muted">Notifications are blocked for this site. Allow them in your browser or phone settings, then open this page again.</p>';
  if(!state.on)return head+`<p class="muted">Get an alert on this device when something needs you. Alerts never show names, messages or health details.</p><div class="actions section">${button('on','Turn on notifications',true)}</div>${more}`;
- return head+`<p class="muted">Notifications are on for this device. Choose what you want to hear about.</p><div class="push-events">${EVENTS[PandaCloud.account.role].map(([k,label])=>`<label class="check-label"><input type="checkbox" data-push-event="${k}" ${state.events.includes(k)?'checked':''} ${state.busy?'disabled':''}>${label}</label>`).join('')}</div>${PandaCloud.stay?'':'<p class="caption">To open the right page straight from a notification, turn on “Stay signed in on this device” under Your account.</p>'}<div class="actions section">${button('off','Turn off on this device')}</div>${more}`;
+ return head+`<p class="muted">Notifications are on for this device. Choose what you want to hear about.</p><div class="push-events">${eventsOf(PandaCloud.account.role).map(([k,label])=>`<label class="check-label"><input type="checkbox" data-push-event="${k}" ${state.events.includes(k)?'checked':''} ${state.busy?'disabled':''}>${label}</label>`).join('')}</div>${PandaCloud.stay?'':'<p class="caption">To open the right page straight from a notification, turn on “Stay signed in on this device” under Your account.</p>'}<div class="actions section">${button('off','Turn off on this device')}</div>${more}`;
 }
 const panel=()=>support()==='none'?'':`<section class="panel" data-push-panel>${body()}</section>`;
 function paint(){document.querySelectorAll('[data-push-panel]').forEach(x=>{x.innerHTML=body();window.PandaI18n?.apply(x);});}

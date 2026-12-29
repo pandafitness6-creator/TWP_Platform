@@ -19,7 +19,7 @@ Every script that writes to a Supabase project or to Cloudflare goes through `sc
 
 The plain scripts (`npm run deploy`, `preview`, `configure`, `bootstrap:coach`, `db:push`, `media:schedule`) have no environment and only say which ones to use. Production steps that write show the project and ask you to type the production project ref; anything else, or no answer, stops.
 
-Every production command that writes to production or publishes (`db:push:prod`, `deploy:prod`, `preview:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`), and `media:backup:prod`, also stops, before asking anything, unless production gets exactly what is on GitHub:
+Every production command that writes to production or publishes (`db:push:prod`, `deploy:prod`, `preview:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`, `health:on:prod`, `health:off:prod`), and `media:backup:prod`, also stops, before asking anything, unless production gets exactly what is on GitHub:
 
 - the checkout is on `main` (not another branch, not a detached commit);
 - the working tree is clean: no uncommitted, staged or untracked files (ignored files such as the env files don't count);
@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 40 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 41 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 40 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 41 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -153,7 +153,7 @@ Order for each environment: `db:push`, then `deploy` (functions and page) with `
 
 ## 4d. Notifications and "Stay signed in"
 
-Both are migration 039 (the health report was added by 040). "Stay signed in on this device" is a checkbox on the sign-in form and in Settings, off by default. The session is then kept in the browser instead of the tab, for 30 days after the last use. "Sign out" ends the sign-in and the notifications on that device only. "Sign out of all devices" in Settings (for a lost phone or a shared device), a password change or reset, pausing, archiving or deleting the account ends both on every device: another device notices when it is next opened or brought back into view, or within 5 minutes while it is open. After the person changes their own password, the device they did it on stays signed in.
+Both are migration 039 (the health report was added by 040 and exists only while the health log is on). "Stay signed in on this device" is a checkbox on the sign-in form and in Settings, off by default. The session is then kept in the browser instead of the tab, for 30 days after the last use. "Sign out" ends the sign-in and the notifications on that device only. "Sign out of all devices" in Settings (for a lost phone or a shared device), a password change or reset, pausing, archiving or deleting the account ends both on every device: another device notices when it is next opened or brought back into view, or within 5 minutes while it is open. After the person changes their own password, the device they did it on stays signed in.
 
 Notifications are switched on per device in Settings > Notifications, which has a switch for each kind:
 
@@ -184,27 +184,55 @@ The service worker only shows notifications and opens pages. It has no fetch han
 
 ## 4e. Health log
 
-Migration 040. Clients in every package report injuries, illness, pain and limitations on the **Health log** page; the weekly check-in links to it. It is separate from the intake questionnaire, which stays locked as the original record. It needs no setting, key or schedule of its own.
+Migrations 040 and 041. Clients in every package report injuries, illness, pain and limitations on the **Health log** page; the weekly check-in links to it. It is separate from the intake questionnaire, which stays locked as the original record. It needs no key or schedule of its own.
+
+**Switch: ON on dev, OFF on production.** The switch is in each environment's own database and is off in a new one.
+
+- `npm run health:on:<env>` and `npm run health:off:<env>` set it. No deploy is needed. The production commands have the usual checks and ask for the project ref.
+- While it is off, clients and the coach see nothing of it: no menu entry or page, no check-in question, no attention items or warnings, and no "Client updates" switch. The portal does not ask for it, and the database refuses every new entry and change.
+- Open pages follow at their next refresh, when the tab is opened or brought back into view. A report sent from a page that has not refreshed yet is refused.
+- Switching it off keeps the entries. They come back when it is switched on, and "Delete client and all data" removes them either way.
+- Switching it on adds "Client updates" to every coach device that has notifications on, also where the coach had turned that one off.
+- `health:on:prod` stops while the current consent wording is a draft. Dev is allowed to use the draft.
+- In an emergency it can also be switched off in the SQL Editor: `select panda_private.health_log_switch(false);`
 
 - **Data.** `panda_health_issues` (each problem as it is now), `panda_health_history` (a copy of every version) and `panda_health_notes` (the coach's private note, what is waiting, when it was seen). Nobody writes to them directly; the `panda_health_*` functions check the person, the values and the version. A client reads only their own problems and history. Nothing a client can read changes when the coach marks a report as seen.
 - **What the coach sees.** New reports, problems that got worse and problems that came back stay on the attention list until marked as seen. The database decides what is worse: training is affected more than before, or one side has become both. The training, cardio and nutrition editors, the client's settings, the client list, the calculator, "Add to client plan" and assigning a supplement plan show the current problems of every client concerned. They never stop a save.
+- **Consent before the coach adds.** The coach can add an entry only for a client whose consent is recorded: in the health log, or in a submitted intake (migration 032). Otherwise the coach sees the reason instead of the button. An intake submitted before 032 has no recorded consent and does not count.
 - **When it cannot load** every one of these places says so. It never shows "no problems" instead.
-- **Notification.** "A client update needs your attention." It never mentions health. After one is sent, no other follows until the coach has marked the reports as seen or an hour has passed. The switch in Settings is "Client updates"; devices that already had notifications on get it switched on once, by the migration.
+- **Notification.** "A client update needs your attention." It never mentions health. After one is sent, no other follows until the coach has marked the reports as seen or an hour has passed. The switch in Settings is "Client updates", added to the coach's devices when the health log is switched on.
 - **Not in the data export.** "Export data" and "Restore data export" do not contain the health log. Supabase's database backups do.
 - **Deletion.** "Delete client and all data" removes the problems, history, private notes and consent. There is no automatic deletion after a client is archived.
 
 **Live test on dev (`npm run test:live:health:dev`).** Never on production. Same needs as the live media test (section 7), and Google Chrome. It creates a temporary coach and two clients, checks what each can read and write, uses the pages on a phone-sized screen, deletes one client through the portal and removes everything again. A coach device on dev with notifications on may get one alert while it runs.
 
-**Consent: DRAFT FOR LEGAL REVIEW.** Before the first report the client agrees once to this statement. The exact wording shown, its language and the time are saved in `panda_accounts.health_consent`.
+**Consent: DRAFT FOR LEGAL REVIEW.** Before the first report the client agrees once to this statement (version 1). The exact wording shown, its version, its language and the time are saved in `panda_accounts.health_consent`.
 
 > I agree that Train With Panda stores the health information I add to this health log, and that my coach uses it to plan and adjust my coaching.
 
-The form shows "DRAFT · for legal review" beside it. Before production, have the wording approved in both languages. Then:
+The form shows "DRAFT · for legal review" beside it while the newest version is a draft. The wordings are rows in `panda_private.health_consents`, one per version with both languages. They cannot be changed or removed. The portal always shows the newest.
 
-1. Put the approved text in `CONSENT` in `src/js/25-health.js` and in `panda_private.health_consent_wording()` through a new migration (change migration 040 itself only if it has not been applied to production). The two must match exactly; a test checks it.
-2. Set `CONSENT_DRAFT` to `false` in `src/js/25-health.js`.
+**Adding the approved text.** Create a new migration with both approved texts, add it to `database/MIGRATION-ORDER.txt` and `database/FRESH-INSTALL.sql`, and raise the migration counts here, in `database/README.md` and in `tests/verify.cjs`:
 
-Questions for the review: whether the client can withdraw the consent, how long the log is kept after a client leaves, and whether the coach may add an entry for a client who has not agreed yet (today this is possible, and the entry shows "Added by coach").
+```sql
+insert into panda_private.health_consents(version,en,ar,draft)
+values(2,'Approved English text','Approved Arabic text',false)
+on conflict (version) do nothing;
+```
+
+No portal code changes. If the review approves version 1 as it is, add the same words as version 2 with `draft` false. Clients who already agreed keep the exact wording they accepted and are not asked again.
+
+**Switching it on in production, later.** Only after the wording is approved in both languages:
+
+1. Add the approved text in a new migration, as above. Run `npm test`, `npm run db:push:dev` and `npm run test:live:health:dev`.
+2. Commit, merge into `main` and push.
+3. `npm run db:push:prod`. The dry run should list only the new migration.
+4. `npm run health:on:prod`. It should answer `"health_log": "on"` and `"consent_is_draft": false`.
+5. Reload the portal as the coach: the health button is on the Clients page, and "Client updates" is in the notification settings.
+
+To undo: `npm run health:off:prod`.
+
+Questions for the review: whether the client can withdraw the consent, how long the log is kept after a client leaves, whether clients who agreed to an earlier version must agree again (today they are not asked), and whether the consent in the intake covers entries the coach adds.
 
 ## 5. Create the initial coach
 
@@ -321,7 +349,9 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to notifications and "Stay signed in" (migration 039).** Apply it with `npm run db:push:<env>` BEFORE deploying the app from the same release; the older app keeps working with it in place. It stops with "review migration 039" and changes nothing if migration 017 or 022 is missing. It adds tables only the database functions can reach, triggers on messages, records and accounts that queue notifications and never stop or delay a save, and ends an account's sessions when it is paused or archived. "Sign out" still ends only the device it is used on; "Sign out of all devices" is new in Settings. Then follow section 4d. Safe to re-run.
 
-**Updating to the health log (migration 040).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-push` function, which has the new notification text). The older app keeps working with the migration in place. It stops with "review migration 040" and changes nothing if migration 039 is missing. It patches two functions of 039: after any re-run of 039, re-run 040. See section 4e for the consent wording, which must be approved before production.
+**Updating to the health log (migration 040).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-push` function, which has the new notification text). The older app keeps working with the migration in place. It stops with "review migration 040" and changes nothing if migration 039 is missing. It patches two functions of 039: after any re-run of 039, re-run 040, then 041.
+
+**Updating to the health log switch (migration 041).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. After it the health log is off, also on a database where 040 was already in use; run `npm run health:on:dev` on dev. Production stays off until the steps in section 4e. The older app keeps working with it in place, and an app deployed before the migration shows no health log. It stops with "review migration 041" and changes nothing if 040 is missing. After any re-run of 022, 039 or 040, re-run 041. Safe to re-run: the switch and the wordings stay as they are.
 
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
@@ -437,7 +467,7 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Client access is ending soon." → `صلاحية وصول أحد العملاء تنتهي قريباً.`
   - "Your check-in has been reviewed." → `تمت مراجعة متابعتك.`
   - "Your coach updated your plan." → `حدّث مدربك خطتك.`
-- The health log (`AR` in `src/js/25-health.js`, migration 040). The consent statement is also a DRAFT FOR LEGAL REVIEW, in both languages (section 4e):
+- The health log (`AR` in `src/js/25-health.js`, migrations 040 and 041). The consent statement (version 1 in migration 041) is also a DRAFT FOR LEGAL REVIEW, in both languages (section 4e):
   - "I agree that Train With Panda stores the health information I add to this health log, and that my coach uses it to plan and adjust my coaching." → `أوافق على أن تحتفظ Train With Panda بالمعلومات الصحية التي أضيفها إلى هذا السجل الصحي، وأن يستخدمها مدربي لتخطيط تدريبي وتعديله.`
   - "This is not medical advice, and your coach may not see it right away. In an emergency, call your local emergency number or get medical help now." → `هذه ليست نصيحة طبية، وقد لا يطّلع مدربك عليها فوراً. في حالات الطوارئ، اتصل برقم الطوارئ المحلي أو اطلب المساعدة الطبية الآن.`
   - "Health log" → `السجل الصحي`
@@ -519,7 +549,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "DRAFT · for legal review" → `مسودة · قيد المراجعة القانونية`
   - "You are asked once. The wording, language and date are saved." → `نطلب ذلك مرة واحدة. يُحفظ النص واللغة والتاريخ.`
   - "Consent given on" → `مُنحت الموافقة في`
-  - "The client has not given consent in the health log yet." → `لم يمنح العميل موافقته في السجل الصحي بعد.`
+  - "Consent given in the intake questionnaire." → `مُنحت الموافقة في استبيان البداية.`
+  - "You can’t add a problem yet. This client has not given consent in the intake questionnaire or the health log." → `لا يمكنك إضافة مشكلة بعد. لم يمنح هذا العميل موافقته في استبيان البداية ولا في السجل الصحي.`
   - "Saved to your health log." → `حُفظ في سجلك الصحي.`
   - "Saved to the client’s health log." → `حُفظ في السجل الصحي للعميل.`
   - "Anything changed with your health?" → `هل تغيّر شيء في صحتك؟`
@@ -527,7 +558,7 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Open the health log" → `فتح السجل الصحي`
   - "Back to your check-in" → `العودة إلى متابعتك`
   - "You are viewing the client’s page. Open the health log from Clients to add or mark an entry." → `أنت تعرض صفحة العميل. افتح السجل الصحي من صفحة العملاء لإضافة إدخال أو تعليمه.`
-  - "The health log works in the online coaching portal. It is not part of this demo." → `يعمل السجل الصحي في بوابة التدريب عبر الإنترنت. وهو ليس جزءاً من هذا العرض التجريبي.`
+  - "The health log is switched off." → `السجل الصحي متوقف حالياً.`
   - "New report" → `بلاغ جديد`
   - "Got worse" → `ازدادت سوءاً`
   - "Is back" → `عادت`

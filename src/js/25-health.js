@@ -1,14 +1,14 @@
-/* Health log (migration 040): injuries, illness, pain and limitations a client reports, separate from the locked
+/* Health log (migrations 040 and 041): injuries, illness, pain and limitations a client reports, separate from the locked
    intake. It is read by its own two calls, after the page is drawn, never with the portal's data: it is not in
    PandaServices, exports, localStorage or the activity list, and it leaves this file's memory at sign-out.
-   When it cannot be read the page says so. "No problems" is only ever shown for an answer that arrived. */
+   When it cannot be read the page says so. "No problems" is only ever shown for an answer that arrived.
+   It has an on/off switch in the database (041). While on() is false nothing here draws, loads or sends anything. */
 window.PandaHealth=(()=>{'use strict';
 const C=PandaCloud,U=PandaUI,{esc:e,icon,btn,tag,field,area,select,date}=U;
 const SAFETY='This is not medical advice, and your coach may not see it right away. In an emergency, call your local emergency number or get medical help now.';
-// DRAFT FOR LEGAL REVIEW, both languages; the Arabic also awaits a native speaker. The same strings as
-// health_consent_wording() in migration 040: the server saves the wording only if the two match.
-// CONSENT_DRAFT shows the DRAFT mark beside the statement: set it to false once the wording is approved.
-const CONSENT={en:'I agree that Train With Panda stores the health information I add to this health log, and that my coach uses it to plan and adjust my coaching.',ar:'أوافق على أن تحتفظ Train With Panda بالمعلومات الصحية التي أضيفها إلى هذا السجل الصحي، وأن يستخدمها مدربي لتخطيط تدريبي وتعديله.'},CONSENT_DRAFT=true;
+// The consent statement comes with the log (consent_ask: the newest version in panda_private.health_consents), so approved
+// text needs a migration only. The DRAFT mark shows while that version is marked as a draft.
+const on=()=>C.healthOn;
 // ARABIC: a DRAFT awaiting a native speaker's check, listed in docs/DEPLOY.md.
 const AR={
  [SAFETY]:'هذه ليست نصيحة طبية، وقد لا يطّلع مدربك عليها فوراً. في حالات الطوارئ، اتصل برقم الطوارئ المحلي أو اطلب المساعدة الطبية الآن.',
@@ -28,10 +28,10 @@ const AR={
  'Since':'منذ','Resolved on':'انتهت في','Added by coach':'أضافه المدرب','History':'السجل السابق','Reported':'تم الإبلاغ','Updated':'تم التحديث','Marked as resolved':'حُددت كمنتهية','You':'أنت','Coach':'المدرب','Client':'العميل',
  'Loading the health log…':'جار تحميل السجل الصحي…','The health log could not be loaded. This does not mean it is empty.':'تعذّر تحميل السجل الصحي. لا يعني ذلك أنه فارغ.','Try again':'حاول مرة أخرى',
  'Your consent':'موافقتك','DRAFT · for legal review':'مسودة · قيد المراجعة القانونية','You are asked once. The wording, language and date are saved.':'نطلب ذلك مرة واحدة. يُحفظ النص واللغة والتاريخ.',
- 'Consent given on':'مُنحت الموافقة في','The client has not given consent in the health log yet.':'لم يمنح العميل موافقته في السجل الصحي بعد.',
+ 'Consent given on':'مُنحت الموافقة في','Consent given in the intake questionnaire.':'مُنحت الموافقة في استبيان البداية.','You can’t add a problem yet. This client has not given consent in the intake questionnaire or the health log.':'لا يمكنك إضافة مشكلة بعد. لم يمنح هذا العميل موافقته في استبيان البداية ولا في السجل الصحي.',
  'Saved to your health log.':'حُفظ في سجلك الصحي.','Saved to the client’s health log.':'حُفظ في السجل الصحي للعميل.',
  'Anything changed with your health?':'هل تغيّر شيء في صحتك؟','Injuries, illness, pain or a new limitation go in your health log. Your check-in is saved as a draft first.':'أضف الإصابات أو الأمراض أو الآلام أو القيود الجديدة إلى سجلك الصحي. تُحفظ متابعتك كمسودة أولاً.','Open the health log':'فتح السجل الصحي','Back to your check-in':'العودة إلى متابعتك',
- 'You are viewing the client’s page. Open the health log from Clients to add or mark an entry.':'أنت تعرض صفحة العميل. افتح السجل الصحي من صفحة العملاء لإضافة إدخال أو تعليمه.','The health log works in the online coaching portal. It is not part of this demo.':'يعمل السجل الصحي في بوابة التدريب عبر الإنترنت. وهو ليس جزءاً من هذا العرض التجريبي.',
+ 'You are viewing the client’s page. Open the health log from Clients to add or mark an entry.':'أنت تعرض صفحة العميل. افتح السجل الصحي من صفحة العملاء لإضافة إدخال أو تعليمه.','The health log is switched off.':'السجل الصحي متوقف حالياً.',
  'New report':'بلاغ جديد','Got worse':'ازدادت سوءاً','Is back':'عادت','Mark as seen':'تحديد كمقروء','Marked as seen.':'تم التحديد كمقروء.','Seen on':'اطّلعت عليه في','Private note · only you can see it':'ملاحظة خاصة · لا يراها غيرك','Save private note':'حفظ الملاحظة الخاصة','Private note saved.':'حُفظت الملاحظة الخاصة.',
  'New health report':'بلاغ صحي جديد','Health problem got worse':'ازدادت مشكلة صحية سوءاً','Health problem is back':'عادت مشكلة صحية','Reports may be waiting. Try again.':'قد تكون هناك بلاغات بانتظارك. حاول مرة أخرى.','Health log could not be loaded':'تعذّر تحميل السجل الصحي','Checking the health log…':'جار التحقق من السجل الصحي…',
  'Current health problems':'مشكلات صحية حالية','These clients use this plan. Check it against their health log. You can still save.':'يستخدم هؤلاء العملاء هذه الخطة. راجعها وفق سجلهم الصحي. لا يزال بإمكانك الحفظ.','Check the plan against the health log. You can still save.':'راجع الخطة وفق السجل الصحي. لا يزال بإمكانك الحفظ.',
@@ -50,7 +50,7 @@ const WHY={new:'New report',worse:'Got worse',returned:'Is back'},WHY_LONG={new:
 const arabic=()=>window.PandaExperience?.get().language==='ar';
 const t=en=>arabic()?AR[en]||en:en,comma=()=>arabic()?'، ':', ';
 const today=()=>PandaSeed.day();
-const isCoach=()=>C.mode!=='demo'&&C.account?.role==='coach';
+const isCoach=()=>C.account?.role==='coach';
 const where=i=>t(AREA[i.area]||i.area)+(i.side==='none'?'':comma()+t(SIDE[i.side]||i.side));
 const summary=i=>where(i)+' · '+t(TYPE[i.type]||i.type)+' · '+t(EFFECT[i.effect]||i.effect);
 const moment=x=>new Date(x).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
@@ -70,7 +70,7 @@ async function loadLog(client){
  if(ask!==logAsk||C.account?.user_id!==who)return;log=next;paint();
 }
 function loadBoard(force=false,maxAge=30000){
- if(!isCoach()||!C.ready)return Promise.resolve();
+ if(!isCoach()||!on())return Promise.resolve();
  if(boardRun&&!force)return boardRun;
  if(!force&&board.status==='ready'&&Date.now()-board.at<maxAge)return Promise.resolve();
  const ask=++boardAsk,who=C.account.user_id;if(board.status!=='ready')board={...emptyBoard(),status:'loading'};
@@ -111,23 +111,22 @@ function body(view){
  const {issues,consent}=log.data,list=status=>issues.filter(i=>i.status===status),current=list('current'),past=list('resolved'),mistakes=list('mistake');
  // The coach's waiting entries come first.
  const waits=i=>view==='coach'&&(log.data.notes||[]).some(x=>x.issue_id===i.id&&x.attention)?0:1;current.sort((a,b)=>waits(a)-waits(b));past.sort((a,b)=>waits(a)-waits(b));
- const add=view==='preview'?'':btn('health-new',icon('plus')+e(t(view==='coach'?'Add a problem':'Report a problem')),true);
+ const mayAdd=view!=='coach'||log.data.may_add===true,add=view==='preview'?'':!mayAdd?`<p class="notice" data-health-no-consent>${e(t('You can’t add a problem yet. This client has not given consent in the intake questionnaire or the health log.'))}</p>`:btn('health-new',icon('plus')+e(t(view==='coach'?'Add a problem':'Report a problem')),true);
  const section=(title,rows,none)=>`<section class="panel health-section"><div class="panel-head"><h2>${e(t(title))}</h2></div>${rows.map(i=>card(i,view)).join('')||`<p class="muted">${e(t(none))}</p>`}</section>`;
- return (add?`<div class="actions health-add">${add}</div>`:'')+section('Current problems',current,'No current problems in the health log.')+section('Past problems',past,'No past problems in the health log.')
+ return (!mayAdd?add:add?`<div class="actions health-add">${add}</div>`:'')+section('Current problems',current,'No current problems in the health log.')+section('Past problems',past,'No past problems in the health log.')
   +(mistakes.length?`<details class="panel health-mistakes" ${mistakes.some(i=>!waits(i))?'open':''}><summary>${e(t('Entered by mistake'))} (${mistakes.length})</summary><div class="section">${mistakes.map(i=>card(i,view)).join('')}</div></details>`:'')
-  +(view==='preview'?'':consent?`<details class="health-consent-record"><summary>${e(t('Consent given on')+' '+moment(consent.given_at))}</summary><p class="section" data-no-translate dir="auto" lang="${e(consent.language)}">${e(consent.wording)}</p></details>`:view==='coach'?`<p class="caption">${e(t('The client has not given consent in the health log yet.'))}</p>`:'');
+  +(view==='preview'?'':consent?`<details class="health-consent-record"><summary>${e(t('Consent given on')+' '+moment(consent.given_at))}</summary><p class="section" data-no-translate dir="auto" lang="${e(consent.language)}">${e(consent.wording)}</p></details>`:view==='coach'&&mayAdd?`<p class="caption">${e(t('Consent given in the intake questionnaire.'))}</p>`:'');
 }
 function paint(){for(const root of document.querySelectorAll('[data-health-root]'))if(root.dataset.client===log.client&&!U.editing(root)){root.innerHTML=body(root.dataset.view);U.enhance(root);}}
 const root=(client,view)=>`<div data-health-root data-client="${e(client)}" data-view="${view}" class="stack">${log.client===client?body(view):`<p class="notice" role="status">${e(t('Loading the health log…'))}</p>`}</div>`;
 // The client's page (26-portal.js puts the heading above it). Drawn at once; the log follows.
 function page(client){
- if(C.mode==='demo'||!C.ready)return `<div class="stack section">${safety()}<p class="notice">${e(t('The health log works in the online coaching portal. It is not part of this demo.'))}</p></div>`;
  const view=isCoach()?'preview':'client';
  if(log.client!==client||log.status==='error'||log.status==='idle'||log.status==='ready'&&Date.now()-log.at>15000)setTimeout(()=>{if(document.querySelector('#main [data-health-root]')?.dataset.client===client)loadLog(client);},0);
  return `<div class="stack section">${safety()}${fromCheckin?`<div class="actions"><a class="btn" href="#/checkins">${icon('back')}${e(t('Back to your check-in'))}</a></div>`:''}<p class="caption">${e(t(view==='preview'?'You are viewing the client’s page. Open the health log from Clients to add or mark an entry.':'Your intake questionnaire stays as you sent it. Changes since then belong here.'))}</p>${root(client,view)}</div>`;
 }
 function openClient(client){
- if(!isCoach())throw Error('Only the coach can do this.');
+ if(!isCoach())throw Error('Only the coach can do this.');if(!on())throw Error('The health log is switched off.');
  if(log.client!==client){logAsk++;log={...emptyLog(),client,status:'loading'};}
  U.modal(t('Health log')+' · '+nameOf(client),`<p class="caption">${e(t('The intake questionnaire is the original record. This log holds what changed since.'))}</p><div class="section">${root(client,'coach')}</div>`);
  return loadLog(client);
@@ -137,8 +136,8 @@ function openClient(client){
 const issue=id=>log.data?.issues.find(i=>i.id===id);
 const formOf=(kind,data,inner,submit)=>`<form data-form="${kind}" ${Object.entries(data).map(([k,v])=>`data-${k}="${e(v)}"`).join(' ')}>${inner}<p class="form-error" role="alert"></p><div class="form-actions">${btn('health-back',e(t('Cancel')))}<button class="btn primary" type="submit">${e(t(submit))}</button></div></form>`;
 function entryForm(mode,i){
- const coach=isCoach(),v=i||{type:'',area:'',side:'',started_on:today(),effect:'',note:''},pick=map=>[['',t('Choose…')],...Object.entries(map).map(([k,x])=>[k,t(x)])],lang=arabic()?'ar':'en';
- const ask=!coach&&!log.data.consent?`<fieldset class="health-consent"><legend>${e(t('Your consent'))}</legend>${CONSENT_DRAFT?tag(t('DRAFT · for legal review'),'warning'):''}<label class="check-label"><input type="checkbox" name="consent" value="${lang}" required><span data-no-translate lang="${lang}">${e(CONSENT[lang])}</span></label><p class="caption">${e(t('You are asked once. The wording, language and date are saved.'))}</p></fieldset>`:'';
+ const coach=isCoach(),v=i||{type:'',area:'',side:'',started_on:today(),effect:'',note:''},pick=map=>[['',t('Choose…')],...Object.entries(map).map(([k,x])=>[k,t(x)])],lang=arabic()?'ar':'en',words=log.data.consent_ask;
+ const ask=!coach&&!log.data.consent?`<fieldset class="health-consent"><legend>${e(t('Your consent'))}</legend>${words.draft?tag(t('DRAFT · for legal review'),'warning'):''}<label class="check-label"><input type="checkbox" name="consent" value="${lang}" required><span data-no-translate lang="${lang}">${e(words[lang])}</span></label><p class="caption">${e(t('You are asked once. The wording, language and date are saved.'))}</p></fieldset>`:'';
  U.modal(t(mode==='report'?(coach?'Add a problem':'Report a problem'):mode==='return'?'It’s back':'Change this entry'),
   (coach?(mode==='report'?`<p class="caption">${e(t('The client sees this entry, marked “Added by coach”.'))}</p>`:''):safety())+(mode==='return'?`<p class="section">${e(t('The same entry opens again. Describe how it is now.'))}</p>`:'')
   +formOf('health-entry',{mode,client:log.client,id:i?.id||crypto.randomUUID(),version:i?.version||0},`<div class="form-grid section">${select(t('What is it?'),'type',v.type,pick(TYPE),'required')}${select(t('Body area'),'area',v.area,pick(AREA),'required')}${select(t('Side'),'side',v.side,pick(SIDE),'required')}${field(t('When did it start?'),'started_on',v.started_on,'date',`required max="${today()}"`)}${select(t('Effect on training'),'effect',v.effect,pick(EFFECT),'required')}${area(t('Note · optional, up to 2,000 characters'),'note',v.note,'maxlength="2000" dir="auto"')}</div>${ask}`,mode==='report'?(coach?'Add to the health log':'Send to your coach'):mode==='return'?'Reopen this entry':'Save changes'));
@@ -161,7 +160,7 @@ async function submit(f){
  if(f.dataset.form==='health-resolve')await C.healthRPC('resolve',{p_issue:id,p_version:version,p_on:d.resolved_on});
  else{
   if(['type','area','side','effect','started_on'].some(k=>!d[k]))throw Error('This entry is not complete.');
-  const entry={type:d.type,area:d.area,side:d.side,started_on:d.started_on,effect:d.effect,note},consent=d.consent?{language:d.consent,wording:CONSENT[d.consent]}:null;
+  const entry={type:d.type,area:d.area,side:d.side,started_on:d.started_on,effect:d.effect,note},ask=log.data.consent_ask,consent=d.consent?{language:d.consent,version:ask?.version,wording:ask?.[d.consent]}:null;
   if(mode==='report')await C.healthRPC('report',{p_id:id,p_client:client,p_entry:entry,p_consent:consent});
   else await C.healthRPC(mode==='return'?'return':'update',{p_issue:id,p_version:version,p_entry:entry,p_consent:consent});
  }
@@ -193,16 +192,16 @@ async function action(a,el){
 
 // --- The coach's attention list and the plan warnings -----------------------------------------------------------------------
 function attentionItems(){
- if(!isCoach())return [];
+ if(!isCoach()||!on())return [];
  if(board.status==='error')return [{id:'health-log',kind:'action',icon:'health',title:t('Health log could not be loaded'),detail:t('Reports may be waiting. Try again.'),cta:t('Try again'),action:'health-board-retry',data:{id:'board'}}];
  return board.items.filter(i=>i.attention).map(i=>({id:'health-log:'+i.id,kind:'action',icon:'health',title:t(WHY_LONG[i.attention])+' · '+nameOf(i.client_id),detail:summary(i),cta:t('Open the health log'),action:'health-open',data:{id:i.client_id}}));
 }
-const checking=()=>isCoach()&&['idle','loading'].includes(board.status);
+const checking=()=>isCoach()&&on()&&['idle','loading'].includes(board.status);
 // clients: everyone the plan or the dialog affects. 'page' lists each with a button, 'dialog' without one (it would
 // replace the dialog and what was typed in it), 'row' is one line in the client list. Never blocks anything.
-function warning(clients,kind='page',follow=''){if(!isCoach()||(!clients.length&&!follow))return '';loadBoard(false,60000);return `<div data-health-warning="${kind}" data-clients="${e(clients.join(','))}" ${follow?`data-follow="${e(follow)}"`:''}>${warningBody(clients,kind)}</div>`;}
+function warning(clients,kind='page',follow=''){if(!isCoach()||!on()||(!clients.length&&!follow))return '';loadBoard(false,60000);return `<div data-health-warning="${kind}" data-clients="${e(clients.join(','))}" ${follow?`data-follow="${e(follow)}"`:''}>${warningBody(clients,kind)}</div>`;}
 function warningBody(clients,kind){
- if(!clients.length)return '';
+ if(!clients.length||!on())return '';
  if(board.status==='error')return kind==='row'?`<span class="caption health-row danger">${e(t('Health log could not be loaded'))}</span>`:`<div class="notice danger"><p>${e(t(kind==='page'?'The health log could not be loaded. The clients on this plan may have health problems. You can still save.':'The health log could not be loaded. This client may have health problems. You can still save.'))}</p><div class="actions section">${btn('health-board-retry',e(t('Try again')))}</div></div>`;
  if(board.status!=='ready')return `<span class="caption">${e(t('Checking the health log…'))}</span>`;
  const current=board.items.filter(i=>i.status==='current'),hits=clients.map(id=>[id,current.filter(i=>i.client_id===id)]).filter(([,list])=>list.length);
@@ -212,7 +211,7 @@ function warningBody(clients,kind){
 }
 // After an assignment was saved from the client list: what to add to "Assignment saved.", or nothing.
 function assignedNote(client){
- if(!isCoach())return '';if(board.status==='error')return t('The health log could not be loaded. This client may have health problems.');
+ if(!isCoach()||!on())return '';if(board.status==='error')return t('The health log could not be loaded. This client may have health problems.');
  return board.items.some(i=>i.client_id===client&&i.status==='current')?t('This client has current health problems. Check the plan against the health log.'):'';
 }
 function fillWarnings(){for(const el of document.querySelectorAll('[data-health-warning]')){const next=warningBody(el.dataset.clients.split(',').filter(Boolean),el.dataset.healthWarning);if(el._shown!==next){el._shown=next;el.innerHTML=next;}}}
@@ -221,8 +220,8 @@ document.addEventListener('change',event=>{const name=event.target.name,box=name
 function CSS_NAME(name){return String(name).replace(/[^\w-]/g,'');}
 
 // --- The weekly check-in --------------------------------------------------------------------------------------------------------
-const checkinQuestion=()=>{fromCheckin=false;return `<section class="notice health-question"><p><strong>${e(t('Anything changed with your health?'))}</strong></p><p>${e(t('Injuries, illness, pain or a new limitation go in your health log. Your check-in is saved as a draft first.'))}</p><div class="actions section">${btn('checkin-health',icon('health')+e(t('Open the health log')))}</div></section>`;};
+const checkinQuestion=()=>{fromCheckin=false;return !on()?'':`<section class="notice health-question"><p><strong>${e(t('Anything changed with your health?'))}</strong></p><p>${e(t('Injuries, illness, pain or a new limitation go in your health log. Your check-in is saved as a draft first.'))}</p><div class="actions section">${btn('checkin-health',icon('health')+e(t('Open the health log')))}</div></section>`;};
 
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {CONSENT,SAFETY,AR,t,page,openClient,submit,action,attentionItems,checking,warning,assignedNote,checkinQuestion,loadBoard,get board(){return board.status;},set fromCheckin(v){fromCheckin=v;}};
+return {SAFETY,AR,t,get on(){return on();},page,openClient,submit,action,attentionItems,checking,warning,assignedNote,checkinQuestion,loadBoard,get board(){return board.status;},set fromCheckin(v){fromCheckin=v;}};
 })();
