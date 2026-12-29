@@ -85,7 +85,7 @@ function days(){
 }
 
 // --- Sending -----------------------------------------------------------------------------------------------------------------
-function accept(r){base={client:r.client_id,data:{today:r.today,yesterday:r.yesterday,streak:r.streak}};answers++;problem=false;stale=false;loadedOn=localDay();}
+function accept(r){base={client:r.client_id,data:{today:r.today,yesterday:r.yesterday,streak:r.streak,remind:r.remind===true}};answers++;problem=false;stale=false;loadedOn=localDay();}
 const REASON={closed:'That day is closed now. You can log today and yesterday.',plan:'Your plan has changed. The card now shows the new plan.',busy_limit:'Both Busy Days are used this week. New ones start on Monday.'};
 function flush(){
  if(run)return run;if(!me()||!queue.length)return Promise.resolve();
@@ -148,6 +148,8 @@ function parts(){
  const dated=new Date(s.day+'T12:00:00Z').toLocaleDateString(arabic()?'ar-AE':'en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
  out.head=`<div class="today-tabs" role="group" aria-label="${e(t('Which day'))}">${['today','yesterday'].map(k=>`<button type="button" data-today="view" data-key="${k}" aria-pressed="${view===k}">${e(t(k==='today'?'Today':'Yesterday'))}</button>`).join('')}</div>
 <p class="caption">${e(dated)}</p><h2>${e(cheer(s,isToday))}</h2><p class="today-streak">${icon('flame')}<span>${e(isToday?streakText(d.streak):t('You can still fill in yesterday until midnight.'))}</span></p>${mine()?'':`<p class="caption">${e(t('You are viewing the client’s day. Only the client can log it.'))}</p>`}`;
+ // Reminders are offered once, with the first day after one that was logged (25-reminders.js).
+ out.offer=mine()&&isToday&&base.data.remind?window.PandaReminders?.offer()||'':'';
  out.busy=!p.busy?'':`<div class="today-line today-busy ${s.busy?'is-on':''}"><div><strong>${icon('moon')}${e(t('Busy Day'))}</strong><p class="caption">${e(s.busy?t('Smaller targets. 80% keeps your streak.'):s.busy_left<1?t('Both Busy Days are used this week. New ones start on Monday.'):t('Short on time? Use smaller targets.')+' '+t(s.busy_left>1?'2 left this week.':'1 left this week.'))}</p></div>${button('busy','<span aria-hidden="true"></span>',{on:s.busy,cls:'today-switch',off:!s.busy&&s.busy_left<1,name:t('Busy Day')})}</div>`;
  // The counters show what the score counts: on a Busy Day fewer meals, and no supplements around an optional workout.
  const pills=p.supplements||[],counted=asked(s),taken=pills.filter(x=>s.supplements[x.k]).length;
@@ -165,7 +167,7 @@ function parts(){
  return {s,out};
 }
 function ringOf(v){const x=v??0;return `<div class="ring today-ring" ${v===null?'hidden':''} role="img" aria-label="${e(t('Daily score'))}: ${x}%"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle class="value" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="${314.16*(1-x/100)}"/></svg><div class="ring-label" aria-hidden="true"><strong>${x}%</strong><small>${e(t('Daily score'))}</small></div></div>`;}
-const PARTS=['busy','supplements','meals','steps','water','workout','foot'];
+const PARTS=['offer','busy','supplements','meals','steps','water','workout','foot'];
 function inside(){
  if(!base||base.client!==shownClient)return problem?`<div class="today-wait"><p role="status">${e(t(queue.length?'No connection. Your taps are kept on this device and saved when you are back online.':'Your day could not be loaded.'))}</p><button type="button" class="btn" data-today="retry">${e(t('Try again'))}</button></div>`:`<div class="today-wait"><p role="status">${e(t('Loading your day…'))}</p></div>`;
  const {s,out}=parts();
@@ -194,6 +196,12 @@ function paint(){
   el.innerHTML=out[k];el.hidden=!out[k];
   if(at?.today)[...el.querySelectorAll('[data-today]')].find(x=>x.dataset.today===at.today&&x.dataset.key===at.key&&x.dataset.value===at.value)?.focus({preventScroll:true});
  }
+}
+
+// A reminder was tapped: Home opens at the card, as soon as it is drawn.
+function show(tries=100){
+ const root=document.querySelector('#main [data-today-root] [data-part]')&&document.querySelector('#main [data-today-root]');
+ if(root)setTimeout(()=>root.scrollIntoView({block:'start'}),60);else if(tries>0)setTimeout(()=>show(tries-1),100);
 }
 
 // --- Taps -------------------------------------------------------------------------------------------------------------------------
@@ -249,5 +257,5 @@ function busyRead(c,d){
  if(Object.keys(b).length)c.busy_day=b;else delete c.busy_day;
 }
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,card,refresh,settle,score,slotOptions,busyFields,busyRead,asksMeals:client=>!missing&&base?.client===client&&!!base.data.today.plan.meals,get waiting(){return queue.length;}};
+return {AR,t,card,show,offered(){if(base){base.data.remind=false;paint();}},refresh,settle,score,slotOptions,busyFields,busyRead,asksMeals:client=>!missing&&base?.client===client&&!!base.data.today.plan.meals,get waiting(){return queue.length;}};
 })();

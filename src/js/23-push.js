@@ -12,10 +12,13 @@ let state={on:false,events:[],busy:false,error:'',note:''},synced='',target='';
 // A tap opened the portal in a new window: /?open=#/page. Kept until the portal is on screen, also through a sign-in.
 const valid=url=>/^#\/[a-z-]*(\?peer=[0-9a-f-]{36})?$/.test(url||'');
 {const q=new URLSearchParams(location.search);if(q.has('open')){if(valid(q.get('open')))target=q.get('open');history.replaceState(null,'',location.pathname+location.hash);}}
-function take(){const url=target;target='';return url;}
+// #/today is a reminder: Home, at the Today card (25-today.js).
+const place=url=>{if(url!=='#/today')return url;window.PandaToday?.show();return '#/dashboard';};
+function take(){const url=target;target='';return place(url);}
 async function open(url){
  if(!valid(url))return;
  if(!PandaCloud.ready){target=url;return;}
+ url=place(url);
  const s=PandaServices.preferences();
  if(PandaCloud.account.role==='coach'&&s.role!=='coach'){if(!PandaPortal.mayLeave())return;await PandaServices.commit(x=>{x.preferences.role='coach';},'Opened coach workspace');PandaPortal.resetView(false);}
  if(location.hash!==url){location.hash=url;return;}
@@ -72,7 +75,8 @@ async function choose(event,on){
 async function detach(tell=true){state={on:false,events:[],busy:false,error:'',note:''};synced='';try{await within((async()=>{const sub=await current();if(sub)await Promise.all([sub.unsubscribe(),tell&&PandaCloud.pushCall('off',{p_endpoint:sub.endpoint}).catch(()=>{})]);})(),3000);}catch{}}
 
 const button=(action,label,primary)=>`<button type="button" class="btn ${primary?'primary':''}" data-push-action="${action}" ${state.busy?'disabled aria-busy="true"':''}>${label}</button>`;
-function body(){
+function body(){return main()+(window.PandaReminders?.body(state.on&&support()==='ok')||'');}
+function main(){
  const s=support(),head='<div class="panel-head"><h2>Notifications</h2></div>';
  const more=state.error?`<p class="form-error" role="alert">${PandaUI.esc(state.error)}</p>`:state.note?`<p class="caption" role="status">${PandaUI.esc(state.note)}</p>`:'';
  if(s==='install')return head+'<p class="muted">On iPhone and iPad, add the portal to your Home Screen first:</p><ol class="push-steps"><li>Tap Share in your browser. It may be under the ••• menu.</li><li>Choose “Add to Home Screen”, then “Add”.</li><li>Open Panda from your Home Screen and sign in.</li><li>Come back to Settings and turn on notifications.</li></ol>';
@@ -82,7 +86,7 @@ function body(){
  if(!state.on)return head+`<p class="muted">Get an alert on this device when something needs you. Alerts never show names, messages or health details.</p><div class="actions section">${button('on','Turn on notifications',true)}</div>${more}`;
  return head+`<p class="muted">Notifications are on for this device. Choose what you want to hear about.</p><div class="push-events">${eventsOf(PandaCloud.account.role).map(([k,label])=>`<label class="check-label"><input type="checkbox" data-push-event="${k}" ${state.events.includes(k)?'checked':''} ${state.busy?'disabled':''}>${label}</label>`).join('')}</div>${PandaCloud.stay?'':'<p class="caption">To open the right page straight from a notification, turn on “Stay signed in on this device” under Your account.</p>'}<div class="actions section">${button('off','Turn off on this device')}</div>${more}`;
 }
-const panel=()=>support()==='none'?'':`<section class="panel" data-push-panel>${body()}</section>`;
+const panel=()=>support()==='none'?'':`<section class="panel" data-push-panel>${window.PandaReminders?.load(),body()}</section>`;
 function paint(){document.querySelectorAll('[data-push-panel]').forEach(x=>{x.innerHTML=body();window.PandaI18n?.apply(x);});}
 async function run(task){
  if(state.busy)return;state={...state,busy:true,error:'',note:''};

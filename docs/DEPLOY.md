@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 43 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 44 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 43 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 44 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -166,6 +166,7 @@ Notifications are switched on per device in Settings > Notifications, which has 
 | Health report that is new, worse or back (section 4e) | Coach, one until the coach has looked or an hour has passed | Overview |
 | Check-in reviewed | Client | Check-ins |
 | Plan published, updated or assigned | Client, 10 minutes after the last change | That plan |
+| A reminder the client chose (section 4g) | Client, at the chosen time, only while it is still open | Today card, or check-ins |
 
 The wording is fixed and generic (`supabase/functions/panda-push/handler.js`). A conversation gives one notification until it is read, or until an hour has passed. The browser's own push service (Google, Microsoft, Mozilla or Apple) delivers the notifications; their content is encrypted for the device.
 
@@ -249,6 +250,24 @@ Migration 043. The client logs the day on Home: supplements, meals, steps, water
 - **Not in the data export.** "Export data" contains steps and water, not `panda_days`. Supabase's database backups contain everything.
 
 **Live test on dev (`npm run test:live:today:dev`).** Never on production. Same needs as the health log's live test. It creates a temporary coach and a Starter, a Pro and an Elite client, logs a day with each on a phone-sized screen, and removes everything again. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots; `PANDA_LIVE_OLD=<address of an earlier dev deployment>` also compares how fast Home is.
+
+## 4g. Reminders
+
+Migration 044. A client can ask for a friendly notification when something of the day is still open. It uses the notifications of section 4d and the Today screen of section 4f, and needs no key, schedule or switch of its own. For clients nothing changes until they choose a reminder.
+
+- **Settings > Notifications.** Off by default. Kinds: supplements, steps, finish today's log, and the weekly check-in. Only what the package and plans include is shown, so the check-in is Elite only. The client picks a time for each, from 07:00 to 21:30 in half hours. The choices belong to the account and count for every device with notifications on.
+- **The offer.** After the first logged day the Today card asks once, with "Choose reminders" and "No thanks". It stays until one of the two is tapped, and then never comes back.
+- **Pause.** For 1 day, 1 week or until a date. Reminders start again by themselves.
+- **Just before sending** the database checks everything again (`panda_private.reminder_left`): the task is still open, the client is active, set up, started and not expired, reminders are not paused, and the day is not a completed Busy Day.
+- **What counts as done.** Steps: the target. Supplements: the morning ones, from 12:00 also those around the workout, from 17:00 also the evening ones. The log: everything has an answer; a meal marked "Missed" is an answer. Check-in: one was sent this week (Monday to Sunday). It is only asked for on the client's check-in day.
+- **At most 2 a day**, on the client's own calendar. On the check-in day one of the 2 is kept for the check-in while it is open. Messages, reviews and plan notifications do not count and are never held back.
+- **Quiet from 22:00 to 07:00** in the client's time zone, the one on their profile, or else the portal's default.
+- **Never late, never twice.** Sending starts within 30 minutes of the chosen time or not at all, and a phone that is off gets it within an hour of that time or not at all. A reminder that may have arrived is not tried again, so in a rare fault one is lost rather than sent twice.
+- **Text.** Four fixed lines in `supabase/functions/panda-push/handler.js`. They name no supplement, number, food or health detail.
+
+To stop all reminders and keep the other notifications, run this in the SQL Editor: `create or replace function panda_private.reminder_queue(p_at timestamptz default now()) returns integer language sql set search_path='' as 'select 0';`. Re-run migration 044 to bring them back; the clients' choices are kept.
+
+**Live test on dev (`npm run test:live:reminders:dev`).** Never on production. Same needs as the other live tests, and notifications must be scheduled on dev (`npm run push:schedule:dev`). It creates a temporary coach and three clients, registers real push addresses at Mozilla's public push service, reads what arrives there, and removes everything again. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
 
 ## 5. Create the initial coach
 
@@ -373,6 +392,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to the Today screen (migration 043).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration shows Home without the card. It adds two tables and a trigger on activity records, and changes no existing row. It stops with "review migration 043" and changes nothing if 010 or 022 is missing. Safe to re-run.
 
+**Updating to reminders (migration 044).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-push` function, which has the reminder texts). The older app keeps working with the migration in place, and an app deployed before the migration shows Settings without reminders. No reminder is sent until a client chooses one. `push:schedule` does not have to run again. It adds two tables, replaces `panda_push_take()` and `push_kick()` of 039 and `day_answer()` of 043, and changes no existing row. It stops with "review migration 044" and changes nothing if 039, 040 or 043 is missing. After any re-run of 039, 040 or 043, re-run 044. Safe to re-run.
+
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
 - The intake consent statement and note (migration 032 and `src/js/25-intake.js`), plus the coach's consent lines (INTAKE-DESIGN.md §1.10).
@@ -415,6 +436,38 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "There are no unfinished setup steps to complete." → `لا توجد خطوات إعداد غير مكتملة.`
 - On the contact page, for packages without check-ins: "Use Messages for private conversations with your coach. Your plans and progress remain in their own sections." → `استخدم الرسائل للمحادثات الخاصة مع مدربك. تبقى خططك وتقدمك في أقسامها.`
 - The parts of the meal and food windows with numbers or names in them (`src/js/26-portal.js`, "DRAFT"): "Protein / Carbs / Fat / Fiber N g" → `البروتين N غ`, `الكربوهيدرات N غ`, `الدهون N غ`, `الألياف N غ`; "Selected · 80 g" and "Reference · 100 g" → `الكمية المختارة · 80 غ`, `الحصة المرجعية · 100 غ`; "Fibre: not available for every ingredient. Energy is calculated from protein, carbohydrate and fat." → `الألياف: غير متاحة لكل المكونات. تُحسب الطاقة من البروتين والكربوهيدرات والدهون.`; the photo description "NAME · serving illustration" → `NAME · صورة توضيحية للتقديم`; for screen readers "Nutrition facts for NAME, 80 g" → `القيم الغذائية: NAME، 80 غ`, and in `src/js/09-i18n.js` "Protein N percent of calculated energy, …" → `من الطاقة المحسوبة: البروتين N٪، الكربوهيدرات N٪، الدهون N٪`; the unit "Prawns" → `حبة روبيان`; in the nutrition PDF "Targets and planned totals are separate. Fibre total: not available for every ingredient." → `الأهداف وإجماليات الخطة منفصلة. إجمالي الألياف: غير متاح لكل المكونات.`, and in the grocery list "… one complete day. Multiply quantities only for the number of days you will repeat this variant." → `يوم كامل واحد. اضرب الكميات فقط في عدد الأيام التي ستكرر فيها هذا اليوم.`
+- Reminders (`AR` in `src/js/25-reminders.js`, migration 044):
+  - "Reminders" → `التذكيرات`
+  - "Supplements" → `المكملات`
+  - "Steps" → `الخطوات`
+  - "Finish today’s log" → `إكمال سجل اليوم`
+  - "Weekly check-in" → `المتابعة الأسبوعية`
+  - "On your check-in day" → `في يوم متابعتك`
+  - "Choose what you would like a friendly reminder for, and when." → `اختر ما تود أن نذكّرك به بلطف، ومتى.`
+  - "At most 2 a day, never between 22:00 and 07:00, and none for what is already done." → `تذكيران في اليوم كحد أقصى، ولا شيء بين 22:00 و07:00، ولا تذكير بما أنجزته.`
+  - "Time" → `الوقت`
+  - "Your time zone:" → `منطقتك الزمنية:`
+  - "Turn on notifications on this device first. Then you can choose friendly reminders here." → `فعّل الإشعارات على هذا الجهاز أولاً، ثم يمكنك اختيار تذكيرات لطيفة هنا.`
+  - "Reminders arrive only on devices where notifications are on." → `تصل التذكيرات فقط إلى الأجهزة التي فُعّلت عليها الإشعارات.`
+  - "Take a break" → `خذ استراحة`
+  - "Ill, travelling or fasting? Pause your reminders. They start again by themselves." → `مريض أو مسافر أو صائم؟ أوقف التذكيرات مؤقتاً، وستعود تلقائياً.`
+  - "Pause for 1 day" → `إيقاف ليوم واحد`
+  - "Pause for 1 week" → `إيقاف لأسبوع`
+  - "Start again on" → `تعود في`
+  - "Pause until this date" → `إيقاف حتى هذا التاريخ`
+  - "Paused. Reminders start again on" → `التذكيرات متوقفة مؤقتاً. تعود في`
+  - "Start again now" → `استئناف الآن`
+  - "Choose a date from tomorrow up to a year from now." → `اختر تاريخاً من الغد وحتى سنة من الآن.`
+  - "Loading your reminders…" → `جار تحميل تذكيراتك…`
+  - "Your reminders could not be loaded." → `تعذّر تحميل تذكيراتك.`
+  - "Try again" → `إعادة المحاولة`
+  - "Saved" → `تم الحفظ`
+  - "That could not be saved. Please try again." → `تعذّر الحفظ. حاول مرة أخرى.`
+  - "Would a friendly reminder help?" → `هل يفيدك تذكير لطيف؟`
+  - "You choose what and when. At most 2 a day, never at night." → `أنت تختار ماذا ومتى. تذكيران في اليوم كحد أقصى، ولا شيء ليلاً.`
+  - "Choose reminders" → `اختيار التذكيرات`
+  - "No thanks" → `لا، شكراً`
+  - "All right. You can turn reminders on in Settings at any time." → `حسناً. يمكنك تفعيل التذكيرات من الإعدادات في أي وقت.`
 - The Today card and the coach's fields for it (`AR` in `src/js/25-today.js`, migration 043). The streak is also a draft: "3-day streak" → `سلسلتك: 3 أيام متتالية`, with `يوم واحد`, `يومان متتاليان` and `يوماً متتالياً` for other numbers.
   - "Today" → `اليوم`
   - "Yesterday" → `أمس`
@@ -562,6 +615,10 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Client access is ending soon." → `صلاحية وصول أحد العملاء تنتهي قريباً.`
   - "Your check-in has been reviewed." → `تمت مراجعة متابعتك.`
   - "Your coach updated your plan." → `حدّث مدربك خطتك.`
+  - "A small step from your plan is ready for you." → `خطوة صغيرة من خطتك بانتظارك.`
+  - "Time for some fresh air? Your day has room for it." → `ما رأيك ببعض الهواء النقي؟ في يومك متسع لذلك.`
+  - "Got a minute? Your Today card is ready for you." → `هل لديك دقيقة؟ بطاقة اليوم جاهزة لك.`
+  - "It is your check-in day. Your coach looks forward to hearing from you." → `اليوم موعد متابعتك. مدربك يتطلع إلى سماع أخبارك.`
 - The health log (`AR` in `src/js/25-health.js`). The consent statement is not in this list: the business owner approved it in both languages (section 4e):
   - "This is not medical advice, and your coach may not see it right away. In an emergency, call your local emergency number or get medical help now." → `هذه ليست نصيحة طبية، وقد لا يطّلع مدربك عليها فوراً. في حالات الطوارئ، اتصل برقم الطوارئ المحلي أو اطلب المساعدة الطبية الآن.`
   - "Health log" → `السجل الصحي`

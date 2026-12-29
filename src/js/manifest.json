@@ -90,6 +90,9 @@
     "file": "25-today.js"
   },
   {
+    "file": "25-reminders.js"
+  },
+  {
     "file": "26-portal.js"
   }
 ]

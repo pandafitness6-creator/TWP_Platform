@@ -1,4 +1,4 @@
-// Train With Panda · panda-push: sends the notifications waiting in the queue (migration 039).
+// Train With Panda · panda-push: sends the notifications waiting in the queue (migrations 039 and 044).
 // Plain JavaScript so the same module runs in Deno and in the Node test suite (tests/push.cjs).
 //
 // Called by pg_cron through pg_net, only when something is due, with the random key kept in Vault in the
@@ -18,12 +18,17 @@ export const TEXT = {
  'coach.update': {en: 'A client update needs your attention.', ar: 'هناك تحديث من أحد العملاء يحتاج إلى انتباهك.'},
  'client.message': {en: 'You have a new message.', ar: 'لديك رسالة جديدة.'},
  'client.checkin': {en: 'Your check-in has been reviewed.', ar: 'تمت مراجعة متابعتك.'},
- 'client.plan': {en: 'Your coach updated your plan.', ar: 'حدّث مدربك خطتك.'}
+ 'client.plan': {en: 'Your coach updated your plan.', ar: 'حدّث مدربك خطتك.'},
+ // Reminders the client asked for (migration 044). They name nothing the client takes, eats or measures, and blame no one.
+ 'client.reminder.supplements': {en: 'A small step from your plan is ready for you.', ar: 'خطوة صغيرة من خطتك بانتظارك.'},
+ 'client.reminder.steps': {en: 'Time for some fresh air? Your day has room for it.', ar: 'ما رأيك ببعض الهواء النقي؟ في يومك متسع لذلك.'},
+ 'client.reminder.log': {en: 'Got a minute? Your Today card is ready for you.', ar: 'هل لديك دقيقة؟ بطاقة اليوم جاهزة لك.'},
+ 'client.reminder.checkin': {en: 'It is your check-in day. Your coach looks forward to hearing from you.', ar: 'اليوم موعد متابعتك. مدربك يتطلع إلى سماع أخبارك.'}
 };
 // The same four push services the database accepts (migration 039).
 const SERVICES = /^https:\/\/(fcm\.googleapis\.com|([a-z0-9-]+\.)+push\.services\.mozilla\.com|([a-z0-9-]+\.)+notify\.windows\.com|([a-z0-9-]+\.)+push\.apple\.com)\//;
 const ROUNDS = 10;           // at most 200 queue rows per call; the next call takes the rest
-const TTL = 86400;           // a device that is off gets it within a day, or not at all
+const TTL = 86400;           // a device that is off gets it within a day, or not at all; a reminder brings its own, an hour at most
 
 export function createHandler({env, fetch: fetcher = fetch, timeout = 10000}) {
  const base = String(env.SUPABASE_URL || '').replace(/\/$/, '');
@@ -42,19 +47,20 @@ export function createHandler({env, fetch: fetcher = fetch, timeout = 10000}) {
 
  // 'sent', 'gone' (the push service no longer knows the device), 'retry' or 'failed'.
  async function send(row, device, key, seen) {
-  const words = TEXT[row.role + '.' + row.event];
+  const reminder = row.event === 'reminder', words = TEXT[row.role + '.' + row.event + (reminder ? '.' + row.ref : '')];
   if (!words || !SERVICES.test(device.endpoint)) return 'failed';
   const tag = row.event + (row.ref ? ':' + row.ref : '');
   const message = JSON.stringify({title: TITLE, body: words[device.language] || words.en, lang: device.language, tag, url: row.url});
   try {
    const res = await fetcher(device.endpoint, {method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(timeout), body: await encrypt(message, device),
-    headers: {Authorization: await vapidHeader(device.endpoint, {key, publicKey, subject}), 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm', TTL: String(TTL), Urgency: 'high'}});
+    headers: {Authorization: await vapidHeader(device.endpoint, {key, publicKey, subject}), 'Content-Type': 'application/octet-stream', 'Content-Encoding': 'aes128gcm', TTL: String(reminder ? Math.max(1, Math.min(3600, Number(row.ttl) || 1)) : TTL), Urgency: 'high'}});
    await res.body?.cancel?.();
    seen[res.status] = (seen[res.status] || 0) + 1;
    if (res.status >= 200 && res.status < 300) return 'sent';
    if (res.status === 404 || res.status === 410) return 'gone';
    return res.status === 429 || res.status >= 500 ? 'retry' : 'failed';
-  } catch {seen.network = (seen.network || 0) + 1; return 'retry';}
+   // No answer: it may have arrived. Another notification is tried again; a reminder is never sent twice.
+  } catch {seen.network = (seen.network || 0) + 1; return reminder ? 'failed' : 'retry';}
  }
 
  return async function handle(req) {

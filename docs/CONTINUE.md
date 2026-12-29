@@ -33,7 +33,9 @@ An online bodybuilding coach (Coach Panda). Two systems:
 ## 2. Live and working
 
 - Website to portal connection: the signing key was fixed on the server on 28 December (`PANDA_SIGNUP_KEY` holds only the part after `prod1:`). **A full live test purchase is still not confirmed**
-- Migrations 001 to 039 on production
+- Migrations 001 to 043 on production
+- Health log: live and **switched on** (migrations 040 to 042). The legal review of the consent is still open
+- Today screen: live (migration 043). Clients log the day on Home and see a daily score
 - Private photo storage, "Delete client and all data" (keeps invoices)
 - Phone and laptop notifications, "Stay signed in", sign out per device
 - Fast loading: small separate image files
@@ -63,7 +65,7 @@ An online bodybuilding coach (Coach Panda). Two systems:
 - [ ] Two-step login on the Supabase, Cloudflare, GitHub and Stripe accounts
 
 ### With Claude Code, in this order
-1. Prompt 1: Health log (portal)
+1. Prompt 1: Health log (portal). DONE
 2. Prompt 2: Intake check for clients added by hand (portal)
 3. Prompt 3: Security warnings (website)
 4. Prompt 4: Site images (website)
@@ -74,9 +76,9 @@ An online bodybuilding coach (Coach Panda). Two systems:
 9. Prompt 9: Referral program (website, plan first). It can run next to a portal prompt
 
 **Coach's Phase 1 brief (29 December) changes the portal order:**
-1. Health log: built, migrations 040 to 042. Confirm that it is live and switched on in production (`npm run health:on:prod`)
-2. Part A: Today screen: built on `feat/today-screen`, migration 043, on dev. Not merged and not on production yet
-3. Part B: scheduled reminders
+1. Health log: DONE, live and switched on
+2. Part A: Today screen: DONE, live (migration 043)
+3. Part B: scheduled reminders: built on `feat/reminders`, migration 044, on dev. Not merged and not on production yet. Steps in `docs/DEPLOY.md`, section 4g
 4. Part C: coach's traffic-light list, at-risk alerts, one page per client and client profile (includes Prompt 5)
 5. Part D: one-screen weekly check-in with voice reply
 6. Access and renewals (Prompt 6): before the first 30-day client expires
@@ -86,7 +88,7 @@ Portal prompts must run one after another, not at the same time. A website promp
 
 ### Later ideas
 - Coach can reset his own password safely (email link + authenticator code)
-- Weekly check-in reminder, then optional meal reminders (off by default, never "you missed a meal")
+- Meal reminders (off by default, never "you missed a meal"). The weekly check-in reminder is part of Part B
 - Expiry emails 14, 7 and 2 days before access ends
 - Mobile app, only when clients ask for it. Decided 28 December: for now clients add the portal to their Home Screen
 
@@ -337,7 +339,7 @@ tests, risks, size of the work and the decisions you need from
 me and the coach. Then stop.
 ```
 
-### Prompt 10: Daily tracking, from the coach's Phase 1 brief. Part A is being built directly; use Parts B, C and D for the next steps
+### Prompt 10: Daily tracking, from the coach's Phase 1 brief. Parts A and B are built; use Parts C and D for the next steps
 *What it does: plans the Today screen, reminders, traffic-light list and one-screen check-in as one system. It builds nothing.*
 
 ```

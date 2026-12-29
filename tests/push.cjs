@@ -175,7 +175,7 @@ async function handler({root},pass){
  assert.deepEqual(got.find(m=>m.lang==='en'),{title:'Train With Panda',body:'You have a new message.',lang:'en',tag:'message:t1',url:'#/messages?peer='+COACH});assert(got.some(m=>m.body==='لديك رسالة جديدة.'));
  assert.doesNotMatch(logs.join('\n'),/https?:|kkkk|sb_secret/);assert(!logs.join('\n').includes(priv));
  const guide=fs.readFileSync(path.join(root,'docs/DEPLOY.md'),'utf8');for(const t of Object.values(TEXT))assert(guide.includes(`"${t.en}" → \`${t.ar}\``),t.en);
- pass('panda-push answers only the scheduled call\'s key; messages are encrypted for the device (RFC 8291 test vector) and signed with this portal\'s key; the text is one of seven fixed lines in English or Arabic; logs hold no address or key; 404/410 deletes a device, 429/5xx is tried again');
+ pass('panda-push answers only the scheduled call\'s key; messages are encrypted for the device (RFC 8291 test vector) and signed with this portal\'s key; the text is one of the fixed lines in English or Arabic; logs hold no address or key; 404/410 deletes a device, 429/5xx is tried again');
 }
 
 function worker(root,pass){
