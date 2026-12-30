@@ -27,7 +27,8 @@ const users={};
 
 // --- HTTP and SQL ---------------------------------------------------------------------------------------------------
 async function http(method,pathname,{headers={},json}={}){
- const res=await fetch(URL_+pathname,{method,headers:{...headers,...(json!==undefined?{'Content-Type':'application/json'}:{})},...(json!==undefined?{body:JSON.stringify(json)}:{})});
+ // Reading and deleting can be repeated safely when the connection drops.
+ const ask=async left=>{try{return await fetch(URL_+pathname,{method,headers:{...headers,...(json!==undefined?{'Content-Type':'application/json'}:{})},...(json!==undefined?{body:JSON.stringify(json)}:{})});}catch(err){if(!left||!['GET','DELETE'].includes(method))throw err;await new Promise(x=>setTimeout(x,4000));return ask(left-1);}};const res=await ask(5);
  const text=await res.text();let data=null;try{data=text?JSON.parse(text):null;}catch{}
  return {status:res.status,ok:res.ok,data,text};
 }
@@ -64,10 +65,11 @@ async function createClient(key,name,package_id,fresh=false){
  changes.push({kind:'supplements',id:made.user_id,data:{...pills?.data,id:made.user_id,items:PILLS.map(([name,dose,timing],i)=>({id:'live_'+i,name,dose,timing,purpose:'',notes:'',status:'active'}))},revision:pills?.revision||0});
  await must(rpc(users.coach,'panda_save',{changes,label:'Live test'}),'complete the set-up');
 }
-async function sweep(){let n=0;for(const r of await must(admin('GET','/rest/v1/panda_accounts?username=like.live-*&select=user_id,username'),'look for leftovers'))if(LEFTOVER.test(r.username)){await admin('DELETE','/auth/v1/admin/users/'+r.user_id);n++;}return n;}
+async function dropPhotos(id){const list=await admin('POST','/storage/v1/object/list/progress-photos',{json:{prefix:id,limit:1000,offset:0}}),names=(Array.isArray(list.data)?list.data:[]).filter(o=>o.id).map(o=>id+'/'+o.name);if(names.length)await must(admin('DELETE','/storage/v1/object/progress-photos',{json:{prefixes:names}}),'delete the test photos');}
+async function sweep(){let n=0;for(const r of await must(admin('GET','/rest/v1/panda_accounts?username=like.live-*&select=user_id,username'),'look for leftovers'))if(LEFTOVER.test(r.username)){await dropPhotos(r.user_id);await admin('DELETE','/auth/v1/admin/users/'+r.user_id);n++;}return n;}
 async function cleanup(){
  // Photo files first: deleting an account leaves its files behind.
- for(const u of Object.values(users))if(u.id&&u!==users.coach){const list=await admin('POST','/storage/v1/object/list/progress-photos',{json:{prefix:u.id,limit:1000,offset:0}}),names=(Array.isArray(list.data)?list.data:[]).filter(o=>o.id).map(o=>u.id+'/'+o.name);if(names.length)await must(admin('DELETE','/storage/v1/object/progress-photos',{json:{prefixes:names}}),'delete the test photos');}
+ for(const u of Object.values(users))if(u.id&&u!==users.coach)await dropPhotos(u.id);
  const ids=Object.values(users).map(u=>u.id).filter(Boolean);
  for(const id of ids){const r=await admin('DELETE','/auth/v1/admin/users/'+id);if(!r.ok&&r.status!==404)console.log('  could not delete a live account: HTTP '+r.status);}
  let left=(await must(admin('GET',`/rest/v1/panda_accounts?username=like.live-${RUN}-*&select=user_id`),'check accounts')).length;
