@@ -162,6 +162,13 @@ async function sizes(page,language){
   await page.eval('new Promise(done=>{addEventListener("popstate",()=>done(true),{once:true});setTimeout(()=>done(true),400);PandaUI.close();})');
  }
 }
+// A window that opens in the same moment as another one closes: the browser reports the closing later. The start password
+// of a new client must still be there, and must be gone when its own window closes.
+async function secret(page){
+ const read="new Promise(done=>setTimeout(()=>{const x=document.querySelector('[name=\"issued_password\"]');done([document.querySelector('#modal').open,x?.value||'',document.body.classList.contains('modal-open')]);},300))";
+ await page.eval("PandaUI.modal('Add a client','<form></form>');PandaUI.close();PandaPortal.render();PandaAccountUI.credentials('new.client','Start-Password-1');");
+ assert.deepEqual(await page.eval(read),[true,'Start-Password-1',true]);await page.eval('PandaUI.close()');assert.deepEqual(await page.eval(read),[false,'',false]);
+}
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const s=await stage({PGlite,bootstrap,migrations,root},html);
  assert(s,'The layout check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
@@ -176,7 +183,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    // Each of the five tabs at the bottom of the coach's phone opens the page it names ("Plans" opened Messages).
    await page.size(390);for(const [name,route] of [['Clients','clients'],['Messages','messages'],['Plans','all-plans'],['Library','sources'],['Overview','coach']]){const word={Clients:'العملاء',Messages:'الرسائل',Plans:'الخطط',Library:'المكتبة',Overview:'نظرة عامة'};
     await page.eval(`[...document.querySelectorAll('#mobile-nav a')].find(a=>a.innerText.trim()===${JSON.stringify(language==='ar'?word[name]:name)}).click()`);await page.until(`PandaPortal.getRoute()==='${route}'`,`the ${name} tab opens ${route}`);}
-   await sizes(page,language);
+   await sizes(page,language);if(language==='en')await secret(page);
    // The coloured list, and one client's page with every part open, from a phone to a wide screen.
    const some=[360,390,600,768,900,1024,1290,1440,1920];
    await page.go('coach',"document.querySelectorAll('#main [data-client-row]').length===2");
@@ -195,6 +202,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    }
   }
   pass('In a real browser, English and Arabic: on a phone the coach\'s five tabs open the page they name');
+  pass('In a real browser: the start password of a new client is shown when the form before it has just closed, and is wiped when its own window closes');
   pass('In a real browser on a phone, English and Arabic: every coach page, the page of one client, the plan editors and the dialogs have text of at least 14 px and controls of at least 48 px, Save plan stays in view, and arrows point the way the language reads');
   pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px');
   pass('In a real browser, English and Arabic: the Overview and a client\'s page with all six parts open have nothing overlapping or cut off from 360 to 1920 px');

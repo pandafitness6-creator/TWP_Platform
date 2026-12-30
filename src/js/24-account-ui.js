@@ -120,7 +120,8 @@ async function withFeedback(el,task){const button=el.matches?.('form')?el.queryS
  document.addEventListener('change',event=>{const el=event.target;if(!el.matches?.('[data-auth-stay]'))return;try{C.setStay(el.checked);U.toast(el.checked?'You will stay signed in on this device.':'You will be signed out when you close this tab.');}catch(err){el.checked=C.stay;U.toast(err.message,'error');}});
  document.addEventListener('change',event=>{const el=event.target;if(!el.matches?.('[data-auth-client]')||!el.value)return;withFeedback(el,async()=>{if(!window.PandaPortal.mayLeave())return;await PandaServices.commit(s=>{s.preferences.client_id=el.value;s.preferences.role='client';},'Previewed client portal');U.close();window.PandaPortal.resetView();});});
  window.addEventListener('panda:cloud-status',()=>{document.querySelectorAll('[data-sync-status]').forEach(x=>{x.textContent=statusLabel();x.dataset.state=C.status;});if(['signed-out','password-required','restoring','offline'].includes(C.status))redraw();});
- $('#modal').addEventListener('close',()=>{const secret=$('[name="issued_password"]');if(secret){secret.value='';secret.removeAttribute('value');}});
+ // The browser reports a closing a moment later: by then the next window may be open, with the password in it.
+ $('#modal').addEventListener('close',()=>{if($('#modal').open)return;const secret=$('[name="issued_password"]');if(secret){secret.value='';secret.removeAttribute('value');}});
  window.PandaAccountUI={gate,menu,accountPart,setup,credentials,access,settings,statusLabel,supportContact,accessBanner};
 })();
 

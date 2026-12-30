@@ -603,8 +603,8 @@
     },
     {
       "path": "src/js/22-ui.js",
-      "bytes": 34604,
-      "sha256": "f23890138ed66f357ce42a50bb3b53b231bcb68273731e815937873bd200c608"
+      "bytes": 34730,
+      "sha256": "0d6d547c251c84426dbf87aaeb845c9a6e32d9ee4709363b583f3f80cc0798b2"
     },
     {
       "path": "src/js/23-anatomy.js",
@@ -618,8 +618,8 @@
     },
     {
       "path": "src/js/24-account-ui.js",
-      "bytes": 47432,
-      "sha256": "e863cca90f2cd0e064607104be0cb93d4fda6d31e2dc90c38b311f29dd7b8725"
+      "bytes": 47571,
+      "sha256": "d7a0865748ba9a04bbb21c104a575703b19c7cebd0231d72d018d5ff4e601ddb"
     },
     {
       "path": "src/js/25-calories.js",
@@ -13543,13 +13543,13 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 22969,
-      "sha256": "f728d7e44978c1908ac8f3da01b9324856243a0765dc7b87acd1d24f5ff9d874"
+      "bytes": 23955,
+      "sha256": "5a01ba72dbaff15841000cf478554b1566bd17336cafc8c88327025095c55308"
     },
     {
       "path": "tests/live-coach-dev.mjs",
-      "bytes": 30633,
-      "sha256": "41cdc0d6c21034c64383363187aa7e432cdaf035acaff495d897b8b47e701e80"
+      "bytes": 30616,
+      "sha256": "e4e66426e44445cc1c6af714a59a1caf089bdd4a9f5fde41c9ba0986bb3d1825"
     },
     {
       "path": "tests/live-health-dev.mjs",

@@ -95,7 +95,8 @@ function close(){window.PandaSelects?.close();clearTimeout(closeTimer);closeEpoc
 function dismiss(){const d=document.getElementById('modal');if(!d.open)return;if(reduced()||typeof window.requestAnimationFrame!=='function'){close();return;}if(d.classList.contains('is-closing'))return;const epoch=++closeEpoch;d.classList.add('is-closing');closeTimer=setTimeout(()=>{if(epoch===closeEpoch)close();},170);}
 const dialog=document.getElementById('modal');
 dialog.addEventListener?.('cancel',event=>{event.preventDefault();dismiss();});
-dialog.addEventListener?.('close',()=>{window.PandaSelects?.close();document.body.classList.remove('modal-open');if(entry)releaseHistory();});
+// Reported a moment after the closing: when the next dialog is open by then, there is nothing to tidy.
+dialog.addEventListener?.('close',()=>{if(dialog.open)return;window.PandaSelects?.close();document.body.classList.remove('modal-open');if(entry)releaseHistory();});
 // Back closes the dialog. Opening one adds a single history entry at the same address; closing it from the
 // page (its buttons, Esc, the backdrop) takes that entry away again, so history keeps one entry per page.
 // A dialog opened from inside a dialog replaces its content and shares the first one's entry: Back closes the
