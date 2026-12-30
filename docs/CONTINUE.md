@@ -40,7 +40,7 @@ An online bodybuilding coach (Coach Panda). Two systems:
 - Phone and laptop notifications, "Stay signed in", sign out per device
 - Fast loading: small separate image files
 - Password reset and coach daily summary: live on both systems and **switched on**
-- Promo videos are finished in `C:\Users\user\Desktop\TWP-Video\renders`
+- Promo videos are finished in `C:\Users\user\Desktop\TWP-Video\renders`. They show the old client menu: after `feat/simple-client` goes live, check `scripts/demo/capture.mjs` against the new tabs and record again if needed
 
 ---
 
@@ -79,9 +79,16 @@ An online bodybuilding coach (Coach Panda). Two systems:
 1. Health log: DONE, live and switched on
 2. Part A: Today screen: DONE, live (migration 043)
 3. Part B: scheduled reminders: merged to `main` (migration 044). Whether production has it is not recorded here: `npm run db:push:prod` lists it if not. Steps in `docs/DEPLOY.md`, section 4g
-4. Part C: coach's traffic-light list, at-risk alerts, one page per client and client profile (includes Prompt 5): built on `feat/coach-overview`, migration 045, on dev. Not merged and not on production yet. Steps in `docs/DEPLOY.md`, section 4h
-5. Part D: one-screen weekly check-in with voice reply
-6. Access and renewals (Prompt 6): before the first 30-day client expires
+4. Part C: coach's traffic-light list, at-risk alerts, one page per client and client profile (includes Prompt 5): merged to `main` (migration 045). Whether production has it is not recorded here: `npm run db:push:prod` lists it if not. Steps in `docs/DEPLOY.md`, section 4h
+5. A simpler portal for clients (simplification plan, steps 0 to 7): built on `feat/simple-client`, on dev. **Not merged and not on production yet.** No migration. Steps in `docs/DEPLOY.md`, section 4i
+   - Bottom tabs Today, Train, Eat, Progress and Coach. Starter has no Eat. The rest is behind the profile picture
+   - The old Activity page is now "Daily records" in Progress. All old links and notification taps still work
+   - A new client is asked for one thing at a time in the first two weeks
+   - The weekly check-in questions are unchanged. Part D rebuilds that form
+   - Live test on dev: `npm run test:live:simple:dev`. It counts the taps for Starter, Pro and Elite
+6. Part D: one-screen weekly check-in with voice reply
+7. The coach's side of the plan (steps 8 to 10): approved, not built. Menu groups Overview, Clients, Messages, Plans and Library; a short "Add client" form; no unfinished drafts in the bell; no package and plan dropdowns in the client list
+8. Access and renewals (Prompt 6): before the first 30-day client expires
 Photo backups (Prompt 7) can go in between, before many clients upload photos.
 
 Portal prompts must run one after another, not at the same time. A website prompt can run next to a portal prompt.
