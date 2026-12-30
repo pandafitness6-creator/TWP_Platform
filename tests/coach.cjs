@@ -2,7 +2,7 @@
 // the page of one client, the short "Add client" form, the intake's answers and the plan editor. In jsdom, signed in as the
 // coach (or a client) against PGlite with every migration. Called from verify.cjs; each check reports through pass().
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
+const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
 const {helpers:{install}}=require('./client-intake.cjs');
 const {backend}=require('./intake-restore.cjs');
 const {helpers:{setup,S,P,E,COACH}}=require('./today.cjs');
@@ -61,6 +61,27 @@ const PARTS={
   await t.click(`[data-client-row="${E}"] button`,()=>t.$('#modal form')?.dataset.id==='need_old','the review');await t.shut();
   await set(S,{access_expires_on:null});await set(P,{access_expires_on:null});await db.query("delete from panda_records where kind='checkins' and id like 'need_%'");await db.query("update panda_records set data=data-'access_expires_on' where kind='clients' and id=any($1)",[[S,P]]);await t.w.PandaCloud.refresh();await t.go('#/clients');await t.go('#/coach',()=>/Nobody needs you today/.test(t.text('#main')));
   pass('Overview: access that has ended comes before a check-in to review, and that before access that ends soon; "Review" opens the check-in that waits longest; with nothing to do it says so');
+ },
+ // One client: six parts, everything the old list and the old page could do, and one dialog for every field.
+ async client(t,pass,{db}){
+  await clientPage(t.w,E);const has=(sel,name)=>assert(t.$('#main '+sel),name+' has no place on the client page');
+  assert.equal(t.all('[data-client-part]').length,6);assert.deepEqual(t.all('[data-client-section]').map(x=>x.dataset.clientSection).sort(),['access','checkins','contact',...(t.w.PandaHealth.on?['health']:[]),'intake','invoices','measurements','messages','notes','photos','plans','profile','scores','targets']);
+  for(const [a,name] of [['client-plans','plans'],['supplement-edit','supplements'],['calculator','calories'],['client-edit','the client\'s details'],['account-access','login'],['view-client','the preview'],['plan-edit','the plan editor']])has(`[data-action="${a}"]`,name);has('[data-form="client-notes"]','private notes');has('.client-actions .btn.primary[href="#/messages?peer='+E+'"]','the message button');
+  // Each "Edit" opens the same dialog at its own section; every field is there, and saving changes nothing else.
+  const FIELDS={contact:['name','email','phone','location'],profile:['age','sex','height','weight','goal_weight','goal','occupation','activity_level','preferences','allergies','limitations'],access:['package_id','status','start_date','end_date','country','timezone','access_expires_on'],plans:['program_id','cardio_id','nutrition_id','cardio_guidance'],targets:['checkin_day','training_days','steps_target','sleep_target','cardio_minutes','cardio_days','busy_steps','busy_workout'],notes:['coach_notes']};
+  for(const part of ['contact','profile','access','targets']){
+   await t.click(`#main [data-action="client-edit"][data-part="${part}"]`,()=>t.$('#modal [data-form="client"]'));assert.deepEqual(t.all('#modal [data-form-part][open]').map(x=>x.dataset.formPart),[part]);
+   for(const [k,names] of Object.entries(FIELDS))for(const n of names)assert(t.$(`#modal [data-form-part="${k}"] [name="${n}"]`),n+' is not under '+k);await t.shut();
+  }
+  const row=async()=>(await db.query("select data from panda_records where kind='clients' and id=$1",[E])).rows[0].data,before=await row();
+  await t.click('#main [data-action="client-edit"][data-part="profile"]',()=>t.$('#modal [name="goal"]'));t.$('#modal [name="goal"]').value='A new goal';t.send(t.$('#modal form'));await until(()=>!t.$('#modal').open,'saved');const after=await row();assert.equal(after.goal,'A new goal');
+  for(const k of Object.keys(before))if(k!=='goal')assert.deepEqual(after[k],before[k],k+' changed');
+  // A field that needs an answer is never hidden in a closed section.
+  await until(()=>!t.w.PandaCloud.busy);await tick(300);await clientPage(t.w,E);await t.click('#main [data-action="client-edit"][data-part="contact"]',()=>t.$('#modal form'));const box=t.$('#modal [name="training_days"]');box.value='';box.checkValidity();assert(box.closest('details').open);await t.shut();
+  // An address that names a part opens it, once: what the coach closes stays closed.
+  await t.go('#/clients');await t.go('#/client?id='+P+'&part=access',()=>t.$('[data-client-part="access"][open]'));assert.equal(t.all('[data-client-part][open]').length,1);
+  t.$('[data-client-part="access"]').open=false;await tick(50);await t.w.PandaPortal.render();await tick(50);assert.equal(t.all('[data-client-part][open]').length,0,'closed stays closed');
+  pass('Client page: six parts hold everything the old list and page had; "Edit" opens one dialog, folded into sections, at the right one, with every field; an address can name the part to open');
  }
 };
 

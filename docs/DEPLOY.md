@@ -569,7 +569,6 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Scores" → `النتائج`
   - "Intake" → `الاستبيان`
   - "Health issues" → `المشكلات الصحية`
-  - "Plans and their history" → `الخطط وسجلها`
   - "Check-ins" → `المتابعات`
   - "Progress" → `التقدم`
   - "Photos" → `الصور`
@@ -580,9 +579,6 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "This part could not be loaded." → `تعذّر تحميل هذا الجزء.`
   - "Try again" → `إعادة المحاولة`
   - "Only available for online accounts." → `متاح للحسابات المتصلة فقط.`
-  - "Not shown in the overview" → `لا يظهر في النظرة العامة`
-  - "Manage" → `إدارة`
-  - "Open portal" → `فتح البوابة`
   - "Login and recovery email" → `تسجيل الدخول وبريد الاسترداد`
   - "Contact email" → `بريد التواصل`
   - "Recovery email" → `بريد الاسترداد`
@@ -650,7 +646,6 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Measurements" → `القياسات`
   - "No measurements yet." → `لا توجد قياسات بعد.`
   - "No progress photos yet." → `لا توجد صور تقدم بعد.`
-  - "The newest 12 are shown. Open the portal to see all." → `تظهر أحدث 12 صورة. افتح البوابة لرؤيتها كلها.`
   - "No messages yet." → `لا توجد رسائل بعد.`
   - "Open the conversation" → `فتح المحادثة`
   - "The newest messages. Opening this page does not mark them as read." → `أحدث الرسائل. فتح هذه الصفحة لا يجعلها مقروءة.`
@@ -668,6 +663,32 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Notes from check-in reviews" → `ملاحظات من مراجعات المتابعة`
   - "Edit supplements for this client" → `تعديل مكملات هذا العميل`
   - "Calories and macros" → `السعرات والمغذيات`
+  - "Check-ins and progress" → `المتابعات والتقدم`
+  - "Health and intake" → `الصحة والاستبيان`
+  - "Contact, messages, invoices and login" → `التواصل والرسائل والفواتير وتسجيل الدخول`
+  - "Only you see these" → `أنت وحدك تراها`
+  - "Last check-in" → `آخر متابعة`
+  - "No plan yet" → `لا توجد خطة بعد`
+  - "Edit profile" → `تعديل الملف`
+  - "Targets and check-in day" → `الأهداف ويوم المتابعة`
+  - "Edit targets" → `تعديل الأهداف`
+  - "Profile" → `الملف`
+  - "Age" → `العمر`
+  - "Sex" → `الجنس`
+  - "Height" → `الطول`
+  - "Goal weight" → `الوزن المستهدف`
+  - "Goal" → `الهدف`
+  - "Occupation" → `المهنة`
+  - "Activity level" → `مستوى النشاط`
+  - "Food preferences" → `تفضيلات الطعام`
+  - "Allergies" → `الحساسية`
+  - "Limitations" → `القيود`
+  - "Training days per week" → `أيام التدريب في الأسبوع`
+  - "Daily steps" → `الخطوات اليومية`
+  - "Cardio minutes" → `دقائق الكارديو`
+  - "Cardio days per week" → `أيام الكارديو في الأسبوع`
+  - "See the portal as this client" → `عرض البوابة كما يراها العميل`
+  - "The newest 12 are shown. See the portal as this client for all of them." → `تظهر أحدث 12 صورة. افتح البوابة لرؤيتها كلها.`
 - Reminders (`AR` in `src/js/25-reminders.js`, migration 044):
   - "After two quiet days you may get one friendly hello." → `بعد يومين هادئين قد تصلك تحية لطيفة واحدة.`
   - "Reminders" → `التذكيرات`

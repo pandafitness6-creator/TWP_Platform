@@ -17,8 +17,6 @@
 .light-bar .is-none .icon { display:block; width:16px; height:16px; }
 .light-bar .is-out { width:4px; height:4px; margin-bottom:4px; border-radius:50%; background:#3a474c; }
 /* The coach's page of one client. */
-/* A client's name is the title here: a long one breaks instead of running out of the box. */
-body[data-page=client] .hero h1 { overflow-wrap:anywhere; hyphens:auto; }
 .client-page { display:grid; gap:var(--space-3); min-width:0; margin-top:var(--space-5); }
 .client-status { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); }
 .client-status:empty { display:none; }
@@ -27,7 +25,6 @@ body[data-page=client] .hero h1 { overflow-wrap:anywhere; hyphens:auto; }
 .client-part>summary { min-height:56px; display:flex; align-items:center; }
 .client-part>summary .summary-copy { display:flex; align-items:center; gap:var(--space-3); }
 .client-part[open]>summary { padding-block:var(--space-3); }
-.client-count { min-width:24px; padding:0 var(--space-2); border-radius:999px; background:var(--surface-2); color:var(--muted); font-size:.8125rem; line-height:24px; text-align:center; }
 .client-part-body { padding-block:var(--space-3) var(--space-5); min-width:0; }
 .client-part-body th[scope=row] { text-align:start; font-weight:600; color:var(--muted); }
 .client-part-body td { overflow-wrap:anywhere; }

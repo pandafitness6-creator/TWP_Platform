@@ -155,6 +155,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
 }
 
 // The pages, signed in against the real database.
+const HOLDER={targets:'plans',checkins:'progress',scores:'progress',measurements:'progress',photos:'progress',intake:'health',profile:'health',contact:'more',messages:'more',invoices:'more'};
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const db=await install(PGlite,bootstrap,migrations);await db.exec("set timezone='UTC'");await setup(db);const windows=[];
  const now=(await one(db,'select current_date::text d')).d,extra={x:'00000000-0000-4000-9000-0000000000c1',y:'00000000-0000-4000-9000-0000000000c2',z:'00000000-0000-4000-9000-0000000000c3'};
@@ -179,7 +180,8 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   await until(()=>t.w.PandaServices.online,'signed in');t.w.document.querySelectorAll('body script,body style').forEach(x=>x.remove());
   Object.assign(t,{asked,fail:x=>{fail=x;},$:q=>t.w.document.querySelector(q),all:q=>[...t.w.document.querySelectorAll(q)],text:q=>(t.$(q)?.textContent||'').replace(/\s+/g,' '),
    go:async(hash,test,label)=>{t.w.location.hash=hash;await until(test,label||hash);},calls:name=>asked.filter(x=>x.includes(name)).length,
-   part:async(key,test)=>{const d=t.$(`[data-client-part="${key}"]`);assert(d,'no part '+key);if(!d.open){d.open=true;}await until(()=>t.$(`[data-client-part="${key}"] [data-part-body]`)?.innerHTML&&(!test||test()),'part '+key);return t.text(`[data-client-part="${key}"] [data-part-body]`);},
+   // A section of the client's page, in whichever of the six parts it is.
+   part:async(key,test)=>{const d=t.$(`[data-client-part="${HOLDER[key]||key}"]`);assert(d,'no part for '+key);if(!d.open){d.open=true;}await until(()=>t.$(`[data-client-section="${key}"] [data-section-body]`)?.innerHTML&&(!test||test()),'section '+key);return t.text(`[data-client-section="${key}"] [data-section-body]`);},
    type:(el,v)=>{el.value=v;el.dispatchEvent(new t.w.Event('input',{bubbles:true}));},send:f=>f.dispatchEvent(new t.w.Event('submit',{bubbles:true,cancelable:true}))});windows.push(t);return t;
  }
  try{
@@ -197,25 +199,25 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('Overview: only the clients who need the coach today, worst first, each with an icon that has a name, one short reason and one button; who is on track, new or paused is left out; the attention list has the quiet client with a message button and a normal WhatsApp link');
 
   // One client, part by part.
-  await c.go('#/client?id='+E,()=>c.$('[data-client-page]'),'client page');assert.equal(c.all('[data-client-part]').length,12);assert(c.all('[data-part-body]').every(x=>!x.innerHTML),'nothing drawn before it is opened');
+  await c.go('#/client?id='+E,()=>c.$('[data-client-page]'),'client page');assert.deepEqual(c.all('[data-client-part] summary strong').map(x=>x.textContent),['Plans','Check-ins and progress','Health and intake','Package and access','Private notes','More']);assert(c.all('[data-part-body]').every(x=>!x.innerHTML),'nothing drawn before it is opened');
   for(const x of ['client_scores','client_plans','recovery_email','panda_health_log'])assert.equal(c.calls(x),0,x);const inbox=c.calls('chat_history');
   assert.match(await c.part('scores',()=>c.$('.score-chart')),/Average, 7 days/);assert.equal(c.calls('client_scores'),1);assert.equal(c.all('.score-bars>span').length,30);assert.equal(c.calls('client_plans'),0);
-  assert.match(await c.part('contact',()=>/Recovery email/.test(c.text('[data-client-part="contact"]'))),/\+971501234567/);await until(()=>c.calls('recovery_email')===1,'recovery email');
-  assert.match(await c.part('access'),/Includes.*Weekly check-in/);await c.part('intake',()=>c.$('[data-client-part="intake"] [data-intake-coach]'));
-  await c.part('health',()=>/No current problems/.test(c.text('[data-client-part="health"]')));assert.equal(c.calls('panda_health_log'),1);
-  assert.match(await c.part('plans',()=>/Current/.test(c.text('[data-client-part="plans"]'))),/Now.*Training.*History/);
-  assert.match(await c.part('checkins'),/No check-ins yet/);assert.match(await c.part('progress'),/81\.5 kg/);assert.match(await c.part('photos'),/No progress photos/);assert.match(await c.part('invoices'),/TWP-77.*500 AED/);
-  assert.equal(c.calls('chat_history'),inbox);assert.match(await c.part('messages',()=>/Hi coach/.test(c.text('[data-client-part="messages"]'))),/Hello!/);assert.equal(c.calls('chat_mark_read'),0,'reading here does not mark as read');
+  assert.match(await c.part('contact',()=>/Recovery email/.test(c.text('[data-client-section="contact"]'))),/\+971501234567/);await until(()=>c.calls('recovery_email')===1,'recovery email');
+  assert.match(await c.part('access'),/Includes.*Weekly check-in/);await c.part('intake',()=>c.$('[data-client-section="intake"] [data-intake-coach]'));
+  await c.part('health',()=>/No current problems/.test(c.text('[data-client-section="health"]')));assert.equal(c.calls('panda_health_log'),1);
+  assert.match(await c.part('plans',()=>/Current/.test(c.text('[data-client-section="plans"]'))),/Now.*Training.*History/);
+  assert.match(await c.part('checkins'),/No check-ins yet/);assert.match(await c.part('measurements'),/81\.5 kg/);assert.match(await c.part('photos'),/No progress photos/);assert.match(await c.part('invoices'),/TWP-77.*500 AED/);
+  assert.equal(c.calls('chat_history'),inbox+1,'only the part with the messages asks for them');assert.match(await c.part('messages',()=>/Hi coach/.test(c.text('[data-client-section="messages"]'))),/Hello!/);assert.equal(c.calls('chat_mark_read'),0,'reading here does not mark as read');
   // Private notes: shown to the coach, saved to the private record only.
   await c.part('notes');const f=c.$('[data-form="client-notes"]'),box=f.querySelector('textarea');assert.equal(box.value,NOTE);c.type(box,NOTE+' and more');c.w.confirm=()=>false;c.w.location.hash='#/clients';await tick(60);assert.equal(c.w.location.hash,'#/client?id='+E,'typed notes are not lost');c.w.confirm=()=>true;
   c.send(f);await until(()=>/Private notes saved/.test(c.text('#toast')),'saved');assert.equal((await record(db,'client_private',E)).data.coach_notes,NOTE+' and more');assert(!('coach_notes' in (await record(db,'clients',E)).data));
   // A problem added from this page stays on this page.
-  await c.w.PandaPortal.render();assert.equal(c.all('[data-client-part][open]').length,12,'open parts stay open');
+  await c.w.PandaPortal.render();assert.equal(c.all('[data-client-part][open]').length,6,'open parts stay open');
   // Another client starts closed; an unknown one says so.
   await c.go('#/client?id='+P,()=>c.$(`[data-client-page="${P}"]`),'another client');assert.equal(c.all('[data-client-part][open]').length,0);assert.doesNotMatch(c.text('#main'),/ZQ-PRIVATE/);
-  c.fail(/client_scores/);await c.part('scores',()=>/could not be loaded/.test(c.text('[data-client-part="scores"]')));c.fail(null);c.$('[data-client-retry]').click();await until(()=>c.$('.score-chart'),'tried again');
+  c.fail(/client_scores/);await c.part('scores',()=>/could not be loaded/.test(c.text('[data-client-section="scores"]')));c.fail(null);c.$('[data-client-retry]').click();await until(()=>c.$('.score-chart'),'tried again');
   await c.go('#/client?id=nobody',()=>/Choose a client/.test(c.text('#main')));
-  pass('Client page: 12 parts, each drawn and asked for only when opened (scores of 7 and 30 days, recovery email, intake, health, plans with history, messages without marking them read, invoices, private notes); typed notes are not lost, and a part that fails says so and can be tried again');
+  pass('Client page: six parts, each drawn and asked for only when opened (scores of 7 and 30 days, recovery email, intake, health, plans with history, messages without marking them read, invoices, private notes); typed notes are not lost, and a part that fails says so and can be tried again');
 
   // The list: everyone, one line each, worst first; search and filters. Nothing in it saves anything.
   await c.go('#/clients',()=>c.$('[data-client-list]'));assert.deepEqual(order(),[E,P,S,extra.x,extra.y,extra.z]);assert.equal(c.all('[data-client-list] :is(select,form,input:not([type=search]))').length,0);

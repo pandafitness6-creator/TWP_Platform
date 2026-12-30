@@ -108,7 +108,7 @@ function entry(c,f){
   else if(c.access_expires_on&&d<=7)add('ending','yellow',d===0?t('Access ends today'):d===1?t('Access ends tomorrow'):fill('Access ends in {n} days',d),{part:'access'});
  }
  out.sort((a,b)=>RANK[a.key]-RANK[b.key]);
- if(out.length)return {c,l,...out[0]};
+ if(out.length)return {c,l,all:out,...out[0]};
  const rest=(tone,text,group='')=>({c,l,key:'',group,tone,text});
  if(!coached(c))return rest('none',t(c.status==='archived'?'Archived':'Paused'),c.status);
  if(!l)return rest('none',board.status==='ready'||board.status==='missing'||!isCoach()?t(c.status==='onboarding'?'Still being set up':'Active'):t('Checking…'));
@@ -117,13 +117,15 @@ function entry(c,f){
  return rest('none',t('Nothing planned'));
 }
 function entries(){
- const f=facts(),worst=(a,b)=>(RANK[a.key]||9)-(RANK[b.key]||9)||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
+ const f=facts(),worst=(a,b)=>(RANK[a.key]||9)-(RANK[b.key]||9)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
  return f.s.clients.map(c=>entry(c,f)).sort(worst);
 }
+// Everything about one client that asks for the coach, or else the one line that the list shows.
+const why=(c,kit)=>{last=kit;const x=entry(c,facts());return x.all||[x];};
 const TONE={red:['close','Red'],yellow:['minus','Yellow'],green:['check','Green'],new:['user','New'],none:['more','Grey']};
 const dot=tone=>`<span class="light light-${tone}" role="img" aria-label="${e(t(TONE[tone][1]))}">${icon(TONE[tone][0])}</span>`;
 const page=(c,part)=>'#/client?id='+encodeURIComponent(c.id)+(part?'&amp;part='+part:'');
-const ends=c=>c.access_expires_on?t(daysLeft(c)<0?'ended':'ends')+' '+date(c.access_expires_on):'';
+const ends=c=>c.access_expires_on?t(daysLeft(c)<0?'ended':'ends')+' '+(arabic()?window.PandaI18n.translate(date(c.access_expires_on)):date(c.access_expires_on)):'';
 function row(x,full=false){
  const {c}=x,end=ends(c)||(full?t('no end date'):'');
  return `<article class="client-row" data-client-row="${e(c.id)}" data-why="${e(x.key||x.group)}"><a href="${page(c,x.part)}">${dot(x.tone)}<span><strong><bdi>${e(c.name)}</bdi></strong><span class="client-why">${e(x.text)}</span><small><bdi>${e(last.package(c))}</bdi>${end?' · '+e(end):''}</small></span></a>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}" aria-label="${e(t('Review')+' · '+c.name)}"`):`<a class="btn" href="${page(c,x.part)}" aria-label="${e(t('Open')+' · '+c.name)}">${e(t('Open'))}</a>`}</article>`;
@@ -183,5 +185,5 @@ function attentionItems(state){
 }
 const checking=()=>isCoach()&&['idle','loading'].includes(board.status);
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,load,home,clients,paint,mark,reason,week,dayName,said,whatsapp,addNumber,message,attentionItems,checking,light:id=>board.lights.get(id)||null,get status(){return board.status;}};
+return {AR,t,load,home,clients,paint,why,dot,ends,mark,reason,week,dayName,said,whatsapp,addNumber,message,attentionItems,checking,light:id=>board.lights.get(id)||null,get status(){return board.status;}};
 })();

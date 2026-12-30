@@ -163,7 +163,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    for(const n of [1,2]){
     await page.go('client?id='+id(n),`!!document.querySelector('[data-client-page="${id(n)}"]')`);
     await page.eval("document.querySelectorAll('[data-client-part]').forEach(x=>{x.open=true;})");
-    await page.until("document.querySelectorAll('[data-client-part]').length===12&&[...document.querySelectorAll('[data-part-body]')].every(x=>x.innerHTML&&!/Loading…|جار/.test(x.textContent))&&!!document.querySelector('.score-chart')",'every part open');
+    await page.until("document.querySelectorAll('[data-client-part]').length===6&&[...document.querySelectorAll('[data-part-body]')].every(x=>x.innerHTML&&!/Loading…|جار/.test(x.textContent))&&!!document.querySelector('.score-chart')",'every part open');
     for(const width of some){await page.size(width);assert.deepEqual(await page.inspect('body',width<1024?'':'.table-wrap'),[],`client page ${n}, ${language}, ${width} px`);}
    }
    // The check itself: a button pushed over the name must be reported.
@@ -175,7 +175,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   }
   pass('In a real browser, English and Arabic: on a phone the coach\'s five tabs open the page they name');
   pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px');
-  pass('In a real browser, English and Arabic: the Overview and a client\'s page with all 12 parts open have nothing overlapping or cut off from 360 to 1920 px');
+  pass('In a real browser, English and Arabic: the Overview and a client\'s page with all six parts open have nothing overlapping or cut off from 360 to 1920 px');
   pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');
  }finally{await s.close();}
 }

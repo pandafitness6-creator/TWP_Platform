@@ -1,7 +1,7 @@
 /* The coach's side: the lists under each tab (25-coach.js), who needs the coach today, the client list and the page of one
    client (25-overview.js, 25-client.js). It shares the tabs, rows and page tops of the client's side (16-tabs.css). */
 .coach-view .nav-link { font-size:.875rem; }
-.coach-view:is([data-page=coach],[data-page=clients],[data-page=all-plans],[data-page=sources]) #main>* { max-width:900px; margin-inline:0; }
+.coach-view:is([data-page=coach],[data-page=clients],[data-page=client],[data-page=all-plans],[data-page=sources]) #main>* { max-width:900px; margin-inline:0; }
 /* One client in a list: colour, name, one reason, package and end date, and one button. */
 .need-list h2 { margin:0 0 var(--space-3); font-size:1.25rem; }
 .client-rows { padding-block:0; margin-bottom:var(--space-4); }
@@ -19,3 +19,24 @@
 [data-client-list] input[type=search] { width:100%; min-height:48px; margin-bottom:var(--space-3); font-size:1rem; }
 .client-chips { display:flex; flex-wrap:wrap; gap:var(--space-2); margin:0 0 var(--space-4); overflow:visible; }
 .client-chips .tab { min-height:48px; font-size:1rem; white-space:nowrap; }
+/* The page of one client: why, "Message", then six parts. */
+.client-page { margin-top:0; }
+.client-page .page-top { margin-bottom:0; }
+.client-page .page-top h1 { hyphens:auto; }
+.client-reasons { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-2); }
+.client-reasons li { display:flex; align-items:center; gap:var(--space-3); min-height:32px; margin:0; font-size:1rem; }
+.client-reasons .btn { min-height:48px; margin-inline-start:auto; font-size:1rem; }
+.client-actions { display:flex; flex-wrap:wrap; gap:var(--space-3); margin-bottom:var(--space-2); }
+.client-actions .btn { flex:1 1 160px; min-height:56px; font-size:1.0625rem; }
+.client-part>summary { min-height:68px; gap:var(--space-4); padding-block:var(--space-3); }
+.client-part>summary .summary-copy { display:block; }
+.client-part>summary :is(strong,small) { display:block; line-height:1.4; overflow-wrap:anywhere; }
+.client-part>summary strong { font-size:1.0625rem; }
+.client-part>summary small { font-size:.875rem; font-weight:400; color:var(--muted); }
+.client-part>summary .summary-symbol { width:40px; height:40px; color:var(--green); }
+.client-part>summary .summary-symbol .icon { width:22px; height:22px; }
+.client-section+.client-section { margin-top:var(--space-5); padding-top:var(--space-5); border-top:1px solid var(--line); }
+.client-section>h3 { margin:0 0 var(--space-3); font-size:1.125rem; }
+.form-fold { border-top:1px solid var(--line); }
+.form-fold>summary { min-height:56px; font-size:1rem; }
+.form-fold>.form-grid { padding-bottom:var(--space-5); }
