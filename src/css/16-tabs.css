@@ -53,7 +53,7 @@ button.nav-link { width:100%; border:0; background:none; font-family:inherit; cu
 .page-main.is-done strong .icon { display:inline-block; vertical-align:-5px; margin-inline-end:var(--space-2); color:var(--green); }
 .page-main:disabled { opacity:1; cursor:default; }
 .today-page,.moved-note { max-width:760px; }
-body:not(.coach-view)[data-page=training] #main>*,body:not(.coach-view)[data-page=nutrition] #main>* { max-width:900px; margin-inline:0; }
+body:not(.coach-view)[data-page=training] #main>*,body:not(.coach-view)[data-page=nutrition] #main>*,body:not(.coach-view)[data-page=progress] #main>*,body:not(.coach-view)[data-page=activity] #main>* { max-width:900px; margin-inline:0; }
 .page-status { display:flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-3); font-size:1rem; font-weight:650; }
 .page-status .icon { flex:none; width:22px; height:22px; color:var(--green); }
 .page-label { margin:var(--space-5) 0 var(--space-3); font-size:1.125rem; }
@@ -68,6 +68,17 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .page-sticky:not(:has(button)) { display:none; }
 .page-sticky .page-main { margin:0; justify-content:center; font-size:1.125rem; }
 .page-sticky .today-foot { position:static; min-height:0; padding:0 0 var(--space-2); border:0; background:none; }
+.record-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-2) var(--space-4); padding:var(--space-3) 0; border-top:1px solid var(--line); }
+.record-row:first-child { border-top:0; }
+.record-row>div:first-child { flex:1 1 220px; min-width:0; }
+.record-row strong { font-size:1rem; }
+.record-row p { margin:2px 0 0; font-size:.9375rem; color:var(--muted); }
+.record-row .btn { min-height:48px; font-size:.9375rem; }
+.target-list { display:grid; margin:var(--space-3) 0; }
+.target-list>div { display:flex; justify-content:space-between; gap:var(--space-4); padding:var(--space-2) 0; border-top:1px solid var(--line); font-size:1rem; }
+.target-list>div:first-child { border-top:0; }
+.target-list dd { margin:0; font-weight:700; text-align:end; }
+.progress-photos .panel-head .btn { flex:none; min-height:48px; padding-inline:var(--space-4); border:1px solid var(--line); font-size:1rem; }
 .eat-meals { padding-block:0; margin-bottom:var(--space-5); }
 .meal-day-tabs .tab-mark { margin-inline-start:var(--space-2); }
 .session-breadcrumb { padding:0; }
@@ -85,6 +96,13 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .tab-photo .guide-mark~*,.eat-photo .guide-mark~* { display:none; }
 @media (min-width:640px) { .moved-note .btn { width:auto; } }
 @media (max-width:768px) {
+ body:not(.coach-view) #main :is(.caption,small,table,.tag) { font-size:.875rem; }
+ body:not(.coach-view) #main :is(.panel,.details) .btn { min-height:48px; min-width:48px; font-size:1rem; }
+ body:not(.coach-view) #main .weight-summary>div>span,body:not(.coach-view) #main .progress-chart :is(span,strong,small,p),body:not(.coach-view) #main .measurement-delta,body:not(.coach-view) #main .ring-label,body:not(.coach-view) #main th,body:not(.coach-view) #main .milestone-tile span { font-size:.875rem; }
+ body:not(.coach-view) #main :is(.panel-head a,.text-link) { display:inline-flex; align-items:center; min-height:48px; font-size:1rem; }
+ body:not(.coach-view) #main .history-axis span,body:not(.coach-view) #main .history-bar strong { font-size:.875rem; }
+ body:not(.coach-view) #main .chart-point-list table { min-width:0; }
+ body:not(.coach-view) #main summary { min-height:48px; font-size:1rem; }
  /* An exercise: small photo, name and numbers together, so that a workout is not five screens long. */
  body:not(.coach-view) #selected-training-day { padding-block:0; }
  body:not(.coach-view) .exercise-row { grid-template-columns:96px minmax(0,1fr); gap:var(--space-2) var(--space-4); padding:var(--space-4) 0; }

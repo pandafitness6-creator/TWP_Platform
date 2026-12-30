@@ -19,7 +19,11 @@ const AR={
  'Hi':'مرحباً','Start workout':'ابدأ التمرين','See today’s meals':'اعرض وجبات اليوم','See your next workout':'اعرض تمرينك القادم','Do your weekly check-in':'أكمل متابعتك الأسبوعية','Finish your check-in':'أنهِ متابعتك','Due now':'حان موعدها','Message your coach':'راسل مدربك',
  'Sleep, cardio and notes':'النوم والكارديو والملاحظات','Sleep · hours':'النوم · ساعات','Cardio · minutes':'الكارديو · دقائق','Notes':'ملاحظات','Save':'حفظ','Fill in at least one.':'املأ خانة واحدة على الأقل.','The day changed. Open it again.':'تغيّر اليوم. افتحه من جديد.','Enter sleep from 0 to 24 hours.':'أدخل ساعات نوم من 0 إلى 24.','Enter cardio from 0 to 1,440 minutes.':'أدخل دقائق كارديو من 0 إلى 1,440.',
  // Train and Eat
- 'Your sessions':'جلساتك','Week':'الأسبوع','No workout today.':'لا تمرين اليوم.','Today’s workout is done.':'أنجزت تمرين اليوم.','Done':'تم','Grocery list':'قائمة التسوق'
+ 'Your sessions':'جلساتك','Week':'الأسبوع','No workout today.':'لا تمرين اليوم.','Today’s workout is done.':'أنجزت تمرين اليوم.','Done':'تم','Grocery list':'قائمة التسوق',
+ // Progress and Daily records
+ 'Add weight':'أضف الوزن','Change today’s weight':'عدّل وزن اليوم','Last':'الأخير','One number is enough':'رقم واحد يكفي','Today’s weight · kg':'وزن اليوم · كغ','Another date or measurement':'تاريخ أو قياس آخر','Enter a weight from 20 to 400 kg.':'أدخل وزناً من 20 إلى 400 كغ.','Save':'حفظ',
+ 'Add photo':'أضف صورة','Older photos':'صور أقدم','Take a photo every few weeks to see the change.':'التقط صورة كل بضعة أسابيع لترى التغيّر.','Older records':'سجلات أقدم',
+ 'Steps, cardio, water, sleep and habits':'الخطوات والكارديو والماء والنوم والعادات','Add today’s record':'أضف سجل اليوم','Change today’s record':'عدّل سجل اليوم','You can also choose an older day':'يمكنك أيضاً اختيار يوم سابق','Your targets':'أهدافك','Your days':'أيامك','Cardio guide':'دليل الكارديو','Follow the cardio agreed with your coach.':'اتبع الكارديو المتفق عليه مع مدربك.'
 };
 const arabic=()=>window.PandaExperience?.get().language==='ar',t=x=>arabic()?AR[x]||x:x;
 

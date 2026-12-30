@@ -1000,6 +1000,25 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "No workout today." → `لا تمرين اليوم.`
   - "Today’s workout is done." → `أنجزت تمرين اليوم.`
   - "Grocery list" → `قائمة التسوق`
+  - "Add weight" → `أضف الوزن`
+  - "Change today’s weight" → `عدّل وزن اليوم`
+  - "Last" → `الأخير`
+  - "One number is enough" → `رقم واحد يكفي`
+  - "Today’s weight · kg" → `وزن اليوم · كغ`
+  - "Another date or measurement" → `تاريخ أو قياس آخر`
+  - "Enter a weight from 20 to 400 kg." → `أدخل وزناً من 20 إلى 400 كغ.`
+  - "Add photo" → `أضف صورة`
+  - "Older photos" → `صور أقدم`
+  - "Take a photo every few weeks to see the change." → `التقط صورة كل بضعة أسابيع لترى التغيّر.`
+  - "Older records" → `سجلات أقدم`
+  - "Steps, cardio, water, sleep and habits" → `الخطوات والكارديو والماء والنوم والعادات`
+  - "Add today’s record" → `أضف سجل اليوم`
+  - "Change today’s record" → `عدّل سجل اليوم`
+  - "You can also choose an older day" → `يمكنك أيضاً اختيار يوم سابق`
+  - "Your targets" → `أهدافك`
+  - "Your days" → `أيامك`
+  - "Cardio guide" → `دليل الكارديو`
+  - "Follow the cardio agreed with your coach." → `اتبع الكارديو المتفق عليه مع مدربك.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

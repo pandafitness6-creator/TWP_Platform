@@ -45,9 +45,10 @@ const ROWS={starter:{training:['cardio','library'],progress:['activity'],message
 const MENU={starter:['profile','contact','settings'],pro:['profile','contact','settings'],elite:['profile','roadmap','contact','settings']};
 // Runs in the page: controls lower or narrower than 48 px (a phone scaled to 360 px may round), and text under 14 px.
 // The labels under the five icons are 13 px: a bar has no room for more.
+// The points of a chart are as wide as the chart allows; every reading is also in the list under it.
 function small(scope){
  const out=[],root=document.querySelector(scope);if(!root)return ['missing '+scope];const shown=el=>el.checkVisibility({opacityProperty:true,visibilityProperty:true});
- for(const el of root.querySelectorAll('button,a[href],summary,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file])')){if(!shown(el)||el.matches('.select-native'))continue;const r=el.getBoundingClientRect();if(r.width<1)continue;if(r.height<47.5||r.width<44)out.push(`${Math.round(r.width)}x${Math.round(r.height)} ${el.tagName.toLowerCase()} "${(el.innerText||el.getAttribute('aria-label')||'').trim().slice(0,30)}"`);}
+ for(const el of root.querySelectorAll('button,a[href],summary,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file])')){if(!shown(el)||el.matches('.select-native,.chart-point'))continue;const r=el.getBoundingClientRect();if(r.width<1)continue;if(r.height<47.5||r.width<44)out.push(`${Math.round(r.width)}x${Math.round(r.height)} ${el.tagName.toLowerCase()} "${(el.innerText||el.getAttribute('aria-label')||'').trim().slice(0,30)}"`);}
  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const el=n.parentElement;if(!n.data.trim()||!shown(el)||el.closest('.mobile-nav,.select-native,svg')||el.getBoundingClientRect().width<=1)continue;const px=parseFloat(getComputedStyle(el).fontSize);if(px<13.9)out.push(px+'px "'+n.data.trim().slice(0,30)+'"');}
  return [...new Set(out)];
 }
@@ -144,6 +145,24 @@ async function plans(page,name,at,kept){
  await tap(page,'.page-main[data-today=meals-all]');await saved();assert.notEqual(await ring(),'0%',at('Home shows it'));await page.go('nutrition');assert.equal(await main(),0,at('all logged: nothing green is left'));
 }
 
+// Progress: one number for the weight, without touching what else was measured that day; every daily record can be opened.
+async function progress(page,name,at,stored){
+ const size=async where=>assert.deepEqual(await page.eval(`(${small})('#main')`),[],at(where)),fits=async where=>assert.deepEqual((await page.inspect('#main')).filter(x=>!x.startsWith('icon without a tooltip')&&!x.includes('chart-point')),[],at(where));
+ const both=async where=>{for(const width of [360,390]){await page.size(width,844);await size(`${where} at ${width}`);await fits(`${where} at ${width}`);}},closed=()=>page.until("!document.querySelector('#modal').open",at('saved'));
+ const weigh=async value=>{await tap(page,'#main .page-main');await page.until("!!document.querySelector('#modal[open] [data-form=weight]')",at('the weight'));assert.equal(await page.eval("document.querySelectorAll('#modal [data-form=weight] input').length"),1,at('one number'));await page.eval(`(()=>{const f=document.querySelector('[data-form=weight]');f.noValidate=true;f.elements.weight.value='${value}';f.requestSubmit();})()`);};
+ await page.go('progress');await both('Progress');assert.equal(await page.eval("[...document.querySelectorAll('#main .btn.primary')].filter(x=>x.checkVisibility()).length"),1,at('one green button on Progress'));
+ await weigh('7');await page.until("/20 (to|إلى) 400/.test(document.querySelector('[data-form=weight] .form-error').textContent)",at('a wrong weight says so'));
+ await page.eval("(()=>{const f=document.querySelector('[data-form=weight]');f.elements.weight.value='81.9';f.requestSubmit();})()");await closed();await page.until("/81.9/.test(document.querySelector('.page-main').innerText)",at('it is on the page'));
+ let m=await stored('measurements');assert.equal(m.length,1);assert.deepEqual(m[0].values,{weight:81.9});
+ // The same day again, after the waist was measured: only the weight changes.
+ await tap(page,'#main .page-main');await tap(page,'#modal [data-action=measurement]');await page.until("!!document.querySelector('[data-form=measurement]')",at('the full form'));await page.eval("(()=>{const f=document.querySelector('[data-form=measurement]');f.elements.v_waist.value='86';f.requestSubmit();})()");await closed();
+ await weigh('81.5');await closed();m=await stored('measurements');assert.equal(m.length,1,at('still one record'));assert.deepEqual(m[0].values,{weight:81.5,waist:86},at('the waist stays'));
+ await page.eval("document.querySelectorAll('#main details').forEach(x=>x.open=true)");await page.eval("new Promise(r=>setTimeout(r,250))");await both('Progress, unfolded');assert.equal(await page.eval("document.querySelectorAll('.progress-history .record-row').length"),5,at('every measurement is listed'));
+ // Daily records: an old day opens and can be saved with numbers left out.
+ await page.go('activity');await both('Daily records');await tap(page,'.record-row:last-child [data-action=activity-entry]');await page.until("!!document.querySelector('[data-form=activity]')",at('an old day'));
+ await page.eval("(()=>{const f=document.querySelector('[data-form=activity]');f.elements.steps.value='';f.elements.cardio.value='25';f.requestSubmit();})()");await closed();const [a]=(await stored('activity',true));assert.deepEqual([a.steps,a.cardio,a.water,a.sleep,a.notes],[null,25,2,7.5,'Felt good'],at('the rest stays'));
+}
+
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const s=await stage({PGlite,bootstrap,migrations,root},html,{data,route});
  assert(s,'The phone check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
@@ -152,10 +171,11 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    const page=await s.open(language,phone(uid)),at=x=>`${x}, ${name}, ${language}`;
    await menu(page,name,language,at);
    // Between the pages' own requests, one at a time.
-   const clear=async()=>{await s.run(async()=>{await s.db.query('delete from panda_days where client_id=$1',[uid]);await s.db.query("delete from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]);});
+   const clear=async()=>{await s.run(async()=>{await s.db.query('delete from panda_days where client_id=$1',[uid]);await s.db.query("delete from panda_records where kind in ('activity','measurements') and owner_id=$1 and data->>'date'=current_date::text",[uid]);});
    await page.eval('PandaCloud.refresh().then(()=>{PandaPortal.render();return PandaToday.refresh();}).then(()=>true)');};await clear();
    const kept=()=>s.run(async()=>({...(await today(s.db,uid)).today,record:(await one(s.db,"select data from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]))?.data}));
    await day(page,name,language,at,kept);await clear();await plans(page,name,at,kept);
+   await progress(page,name,at,(kind,old)=>s.run(async()=>(await s.db.query(`select data from panda_records where kind=$1 and owner_id=$2 and data->>'date'${old?'<>':'='}current_date::text order by data->>'date'`,[kind,uid])).rows.map(x=>x.data)));
    for(const address of ADDRESSES){
     const want=address.split('?')[0]||'dashboard';await page.go(address||'dashboard');
     assert.equal(await page.eval('PandaPortal.getRoute()'),want,at(address));
@@ -181,6 +201,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('On a phone the client has one tab for each part of the package (no Eat for Starter); every other page is a row on its tab with a way back, or behind the profile picture; all are at least 48 px high, in English and Arabic (DRAFT, every string listed in DEPLOY.md)');
   pass('Home on a phone is one green button that follows the day and one line for each thing: a whole day is logged with single taps, "All followed" fills only unanswered meals and Undo takes it back, and sleep, cardio, habits and notes are saved without touching steps or water');
   pass('Train and Eat on a phone: the plan first and one green button; a workout is marked done under its exercises, the meals of today are logged on Eat with the same answers as on Home, another menu is only used when the client says so, and the grocery list is a small button');
+  pass('Progress on a phone: one green button and one number add the weight, a second weight or a waist on the same day goes into the same record, every measurement and daily record can be opened, and an old day is saved with numbers left out');
   pass('In a real browser on a phone (360 and 390 px, English and Arabic): every address the portal ever had still opens for Starter, Pro and Elite, and no page is wider than the screen');
   pass('In a real browser on a phone: a tap on every kind of notification opens its page, with the portal open or closed');
  }finally{await s.close();}
