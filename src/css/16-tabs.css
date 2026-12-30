@@ -1,7 +1,7 @@
 /* The client's tabs, rows, way back and profile menu (25-tabs.js). Phone first: text from 14px, tap areas from 48px. */
-body:not(.coach-view) .mobile-nav { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:0; padding-inline:4px; }
-body:not(.coach-view) .mobile-nav>a { position:relative; font-size:13px; }
-body:not(.coach-view) .mobile-nav .icon { width:24px; height:24px; }
+.mobile-nav { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:0; padding-inline:4px; }
+.mobile-nav>a { position:relative; font-size:13px; }
+.mobile-nav .icon { width:24px; height:24px; }
 .mobile-nav .nav-chat-unread { position:absolute; top:2px; inset-inline-start:calc(50% + 4px); min-width:20px; height:20px; padding:0 5px; display:grid; place-items:center; border-radius:var(--radius-pill); background:var(--green); color:#0b180b; font-size:.75rem; line-height:1; font-weight:800; }
 .mobile-nav .nav-chat-unread[hidden] { display:none; }
 button.nav-link { width:100%; border:0; background:none; font-family:inherit; cursor:pointer; text-align:start; }

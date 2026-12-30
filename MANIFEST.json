@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 125477,
-      "sha256": "c383a3eb21e9395ea640bbc84c70fa3140be627803e9974f61c8342d0bb86bc5"
+      "bytes": 127020,
+      "sha256": "5a20448e5cfdaa40f717d31769cca290847e35cd617a101ae954c6c073ec7885"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -353,13 +353,18 @@
     },
     {
       "path": "src/css/16-tabs.css",
-      "bytes": 17147,
-      "sha256": "6f4bd1d9491e220647c1cd3b4049f759f0758ffa4e0183fe065e57594481e435"
+      "bytes": 17081,
+      "sha256": "ab2a6e759fe1a7fda2afd78af8062bd8e05e56a28cc04ff18cfc281d621cd31f"
+    },
+    {
+      "path": "src/css/17-coach.css",
+      "bytes": 393,
+      "sha256": "cb14beba5c688c67c494c738a352fabf339f76057213e8e7b98afeeff5bbdd29"
     },
     {
       "path": "src/css/manifest.json",
-      "bytes": 1113,
-      "sha256": "f1a0d3e132a9783c0ac43005cb54c967284c933069c14f449d375d7aa6bacc94"
+      "bytes": 1174,
+      "sha256": "48a9be41f8d5b63d4479d0a8a96388784ea86b44166abf0a81bde1d71653e0e5"
     },
     {
       "path": "src/data/manifest.json",
@@ -627,6 +632,11 @@
       "sha256": "bb41e820768a68581116dee9003224a9ac04753025f165f0590ac407968d322b"
     },
     {
+      "path": "src/js/25-coach.js",
+      "bytes": 7481,
+      "sha256": "00db02bd6817095b68d8bf9b4522ba007e2e0b1dde6b6c5d6470dbd8079dbc20"
+    },
+    {
       "path": "src/js/25-health.js",
       "bytes": 34720,
       "sha256": "29795011c3a343e25d5eb98e2e9d3289b1561b424c302f5dd2e533ddbfd69092"
@@ -648,8 +658,8 @@
     },
     {
       "path": "src/js/25-tabs.js",
-      "bytes": 12578,
-      "sha256": "78f93f0267a91ea2815a3b64db7006dd0e460b5c2f6970f91d2b6c9bae19d836"
+      "bytes": 12633,
+      "sha256": "5919170edc6c78abba1afc5927859a088fdca4aaf1f426bf6f5a43ab07d085ac"
     },
     {
       "path": "src/js/25-today.js",
@@ -658,18 +668,18 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 378983,
-      "sha256": "678d8f2f7df404969555aadba5f02a150711ab558501ac1bfaeab896c23baa7a"
+      "bytes": 370660,
+      "sha256": "6aa58436a84eed1eab2f8aebdda1a423ff2493f96c43f241707b22ecd46ed14b"
     },
     {
       "path": "src/js/manifest.json",
-      "bytes": 1319,
-      "sha256": "1c31ac840f13f0822269abe241988ae3c80b4dc61ad9614267ed3e4279ae64aa"
+      "bytes": 1354,
+      "sha256": "8be86c1b788a98af6e0cb0982ddfdc6533d0ccd23c57978d645180d269042396"
     },
     {
       "path": "src/js/README.md",
-      "bytes": 6955,
-      "sha256": "f66f9badaec6a451a2433c35cae209444c64d002e0ef308eecaf18aa1d43e41a"
+      "bytes": 7223,
+      "sha256": "2954ed580d4e03a82b283baa3d9ad5c657e721be5c2daab6c10b1568a7dcd2cc"
     },
     {
       "path": "src/media/manifest.json",
@@ -5913,8 +5923,8 @@
     },
     {
       "path": "src/portal.template.html",
-      "bytes": 8621,
-      "sha256": "c5cd722352fec82a7a58498d27ee9cec539e1c76c85864575502e1dada7f19a5"
+      "bytes": 8712,
+      "sha256": "af403bc362750c605550dba16b22229e1c89ea0cc0c9821fbce0434be2bee059"
     },
     {
       "path": "src/pwa/icons/apple-touch-icon.png",
@@ -13487,6 +13497,11 @@
       "sha256": "0bda790d42f2bb3113ed2f53d619cca0d9bd7c5e3404316007f7e733da8af557"
     },
     {
+      "path": "tests/coach.cjs",
+      "bytes": 6375,
+      "sha256": "0522661393e1d24bb2e94656e911d4fccf91a5334a542c54da59e6289f7e73cb"
+    },
+    {
       "path": "tests/fixtures/photo.heic",
       "bytes": 2405,
       "sha256": "3fdc0e9041601e705f143bc4deb55668d40e6f970002848803502917e8bfe2e9"
@@ -13523,8 +13538,8 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 20364,
-      "sha256": "0aa228e7bd30f031c393a4b2e6c40a4e00637161c5293c441d52a6564db6a388"
+      "bytes": 20535,
+      "sha256": "b6f9197da024971faac8e6d96338b289b5a858b89dfe91e8e6d4f6a19b6ba06f"
     },
     {
       "path": "tests/live-health-dev.mjs",
@@ -13658,8 +13673,8 @@
     },
     {
       "path": "tests/verify.cjs",
-      "bytes": 9571,
-      "sha256": "408f51041b9444fdec107f8edf8c4e50023c12ff2c1fceb2c17dc416090c1a5e"
+      "bytes": 9670,
+      "sha256": "3e9c8f4a1a536fd812979404a296ac65d5527f3142c7c93c4aa96837a65412ad"
     },
     {
       "path": "tests/website-signup.cjs",

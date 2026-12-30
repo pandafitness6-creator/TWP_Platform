@@ -15,8 +15,8 @@ const id=n=>'00000000-0000-4000-9600-'+String(n).padStart(12,'0');
 const EDGE=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge','/usr/bin/microsoft-edge'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-// Every page in the coach's menu, and Settings.
-const PAGES=['coach','clients','messages','plans','cardio-plans','meal-plans','recipes','supplements','foods','reviews','library','cardio-library','content','packages','invoices','sources','contact','settings'];
+// Every page the coach has: the five tabs, what is under them, and what is behind the profile picture.
+const PAGES=['coach','clients','messages','all-plans','plans','cardio-plans','meal-plans','recipes','supplements','foods','reviews','library','cardio-library','content','packages','invoices','sources','contact','settings'];
 
 // Clients with long and short names, every package, a health warning, an intake, an expiry date and long plan names.
 const PEOPLE=[
@@ -155,8 +155,8 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    const own=()=>page.eval("(()=>{const box=n=>document.querySelector('[data-client-row]').children[n].getBoundingClientRect();return box(6).top>=box(5).bottom;})()");
    for(const [width,expected] of [[360,true],[1024,true],[1290,true],[1440,true],[1920,false]]){await page.size(width);assert.equal(await own(),expected,`buttons on their own line, ${language}, ${width} px`);}
    for(const route of PAGES){await page.go(route);for(const width of [1024,1290,1440]){await page.size(width);assert.deepEqual(await page.inspect('body','.table-wrap'),[],`${route}, ${language}, ${width} px`);}}
-   // Each tab at the bottom of the coach's phone opens the page it names ("Plans" opened Messages).
-   await page.size(390);for(const [name,route] of [['Clients','clients'],['Plans','plans'],['Home','coach']]){const word={Clients:'العملاء',Plans:'الخطط',Home:'الرئيسية'};
+   // Each of the five tabs at the bottom of the coach's phone opens the page it names ("Plans" opened Messages).
+   await page.size(390);for(const [name,route] of [['Clients','clients'],['Messages','messages'],['Plans','all-plans'],['Library','sources'],['Overview','coach']]){const word={Clients:'العملاء',Messages:'الرسائل',Plans:'الخطط',Library:'المكتبة',Overview:'نظرة عامة'};
     await page.eval(`[...document.querySelectorAll('#mobile-nav a')].find(a=>a.innerText.trim()===${JSON.stringify(language==='ar'?word[name]:name)}).click()`);await page.until(`PandaPortal.getRoute()==='${route}'`,`the ${name} tab opens ${route}`);}
    // The coloured list, and one client's page with every part open, from a phone to a wide screen.
    const some=[360,390,600,768,900,1024,1290,1440,1920];
@@ -176,7 +176,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     const old=await page.inspect('#main');assert(old.some(x=>/^overlap: .*btn\.primary/.test(x)),'the check must see the old overlap, found: '+JSON.stringify(old));
    }
   }
-  pass('In a real browser, English and Arabic: on a phone the coach\'s Home, Clients and Plans tabs open the page they name');
+  pass('In a real browser, English and Arabic: on a phone the coach\'s five tabs open the page they name');
   pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px, and the buttons move to their own line when space is short');
   pass('In a real browser, English and Arabic: the coloured client list and a client\'s page with all 12 parts open have nothing overlapping or cut off from 360 to 1920 px');
   pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');

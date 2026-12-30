@@ -1059,6 +1059,34 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "All done. Go to Today" → `اكتمل كل شيء. انتقل إلى اليوم`
   - "Your coach is preparing your plan." → `مدربك يعدّ خطتك.`
   - "You will see the plan here as soon as it is ready" → `ستظهر خطتك هنا فور جاهزيتها`
+- The coach's tabs, lists, client list and short forms (`AR` in `src/js/25-coach.js`):
+  - "Overview" → `نظرة عامة`
+  - "Plans" → `الخطط`
+  - "Library" → `المكتبة`
+  - "Create plan" → `إنشاء خطة`
+  - "What kind of plan?" → `ما نوع الخطة؟`
+  - "Training plan" → `خطة تدريب`
+  - "Cardio plan" → `خطة كارديو`
+  - "Nutrition plan" → `خطة تغذية`
+  - "Supplement template" → `قالب مكملات`
+  - "Client plans and templates" → `خطط العملاء والقوالب`
+  - "Calorie calculator" → `حاسبة السعرات`
+  - "Calories and macros for a client" → `السعرات والمغذيات لعميل`
+  - "Drafts" → `مسودات`
+  - "Exercises" → `التمارين`
+  - "Cardio exercises" → `تمارين الكارديو`
+  - "Foods" → `الأطعمة`
+  - "Guides and content" → `الأدلة والمحتوى`
+  - "Articles" → `المقالات`
+  - "Need a fiber value" → `تحتاج قيمة الألياف`
+  - "Supplement references" → `مراجع المكملات`
+  - "What each supplement is for" → `الغرض من كل مكمل`
+  - "Coach account" → `حساب المدرب`
+  - "Packages" → `الباقات`
+  - "What each package includes" → `ما تشمله كل باقة`
+  - "Create, edit and print" → `إنشاء وتعديل وطباعة`
+  - "What your clients see" → `ما يراه عملاؤك`
+  - "Account, notifications and data" → `الحساب والإشعارات والبيانات`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

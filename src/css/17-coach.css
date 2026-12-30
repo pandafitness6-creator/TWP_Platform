@@ -1,0 +1,4 @@
+/* The coach's side: the lists under each tab (25-coach.js), who needs the coach today, the client list and the page of one
+   client (25-overview.js, 25-client.js). It shares the tabs, rows and page tops of the client's side (16-tabs.css). */
+.coach-view .nav-link { font-size:.875rem; }
+.coach-view:is([data-page=all-plans],[data-page=sources]) #main>* { max-width:900px; margin-inline:0; }

@@ -1,0 +1,53 @@
+/* The coach's menu: Overview, Clients, Messages, Plans and Library, at the bottom of a phone and at the side of a wide
+   screen. Everything else is one row further: under Plans, under Library, or behind the profile picture. Every address the
+   portal ever had stays the same. This file draws the menu, the way back and the two pages that only list other pages
+   (#/all-plans and #/sources). The pages themselves are in 26-portal.js, 25-overview.js and 25-client.js. */
+window.PandaCoach=(()=>{'use strict';
+const U=PandaUI,{esc:e,icon}=U;
+// ARABIC: a DRAFT awaiting a native speaker's check, listed in docs/DEPLOY.md.
+const AR={
+ 'Overview':'نظرة عامة','Clients':'العملاء','Messages':'الرسائل','Plans':'الخطط','Library':'المكتبة',
+ 'Create plan':'إنشاء خطة','What kind of plan?':'ما نوع الخطة؟','Training plan':'خطة تدريب','Cardio plan':'خطة كارديو','Nutrition plan':'خطة تغذية','Supplement template':'قالب مكملات',
+ 'Training':'التدريب','Cardio':'الكارديو','Nutrition':'التغذية','Supplements':'المكملات','Client plans and templates':'خطط العملاء والقوالب','Calorie calculator':'حاسبة السعرات','Calories and macros for a client':'السعرات والمغذيات لعميل','Drafts':'مسودات',
+ 'Exercises':'التمارين','Cardio exercises':'تمارين الكارديو','Recipes':'الوصفات','Foods':'الأطعمة','Guides and content':'الأدلة والمحتوى','Articles':'المقالات','Need a fiber value':'تحتاج قيمة الألياف','Supplement references':'مراجع المكملات','What each supplement is for':'الغرض من كل مكمل',
+ 'Profile and settings':'الملف الشخصي والإعدادات','Coach account':'حساب المدرب','Packages':'الباقات','What each package includes':'ما تشمله كل باقة','Invoices':'الفواتير','Create, edit and print':'إنشاء وتعديل وطباعة','Contact details':'بيانات التواصل','What your clients see':'ما يراه عملاؤك','Settings':'الإعدادات','Account, notifications and data':'الحساب والإشعارات والبيانات'
+};
+const arabic=()=>window.PandaExperience?.get().language==='ar',t=x=>arabic()?AR[x]||x:x;
+const TABS=[['coach','Overview','home'],['clients','Clients','user'],['messages','Messages','messages'],['all-plans','Plans','workouts'],['sources','Library','library']];
+// The tab each page belongs to. What is behind the profile picture belongs to none.
+const TAB={reviews:'coach',client:'clients',plans:'all-plans','cardio-plans':'all-plans','meal-plans':'all-plans',supplements:'all-plans',editor:'all-plans',library:'sources','cardio-library':'sources',recipes:'sources','recipe-editor':'sources',foods:'sources',content:'sources',education:'sources'};
+const tabOf=route=>TABS.some(x=>x[0]===route)?route:TAB[route]||'';
+const badge='<b class="nav-chat-unread" data-chat-unread hidden>0</b>';
+const links=(cls='')=>TABS.map(([route,label,ic])=>`<a href="#/${route}" ${cls?`class="${cls}"`:''} data-tab="${route}" aria-label="${e(t(label))}" title="${e(t(label))}">${icon(ic)}<span>${e(t(label))}</span>${route==='messages'?badge:''}</a>`).join('');
+// The editors ask about unsaved changes and have their own way out.
+function back(route){
+ if(['editor','recipe-editor'].includes(route)||tabOf(route)===route)return '';
+ const to=tabOf(route)||'coach',label=TABS.find(x=>x[0]===to)[1];
+ return `<nav class="tab-back" data-no-translate><a href="#/${to}">${icon('back')}<span>${e(t(label))}</span></a></nav>`;
+}
+const count=(n,one,many,ar)=>arabic()?ar+': '+n:n+' '+(n===1?one:many);
+const drafts=rows=>{const n=rows.filter(p=>p.status==='draft').length;return n?count(n,'draft','drafts',AR.Drafts):'';};
+const row=(route,label,sub,ic,mark='')=>PandaTabs.row(route,t(label),sub,ic,mark);
+const button=(action,label,sub,ic,data='')=>`<button type="button" class="tab-row" data-action="${action}" ${data}>${icon(ic)}<span><strong>${e(t(label))}</strong><small>${e(sub)}</small></span>${icon('arrow')}</button>`;
+const list=(label,rows)=>`<nav class="panel tab-rows" data-no-translate aria-label="${e(t(label))}">${rows.join('')}</nav>`;
+const top=(label,action='')=>`<div class="page-top"><div><h1 data-no-translate>${e(t(label))}</h1></div>${action}</div>`;
+const PLAN=[['programs','','Training plan','workouts'],['programs','cardio','Cardio plan','energy'],['nutrition_plans','','Nutrition plan','nutrition']];
+
+// Unfinished plans are a number here. They are no longer something the bell asks for.
+function plans(s){
+ const training=s.programs.filter(p=>p.plan_type!=='cardio'),cardio=s.programs.filter(p=>p.plan_type==='cardio');
+ const sub=rows=>[count(rows.length,'plan','plans',AR.Plans),drafts(rows)].filter(Boolean).join(' · ');
+ return top('Plans',`<button type="button" class="btn primary" data-action="plan-kind">${icon('plus')} <span data-no-translate>${e(t('Create plan'))}</span></button>`)+list('Plans',[row('plans','Training',sub(training),'workouts'),row('cardio-plans','Cardio',sub(cardio),'energy'),row('meal-plans','Nutrition',sub(s.nutrition_plans),'nutrition'),row('supplements','Supplements',[t('Client plans and templates'),drafts(s.supplement_templates)].filter(Boolean).join(' · '),'water'),button('calculator','Calorie calculator',t('Calories and macros for a client'),'ruler')]);
+}
+function choose(){U.modal(t('What kind of plan?'),`<nav class="tab-rows menu-rows" data-no-translate>${PLAN.map(([type,plan,label,ic])=>button('plan-new',label,'',ic,`data-type="${type}" data-plan="${plan}"`)).join('')}${button('supplement-template-new','Supplement template','','water')}</nav>`);}
+function library(s,exercises){
+ const cardio=exercises.filter(x=>['Cardio','HIIT'].includes(x.category)).length,fibre=s.foods.filter(f=>f.fiber==null).length;
+ return top('Library')+list('Library',[row('library','Exercises',count(exercises.length,'illustrated exercise','illustrated exercises',AR.Exercises),'library'),row('cardio-library','Cardio exercises',count(cardio,'cardio and HIIT exercise','cardio and HIIT exercises',AR['Cardio exercises']),'flame'),row('recipes','Recipes',count(s.recipes.length,'reusable recipe','reusable recipes',AR.Recipes),'nutrition'),row('foods','Foods',[count(s.foods.length,'ingredient record','ingredient records',AR.Foods),fibre?count(fibre,'needs a fiber value','need a fiber value',AR['Need a fiber value']):''].filter(Boolean).join(' · '),'grid'),row('content','Guides and content',count(s.articles.length,'educational article','educational articles',AR.Articles),'education'),button('supplement-catalogue','Supplement references',t('What each supplement is for'),'water')]);
+}
+// Behind the profile picture. x: {first, account} as for a client (25-tabs.js).
+function menu(x){
+ PandaTabs.menu({...x,initials:'',name:'',title:()=>t('Coach account'),list:()=>[['packages','Packages','What each package includes','crown'],['invoices','Invoices','Create, edit and print','download'],['contact','Contact details','What your clients see','info'],['settings','Settings','Account, notifications and data','settings']].map(([r,label,sub,ic])=>[r,t(label),t(sub),ic])});
+}
+for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
+return {AR,t,tabOf,links,back,plans,choose,library,menu,top,list,button,count};
+})();

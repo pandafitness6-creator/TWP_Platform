@@ -62,5 +62,9 @@
   {
     "file": "16-tabs.css",
     "id": "panda-tabs"
+  },
+  {
+    "file": "17-coach.css",
+    "id": "panda-coach"
   }
 ]
