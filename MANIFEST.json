@@ -578,8 +578,8 @@
     },
     {
       "path": "src/js/18-chat.js",
-      "bytes": 15626,
-      "sha256": "d98215b70a771d8d794d175e58a3d6cc63c1944c25e24bc2cc45585451ce72cc"
+      "bytes": 16002,
+      "sha256": "d1cf6d8ce072173d7097fc0ff41da85ecaa08444f5cb075a71f781136a339983"
     },
     {
       "path": "src/js/19-guides.js",
@@ -13548,8 +13548,8 @@
     },
     {
       "path": "tests/live-simple-dev.mjs",
-      "bytes": 25224,
-      "sha256": "1526ae08f722aaf0d3abde7988cb6ae7b46f1f40389769198b94fdfb0b603e28"
+      "bytes": 25254,
+      "sha256": "ee3c9bf1f57c0dd8bfec7e5989931d8cba663781949cee57acc394c5ceb8d37b"
     },
     {
       "path": "tests/live-today-dev.mjs",
@@ -13608,8 +13608,8 @@
     },
     {
       "path": "tests/phone.cjs",
-      "bytes": 39656,
-      "sha256": "85155e0e8017648fc05dfba13566dfced00c57c2ec9f37ebd314a4c6e1056306"
+      "bytes": 40161,
+      "sha256": "ac36c3ee837f55cdb5257650f079763d46ed65afa853b88a9131e93fb59e2c78"
     },
     {
       "path": "tests/prelaunch-ui.cjs",

@@ -178,6 +178,8 @@ async function talk(page,name,language,at,s,uid){
   assert.equal(await page.eval("document.querySelectorAll('.is-tiles .tab-mark').length"),0,at('nothing is due'));await day('Monday');await reload();await page.until("!!document.querySelector('.is-tiles a[href=\"#/checkins\"] .tab-mark')",at('the check-in is marked'));await size('due','.is-tiles');
   await page.go('dashboard');assert.equal(await page.eval("document.querySelector('#main .page-main').getAttribute('href')"),'#/checkins',at('Home asks for it'));await day(was);await reload();await page.go('messages');await ready();
  }
+ // The conversation could not be loaded: it is tried again by itself.
+ await page.go('dashboard');await page.eval("(()=>{const f=PandaCloud.chatRPC;window.__chat=f;PandaChat.reset();PandaCloud.chatRPC=async()=>{throw Error('The connection timed out.');};})()");await page.go('messages');await page.until("/timed out/.test(document.querySelector('[data-chat-status]').textContent)",at('it says so'));await page.eval("(()=>{PandaCloud.chatRPC=window.__chat;return PandaChat.refresh();})()");await ready();
  // Reporting a problem: the form opens at once, and every answer is one tap. With a problem on the list, the list opens.
  await tap(page,'#main .tab-rows a[href^="#/health"]');
  if(language==='en'){
