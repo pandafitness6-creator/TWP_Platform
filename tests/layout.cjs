@@ -102,33 +102,36 @@ function inspect({scope,noScroll}){
  return [...out];
 }
 
-// The coach signed in, in a real browser. open(language) returns a page with size(), go(), inspect() and shot().
-async function stage({PGlite,bootstrap,migrations,root},html){
+// A person signed in, in a real browser: the coach, or options.user. open(language) returns a page with size(), go(),
+// inspect() and shot(). options.data makes the database, options.route answers a request before the usual backend does.
+async function stage({PGlite,bootstrap,migrations,root},html,{data=database,route:answer}={}){
  if(!process.env.CHROME_PATH&&process.env.PANDA_BROWSER)process.env.CHROME_PATH=process.env.PANDA_BROWSER;
  const cdp=pathToFileURL(path.join(root,'scripts/demo/cdp.mjs')).href;
  let {findChrome,launchChrome,openPage}=await import(cdp);
  if(!findChrome()){const edge=EDGE.find(p=>fs.existsSync(p));if(!edge)return null;process.env.CHROME_PATH=edge;({findChrome,launchChrome,openPage}=await import(cdp+'?edge'));}
- const db=await database({PGlite,bootstrap,migrations}),route=backend(db,[],COACH);
- const server=http.createServer((q,r)=>{r.writeHead(q.url==='/'?200:404,{'content-type':'text/html; charset=utf-8'});r.end(q.url==='/'?html:'');});
+ const db=await data({PGlite,bootstrap,migrations}),backends=new Map();
+ // One database connection for everyone: one request at a time, whoever asks.
+ let turn=Promise.resolve();const ask=(user,...request)=>{const p=turn.then(async()=>await answer?.(db,user,...request)||(backends.get(user)||backends.set(user,backend(db,[],user)).get(user))(...request));turn=p.catch(()=>{});return p;};
+ const server=http.createServer((q,r)=>{const page=q.url.split('?')[0]==='/';r.writeHead(page?200:404,{'content-type':'text/html; charset=utf-8'});r.end(page?html:'');});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const home=`http://127.0.0.1:${server.address().port}/`,conn=await launchChrome(),pages=[];
- async function open(language){
-  const page=await openPage(conn,{width:1290,height:900,scale:1});pages.push(page);
+ async function open(language,{user=COACH,start='#/clients',ready="!!document.querySelector('[data-client-row] .select-trigger')&&PandaHealth.on",width=1290,height=900,mobile=false,scale=1}={}){
+  const page=await openPage(conn,{width,height,scale,mobile});pages.push(page);
   await page.send('Fetch.enable',{patterns:[{urlPattern:'*'}]});
   page.on('Fetch.requestPaused',async({requestId,request})=>{try{
    const u=new URL(request.url);if(request.url.startsWith(home)||/^(data|blob|about):/.test(u.protocol))return await page.send('Fetch.continueRequest',{requestId});
    if(u.origin!==API)return await page.send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'});
-   const [status,data]=request.method==='OPTIONS'?[204]:await route(u.pathname+u.search,request.postData?JSON.parse(request.postData):undefined);
+   const [status,data]=request.method==='OPTIONS'?[204]:await ask(user,u.pathname+u.search,request.postData?JSON.parse(request.postData):undefined);
    await page.send('Fetch.fulfillRequest',{requestId,responseCode:status,responseHeaders:[['access-control-allow-origin','*'],['access-control-allow-headers','*'],['access-control-allow-methods','*'],['content-type','application/json']].map(([name,value])=>({name,value})),...(data===undefined?{}:{body:Buffer.from(JSON.stringify(data)).toString('base64')})});
   }catch{/* The page was closed while answering. */}});
-  const session={project:API,session:{access_token:'h.'+Buffer.from('{"iat":1}').toString('base64')+'.s',refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+36e3,user:{id:COACH}}};
+  const session={project:API,session:{access_token:'h.'+Buffer.from('{"iat":1}').toString('base64')+'.s',refresh_token:'r',expires_at:Math.floor(Date.now()/1000)+36e3,user:{id:user}}};
   await page.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(location.origin==='${new URL(home).origin}'){localStorage.setItem('panda:connection:v1',${JSON.stringify(JSON.stringify({supabaseUrl:API,publishableKey:'sb_publishable_test',authDomain:'accounts.panda.invalid',mode:'online'}))});localStorage.setItem('panda.presentation.v1',${JSON.stringify(JSON.stringify({language,imagery:'male',confirmed:true}))});sessionStorage.setItem('panda:session:v1',${JSON.stringify(JSON.stringify(session))});}`});
   const until=async(test,label)=>{for(let i=0;i<600;i++){if(await page.eval(test).catch(()=>false))return;await sleep(50);}throw Error('Timed out: '+label+' · '+await page.eval('document.querySelector("#main")?.innerText.slice(0,300)').catch(()=>''));};
-  await page.send('Page.navigate',{url:home+'#/clients'});
-  await until("!!document.querySelector('[data-client-row] .select-trigger')&&PandaHealth.on",'clients page in '+language);
+  await page.send('Page.navigate',{url:home+start});
+  await until(ready,start+' in '+language);
   await page.eval("(()=>{const s=document.createElement('style');s.textContent='*,*::before,*::after{transition:none!important;animation:none!important}';document.head.append(s);return document.fonts.ready.then(()=>true);})()");
   return Object.assign(page,{until,
-   size:async(width,height=900)=>{await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await page.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');},
+   size:async(width,height=900)=>{await page.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:scale,mobile});await page.eval('new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true))))');},
    go:async(route,ready="!!document.querySelector('#main h1')")=>{await page.eval(`location.hash='#/${route}'`);await until(`PandaPortal.getRoute()==='${route.split('?')[0]}'&&(${ready})`,route);await sleep(150);},
    inspect:(scope='#main',noScroll='')=>page.eval(`(${inspect})(${JSON.stringify({scope,noScroll})})`),
    shot:async(file,clip)=>{const r=await page.send('Page.captureScreenshot',{format:'png',...(clip?{clip:{...clip,scale:1},captureBeyondViewport:true}:{})});fs.writeFileSync(file,Buffer.from(r.data,'base64'));}});
@@ -178,4 +181,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');
  }finally{await s.close();}
 }
-module.exports={ui,stage,PAGES};
+module.exports={ui,stage,PAGES,COACH};

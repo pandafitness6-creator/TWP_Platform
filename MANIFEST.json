@@ -13513,8 +13513,8 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 19767,
-      "sha256": "8dbf2d20b2daf60df967c64f4270a786955b7e0786c2566bce392d4ed4bffd2b"
+      "bytes": 20332,
+      "sha256": "3867c803f55bdbbca89ecd3332003bac44b04069ce5e643cb6260fdb2082394d"
     },
     {
       "path": "tests/live-health-dev.mjs",
@@ -13592,6 +13592,11 @@
       "sha256": "3ce6dfa76b3e89df4373dfeb57a9bdb2b2a7caf552cba0fa452a3224007e91c5"
     },
     {
+      "path": "tests/phone.cjs",
+      "bytes": 6827,
+      "sha256": "2851af4e62f860a95e10ef89ca9801fe32dd36e9f4bd5e01e91ccccb79126903"
+    },
+    {
       "path": "tests/prelaunch-ui.cjs",
       "bytes": 40794,
       "sha256": "c8005c1da0f2a0e9427dcf406c28ec5eeb69e707cfe0ff032e898ca4bfb3a2e4"
@@ -13638,8 +13643,8 @@
     },
     {
       "path": "tests/verify.cjs",
-      "bytes": 9472,
-      "sha256": "bc718a11a82f4f028bce879c955646a48de2ebfad0bb0dd981381f2a29b6bd61"
+      "bytes": 9571,
+      "sha256": "408f51041b9444fdec107f8edf8c4e50023c12ff2c1fceb2c17dc416090c1a5e"
     },
     {
       "path": "tests/website-signup.cjs",
