@@ -23,7 +23,6 @@
 .client-status .overview-why { margin:0; }
 .client-part { min-width:0; padding-block:0; }
 .client-part>summary { min-height:56px; display:flex; align-items:center; }
-.client-part>summary .summary-copy { display:flex; align-items:center; gap:var(--space-3); }
 .client-part[open]>summary { padding-block:var(--space-3); }
 .client-part-body { padding-block:var(--space-3) var(--space-5); min-width:0; }
 .client-part-body th[scope=row] { text-align:start; font-weight:600; color:var(--muted); }

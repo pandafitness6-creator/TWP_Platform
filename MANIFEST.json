@@ -348,8 +348,8 @@
     },
     {
       "path": "src/css/15-overview.css",
-      "bytes": 5945,
-      "sha256": "bc93fb702f3ca8484e8fffd3259ada95261bfa0032141cab38b914218647bb6e"
+      "bytes": 5852,
+      "sha256": "5aa690c3f4ad421a787da98871d1807cbdaf5d2a5125f67f822c39b8c9c7d7d1"
     },
     {
       "path": "src/css/16-tabs.css",
@@ -358,8 +358,8 @@
     },
     {
       "path": "src/css/17-coach.css",
-      "bytes": 4223,
-      "sha256": "c5d37ed819b213a5c1106fd2b4abde5c3881bcefb32f681a7151cc31665add65"
+      "bytes": 4849,
+      "sha256": "7f368f783344cba2a14369b9117cbc263f463e793344a11e756b50a213c2f399"
     },
     {
       "path": "src/css/manifest.json",
@@ -668,8 +668,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 364046,
-      "sha256": "58c909c92f9810c633bceb95bbc70e0d23e70ac1ffbd893c0a5df08a5039abba"
+      "bytes": 365606,
+      "sha256": "283ff3290c20ae44311bce71e75bd552fe37835cb43a8338c7b922f047bac426"
     },
     {
       "path": "src/js/manifest.json",
@@ -13503,8 +13503,8 @@
     },
     {
       "path": "tests/coach.cjs",
-      "bytes": 26302,
-      "sha256": "a8b7727b8261d89ea4cc8abb4a752fd426f616b303d658011e88f174083cc6ab"
+      "bytes": 29845,
+      "sha256": "2a8f760cadfd23047a11484d045fad92df27bb4c97af0ca2535d2c1331d338ca"
     },
     {
       "path": "tests/fixtures/photo.heic",

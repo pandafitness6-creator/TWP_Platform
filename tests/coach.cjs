@@ -132,6 +132,25 @@ const PARTS={
   await refresh();await clientPage(t.w,A);await t.click('[data-action="client-intake-use"]',()=>!t.$('[data-intake-compare]'),'used');c=await row();assert.equal(c.weight,64);assert.equal(c.name,'Ina Answers');
   await refresh();
   pass('The intake fills only empty profile fields; where the coach entered something else, both values are shown and the coach keeps one; "Intake not finished" is in the list and on the client page; a plan made with details missing says which, and can still be saved');
+ },
+ // The plan editor: folded days, one "Save plan" that is always there.
+ async editor(t,pass,{db}){
+  const s=t.w.PandaServices.get(),plan=s.clients.find(c=>c.id===E).program_id,food=s.nutrition_plans.find(p=>p.variants.length>1)||s.nutrition_plans[0],days=()=>t.all('#main [data-editor-day]'),open=()=>days().filter(d=>d.open).map(d=>Number(d.dataset.editorDay)),label=i=>days()[i].querySelector('summary strong').textContent,set=(el,v)=>{el.value=v;el.dispatchEvent(new t.w.Event('input',{bubbles:true}));};
+  const edit=async(route,id)=>{await t.go('#/'+route);await t.click(`#main [data-action="plan-edit"][data-id="${id}"]`,()=>days().length,'the editor');};
+  await edit('plans',plan);const names=days().map((_,i)=>label(i));assert(names.length>1);assert.deepEqual(open(),[],'every day is folded');assert.match(days()[0].querySelector('summary small').textContent,/· \d+ exercises?$/);
+  assert.equal(t.all('#main [data-action="editor-save"]').length,1);assert(t.$('#main form>.page-sticky [data-action="editor-save"]'),'Save is in the bar that stays in view');assert.match(t.text('.editor-save'),/Changes are saved when you select Save plan/);
+  // A day stays open when it moves and the page is drawn again; its line follows its name.
+  days()[0].open=true;await tick(50);set(t.$('[data-path="sessions.0.name"]'),'Pull day');assert.match(t.text('.editor-save'),/Unsaved changes/);await t.click('[data-editor-day="0"] [data-action="move-day"][data-dir="1"]');await until(()=>label(1)==='Pull day','moved');assert.deepEqual(open(),[1]);assert.equal(label(0),names[1]);
+  days()[1].open=false;await tick(50);await t.click('#main [data-action="add-day"]',()=>days().length===names.length+1);assert.deepEqual(open(),[names.length],'the new day is open');
+  // Saving with something missing in a folded day: that day opens, nothing is saved.
+  t.w.confirm=()=>true;await t.click(`[data-editor-day="${names.length}"] [data-action="remove-day"]`,()=>days().length===names.length);assert.deepEqual(open(),[]);
+  const reps=t.$('[data-editor-day="0"] [data-path$=".reps"]'),was=reps.value;set(reps,'');const n=t.saves.length;t.$('#main form').reportValidity=function(){return this.checkValidity();};await t.click('#main [data-action="editor-save"]');await tick(50);assert.equal(t.saves.length,n);assert.deepEqual(open(),[0],'the day with the missing field is open');
+  set(t.$('[data-editor-day="0"] [data-path$=".reps"]'),was);await t.click('#main [data-action="editor-save"]',()=>t.w.PandaPortal.getRoute()==='plans','saved');
+  const saved=(await record(db,'programs',plan)).data;assert.deepEqual(saved.sessions.map(x=>x.name),[names[1],'Pull day',...names.slice(2)]);assert.doesNotMatch(JSON.stringify(saved),/"open/);
+  // The same for the day variants of a nutrition plan.
+  await until(()=>!t.w.PandaCloud.busy);await tick(200);await edit('meal-plans',food.id);assert.equal(days().length,food.variants.length);assert.deepEqual(open(),food.variants.length===1?[0]:[]);assert.match(days()[0].querySelector('summary small').textContent,/meals? · [\d,]+ kcal/);
+  await t.click('#main [data-action="add-variant"]',()=>days().length===food.variants.length+1);assert(open().includes(food.variants.length));await t.click('#main [data-action="editor-cancel"]',()=>t.w.PandaPortal.getRoute()==='meal-plans');
+  pass('Plan editor: every day is one folded line with its name and what is in it; an open day stays open when it moves; "Save plan" is always in view and says whether something is unsaved; a missing field opens the day it is in');
  }
 };
 

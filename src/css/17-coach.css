@@ -28,13 +28,13 @@
 .client-reasons .btn { min-height:48px; margin-inline-start:auto; font-size:1rem; }
 .client-actions { display:flex; flex-wrap:wrap; gap:var(--space-3); margin-bottom:var(--space-2); }
 .client-actions .btn { flex:1 1 160px; min-height:56px; font-size:1.0625rem; }
-.client-part>summary { min-height:68px; gap:var(--space-4); padding-block:var(--space-3); }
-.client-part>summary .summary-copy { display:block; }
-.client-part>summary :is(strong,small) { display:block; line-height:1.4; overflow-wrap:anywhere; }
-.client-part>summary strong { font-size:1.0625rem; }
-.client-part>summary small { font-size:.875rem; font-weight:400; color:var(--muted); }
-.client-part>summary .summary-symbol { width:40px; height:40px; color:var(--green); }
-.client-part>summary .summary-symbol .icon { width:22px; height:22px; }
+:is(.client-part,.editor-day)>summary { min-height:68px; gap:var(--space-4); padding-block:var(--space-3); }
+:is(.client-part,.editor-day)>summary .summary-copy { display:block; }
+:is(.client-part,.editor-day)>summary :is(strong,small) { display:block; line-height:1.4; overflow-wrap:anywhere; }
+:is(.client-part,.editor-day)>summary strong { font-size:1.0625rem; }
+:is(.client-part,.editor-day)>summary small { font-size:.875rem; font-weight:400; color:var(--muted); }
+:is(.client-part,.editor-day)>summary .summary-symbol { width:40px; height:40px; color:var(--green); }
+:is(.client-part,.editor-day)>summary .summary-symbol .icon { width:22px; height:22px; }
 .client-section+.client-section { margin-top:var(--space-5); padding-top:var(--space-5); border-top:1px solid var(--line); }
 .client-section>h3 { margin:0 0 var(--space-3); font-size:1.125rem; }
 .form-fold { border-top:1px solid var(--line); }
@@ -52,3 +52,9 @@
 .intake-choice .btn { flex:1 1 130px; min-height:48px; }
 .intake-missing { margin-bottom:var(--space-4); }
 .intake-missing ul { margin:var(--space-2) 0; padding-inline-start:var(--space-5); }
+/* The plan editor: every day is folded, "Save plan" stays in view. */
+.editor-day .summary-symbol b { font-size:1.0625rem; }
+.editor-day-tools { justify-content:flex-end; margin-bottom:var(--space-4); }
+.editor-save { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); margin-top:var(--space-5); border-top:1px solid var(--line); }
+.editor-save .form-save-state { margin:0; font-size:.875rem; }
+.editor-save .btn { min-height:52px; min-width:160px; font-size:1.0625rem; }
