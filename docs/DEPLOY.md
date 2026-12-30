@@ -273,7 +273,7 @@ To stop all reminders and keep the other notifications, run this in the SQL Edit
 
 ## 4h. Coach overview and client pages
 
-Migration 045. The coach's Overview groups clients by how their last 7 finished days went, and every client has one page. It uses the daily scores of section 4f and the notifications of section 4d, and needs no key, schedule or switch of its own.
+Migration 045. The database groups clients by how their last 7 finished days went, and every client has one page. Section 4j says where the coach sees it. It uses the daily scores of section 4f and the notifications of section 4d, and needs no key, schedule or switch of its own.
 
 - **Colours,** decided by the database (`panda_private.client_light`), never by the page:
 
@@ -287,11 +287,11 @@ Migration 045. The coach's Overview groups clients by how their last 7 finished 
   | Grey, "Nothing planned" | The plans ask for nothing to log |
 
 - **What counts.** Today is not finished, so it does not count; logging today does end a quiet spell at once. A day without a log counts as 0. A day on which the plans ask for nothing is left out. No day counts before the client's start date, before the account was made, or before the first day anyone used the Today card.
-- **Left out:** paused, archived and expired clients. The page shows only how many there are.
+- **Left out:** paused, archived and expired clients. They are in the client list under Paused and Archived.
 - **At risk, day 2.** After 2 finished days without a log the client gets one friendly notification at 10:00 their time, only if one of their reminders is on and not paused. It follows every rule of section 4g and counts in the 2 a day. One per quiet spell.
 - **At risk, day 3.** After 3 days the client is on the coach's attention list until they log, also in their first 7 days. The coach gets one notification a day at most, from 09:00 in the default time zone, only when someone new is on the list, and without a name.
-- **Buttons.** "Message" opens the conversation in the portal. "WhatsApp" is a normal link to wa.me and needs the client's number with its country code, under Manage. Nothing is written or sent by itself.
-- **Client page.** 12 parts: contact and recovery email, package and access, scores of 7 and 30 days, intake, health issues, plans and their history, check-ins, progress, photos, messages, invoices, private notes. A part is asked for and drawn only when it is opened. Reading the messages there does not mark them as read.
+- **Buttons.** "Message" opens the conversation in the portal. "WhatsApp" is a normal link to wa.me and needs the client's number with its country code: on the client's page under More, Edit. Nothing is written or sent by itself.
+- **Client page.** Six parts: Plans (with targets and the plan history), Check-ins and progress (with scores and photos), Health and intake (with the profile), Package and access, Private notes, and More (contact, login, messages, invoices). A part is asked for and drawn only when it is opened. Reading the messages there does not mark them as read.
 - **Plan history** is kept from this migration on. What a client had at that moment has no start date.
 - **My profile,** for the client: package and what it includes, access end date, days left, and the intake with its date.
 - **Faster start for the coach.** The coach's browser no longer loads everyone's daily activity. It loads one client's when their portal is previewed, and everyone's for a backup or a restore.
@@ -320,6 +320,32 @@ The page only: no migration, key, schedule or switch. Clients have at most five 
 - **Sizes.** On a phone, text from 14 px (the labels under the five icons are 13 px) and buttons from 48 px. `tests/phone.cjs` checks this on every client page except the intake, in English and Arabic.
 
 **Live test on dev (`npm run test:live:simple:dev`).** Never on production. Same needs as the Today screen's live test. It creates temporary clients, does the everyday tasks by touching the screen, counts the taps, checks what the database saved, and removes everything again. The dev coach gets three test messages while it runs. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots; `PANDA_LIVE_OLD=<address of an earlier dev deployment>` also compares how fast Home is.
+
+## 4j. The coach's five tabs
+
+Migration 046 and the Edge Function `panda-accounts` (deployed by the same command as the page). No key, schedule or switch. The same five entries are at the bottom of the phone and in the menu on a laptop.
+
+| Entry | Opens | Rows on it |
+|---|---|---|
+| Overview | "Needs you today": only clients who need the coach, worst first, each with one short reason and one button | On track, New, Check-in reviews |
+| Clients | One line for each client: colour, reason, package, end date, Open. Search and filters | |
+| Messages | The conversations | |
+| Plans | Training, cardio, nutrition and supplement plans, each with its number of unfinished drafts, and "Create plan" | The calorie calculator |
+| Library | Exercises, cardio exercises, recipes, foods, guides and content | |
+| Profile picture | | Packages, Invoices, Contact details, Settings, language, sign out |
+
+- **Addresses.** Every old address and every notification opens the same page as before.
+- **Reasons,** worst first: a health report, a health answer to check (while the client is being set up, or for 7 days after the intake), no log for 3 days, behind, access ended, a check-in to review, an intake that is in or differs from the profile, slipping, access that ends within 7 days.
+- **The bell** no longer lists unfinished plan drafts. They are a number in Plans.
+- **Nothing in a list saves at once.** Plans, package and dates change in a window with a Save button.
+- **Add client** asks for name, username, package, end date, and email and phone (optional). The end date is filled in from the package: its weeks, today included, as for a client from the website. The email is also saved as the address for password links. Everything else is on the client's page.
+- **The intake** keeps the client's own answers about themselves (migration 046). When it is submitted, age, height, weight, goal, name and gender go only into profile fields that are empty. Where the coach entered something else, his page shows both values, with "Keep mine" and "Use the intake". Intakes submitted before 046 are not compared.
+- **"Intake not finished"** is shown in the client list and on the client's page. When a plan is made or assigned while age, height, weight, goal or the intake is missing, the coach sees what is missing. He can still save.
+- **Making a client active** still needs age, height, weight and goal weight. The intake does not ask for the goal weight.
+- **Plan editor.** Days are folded. "Save plan" stays in view.
+- **Sizes.** As for the client: text from 14 px and buttons from 48 px on a phone. `tests/layout.cjs` checks every coach page, the page of one client, the plan editors and the main windows, in English and Arabic.
+
+**Live test on dev (`npm run test:live:coach:dev`).** Never on production. Same needs as the Today screen's live test. It creates a temporary coach and clients, does the coach's everyday tasks by touching the screen, counts the taps, adds a client who then sends an intake, checks what the database saved, and removes everything again. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
 
 ## 5. Create the initial coach
 

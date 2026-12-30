@@ -144,7 +144,7 @@ async function main(){
   pass('A client reads only their own days and writes to the table never; the coach reads, but cannot log; without signing in nothing is readable');
 
   // 5. The coach's targets.
-  const c=await phone(conn,coach);await c.run(`location.hash='#/clients';const row=await until(()=>$('[data-client-row="${elite.id}"]'),'the client list');row.querySelector('[data-action="client-edit"]').click();const f=await until(()=>$('#modal[open] [name="busy_steps"]')?.form,'client settings');fill(f,{busy_steps:'3000'});f.elements.namedItem('busy_steps').scrollIntoView({block:'center'});`);
+  const c=await phone(conn,coach);await c.run(`location.hash='#/client?id=${elite.id}';(await until(()=>$('[data-client-part="plans"]'),'the client page')).open=true;(await until(()=>$('#main [data-action="client-edit"][data-part="targets"]'),'the button')).click();const f=await until(()=>$('#modal[open] [name="busy_steps"]')?.form,'client settings');fill(f,{busy_steps:'3000'});f.elements.namedItem('busy_steps').scrollIntoView({block:'center'});`);
   if(SHOTS){await new Promise(x=>setTimeout(x,600));fs.writeFileSync(path.join(SHOTS,'coach-busy-day-targets.png'),Buffer.from((await c.send('Page.captureScreenshot',{format:'png'})).data,'base64'));}
   await c.run(`$('#modal [data-form="client"]').requestSubmit();await until(()=>!$('#modal').open,'saved');`);need((await now(elite)).today.plan.busy.steps===3000,'the coach\'s target');pass('The coach sets a client\'s Busy Day targets');
   for(const [n,p] of Object.entries({...phones,coach:c}))need(!p.errors.length,`script error on phone ${n}: ${p.errors[0]}`);

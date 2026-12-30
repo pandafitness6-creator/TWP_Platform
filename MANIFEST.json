@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 137896,
-      "sha256": "1354906ebb5eac765bd023d59e5c713334849314e1da1dfabd6789ea8fd7c81b"
+      "bytes": 141115,
+      "sha256": "cb4328d432d96da5475547abee25d867a3647328994b8d2bc0e82e761fd32894"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -98,8 +98,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 60131,
-      "sha256": "2c8fc51a67ddbcdab70ab1f8168d1ef39a8b8b187a6811c29d8ebe078af26aa8"
+      "bytes": 62763,
+      "sha256": "e016230f6e028c7903673e81e07dd9d89f359c540231070668edcd381a933da7"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -133,8 +133,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 3750,
-      "sha256": "b7f79051eef32a19ca85035a16a9dc6bb8ea393b58e8f130e009e0e6840c5959"
+      "bytes": 3819,
+      "sha256": "abdf8ae572dbfbbfff1bbb0ff4c87e45f14eebea45f390c483136171187b5170"
     },
     {
       "path": "PLAN.md",
@@ -173,8 +173,8 @@
     },
     {
       "path": "scripts/demo/capture.mjs",
-      "bytes": 35277,
-      "sha256": "a3a91cea7ceaf5d3c0ad478532b265c42c1514c3b25dd4a468aa4baf4ffb7b95"
+      "bytes": 35667,
+      "sha256": "dfe9c9366400f5ebf4e24918a352706c0af01715e4fe11544c8b19043b633373"
     },
     {
       "path": "scripts/demo/cdp.mjs",
@@ -268,8 +268,8 @@
     },
     {
       "path": "scripts/target.mjs",
-      "bytes": 28136,
-      "sha256": "983998dedd8c3fcd54c3d07ee8966051aab097c2fb61c02b5eccf5fc167962c4"
+      "bytes": 28329,
+      "sha256": "51cb1608ff82192adbbcef7a1a56ae20b4cff44ce5bf404e208708264d2b20c9"
     },
     {
       "path": "SIGNUP-DESIGN.md",
@@ -13547,9 +13547,14 @@
       "sha256": "f728d7e44978c1908ac8f3da01b9324856243a0765dc7b87acd1d24f5ff9d874"
     },
     {
+      "path": "tests/live-coach-dev.mjs",
+      "bytes": 30633,
+      "sha256": "41cdc0d6c21034c64383363187aa7e432cdaf035acaff495d897b8b47e701e80"
+    },
+    {
       "path": "tests/live-health-dev.mjs",
-      "bytes": 29817,
-      "sha256": "789a4d34d99b0281c9ffa683924d2e9ab44d7e05cacca14147a3455f17b30c3f"
+      "bytes": 29774,
+      "sha256": "09233db32fdfb51755b40b707fc2dd63df5e0d1d6d0f9b5aca666259bd71a5bf"
     },
     {
       "path": "tests/live-media-dev.mjs",
@@ -13558,8 +13563,8 @@
     },
     {
       "path": "tests/live-overview-dev.mjs",
-      "bytes": 26936,
-      "sha256": "68dbe3c7c93752fd25f612acce7f1c60b670fd2bc3b4f83cc3bce06db32485fd"
+      "bytes": 27492,
+      "sha256": "acdfe0d9b343c415271b4d5eb9815210fb5c2f21ffa928acb96ca0295d221500"
     },
     {
       "path": "tests/live-reminders-dev.mjs",
@@ -13573,8 +13578,8 @@
     },
     {
       "path": "tests/live-today-dev.mjs",
-      "bytes": 21570,
-      "sha256": "a8364c2e366496f19dca551e25205d9091f0194a5311856678e762e504fdc9f8"
+      "bytes": 21624,
+      "sha256": "736adb2362ae43b99395fc4e8e143c8f5ea5b3f79dc549238670d7631d3676dd"
     },
     {
       "path": "tests/media-backup.cjs",
@@ -13643,8 +13648,8 @@
     },
     {
       "path": "tests/release-guard.cjs",
-      "bytes": 13441,
-      "sha256": "cb71fbaa596f221abbf647c0cbc7bdba3136e38a139c2f0f002f583067e7241b"
+      "bytes": 13454,
+      "sha256": "2b6bf7f25c84c1c908cf13d62695ee09344e807527bb02c664da19474b4104df"
     },
     {
       "path": "tests/reminders.cjs",

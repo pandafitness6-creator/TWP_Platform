@@ -179,17 +179,20 @@ const ARABIC=[
  {n:6,slug:'sign-in',user:hamad,route:'',signedIn:false,run:async s=>{await s.shot('sign-in',{about:'Arabic sign-in page.'});}}
 ];
 
+// The page of one client with one part open (25-client.js).
+const clientPart=(s,who,part)=>s.go(`client?id=${s.uid(who)}&part=${part}`);
 const COACH=[
  {n:1,slug:'overview',user:coach,route:'coach',run:async s=>{
-  await s.shot('overview',{about:'Coach workspace: active clients, reviews waiting, plans, food references.',use:'Coach opening shot.'});
-  await s.shot('overview-2',{y:.9,about:'Coach next steps and resources.'});
+  await s.shot('overview',{about:'Overview: the clients who need the coach today, worst first, each with one reason.',use:'Coach opening shot.'});
+  await s.shot('overview-2',{y:.9,about:'Overview, further down.'});
   await s.record('overview-scroll',async r=>{await r.hold(1.2);await r.tour({maxSteps:5});await r.hold(.8);},{about:'Scroll the coach overview.'});
  }},
  {n:2,slug:'clients',user:coach,route:'clients',run:async s=>{
-  await s.shot('clients',{about:'Client list: package, training, cardio, nutrition and supplement plans per client.',use:'Coach beat: managing many clients.'});
+  await s.shot('clients',{about:'Client list: colour, reason, package and end date per client.',use:'Coach beat: managing many clients.'});
   await s.shot('clients-2',{y:.9,about:'More clients across Starter, Pro and Elite.'});
-  await s.record('clients-manage',async r=>{await r.hold(1);await r.tour({maxSteps:2,pause:.5});await r.scrollTo(0,1.2);await r.hold(.4);await r.tap(`[data-action=client-edit][data-id="${s.uid(layla)}"]`);await r.hold(1.4);await r.tour({...inModal,maxSteps:3});await r.hold(.6);},{about:'Scroll the client list and open a client\u2019s profile and plan settings.'});
-  await s.tap(`[data-action=client-edit][data-id="${s.uid(layla)}"]`);await s.shot('client-manage',{about:'Client profile, targets and plan assignment.'});
+  await s.record('clients-manage',async r=>{await r.hold(1);await r.tour({maxSteps:2,pause:.5});await r.scrollTo(0,1.2);await r.hold(.4);await r.tap(`[data-client-row="${s.uid(layla)}"] a.btn`);await r.waitFor(`document.querySelector('[data-client-page]')`);await r.hold(1.4);await r.tour({maxSteps:3});await r.hold(.6);},{about:'Scroll the client list and open the page of one client.'});
+  await clientPart(s,layla,'plans');await s.shot('client-page',{about:'The page of one client: reasons, buttons and six parts, with the plans open.'});
+  await s.tap('#main [data-action=client-edit][data-part=targets]');await s.shot('client-manage',{about:'Client settings: everything about a client in folded groups.'});
  }},
  {n:3,slug:'checkin-reviews',user:coach,route:'reviews',run:async s=>{
   await s.shot('checkin-reviews',{about:'Check-in reviews: two waiting, history below.',use:'Check-in beat from the coach side.'});
@@ -208,24 +211,24 @@ const COACH=[
   await s.record('messages-reply',async r=>{await r.hold(1.2);await r.type('[data-chat-text]','Yes, four days stays. I\u2019ll build block two around the hip thrust and send it on Saturday.',20);await r.hold(.4);await r.tap('[data-chat-send]');await r.waitFor(`[...document.querySelectorAll('[data-chat-log] p')].some(p=>p.textContent.includes('block two'))`,10000);await r.hold(2);},{about:'Coach replies to a client in the private chat.'});
  }},
  {n:5,slug:'client-preview',user:coach,route:'clients',run:async s=>{
-  await s.tapText('[data-action=view-client]','Layla',firstAction('view-client'));await s.settleRoute();
+  await clientPart(s,layla,'more');await s.tap('#main '+firstAction('view-client'));await s.settleRoute();
   await s.shot('client-preview',{about:'Coach previewing a client\u2019s portal exactly as the client sees it.'});
  }},
  {n:6,slug:'training-plans',user:coach,route:'plans',run:async s=>{
   await s.shot('training-plans',{about:'Training plan library: published and draft programmes.'});
   await s.record('plan-editor',async r=>{
-   await r.hold(1);await r.tap('[data-action=plan-edit][data-id=demo_program_layla]');await r.waitFor(`document.querySelector('[data-action=add-day]')`);await r.hold(1.2);
+   await r.hold(1);await r.tap('[data-action=plan-edit][data-id=demo_program_layla]');await r.waitFor(`document.querySelector('[data-action=add-day]')`);await r.hold(1.2);await r.tap('[data-editor-day] > summary');await r.hold(.6);
    await r.tour({maxSteps:4,pause:.6});await r.scrollToElement(firstAction('pick-exercise'),1,{margin:s.vh*.5});await r.hold(.4);
    await r.tap(firstAction('pick-exercise'));await r.hold(1.4);
    await r.type(`${modal} input[type=search], ${modal} input[name=q], ${modal} input[type=text]`,'hip thrust',10);await r.hold(1.6);
   },{about:'Open the plan builder, scroll the training days, search the exercise picker (not saved).',use:'Coach beat: building a programme.'});
   await s.tap('[data-action=plan-edit][data-id=demo_program_layla]');await s.settleRoute();
   await s.shot('plan-editor',{about:'Plan builder: plan details and publication.'});
-  await s.shot('plan-editor-2',{el:'[data-action=remove-day]',margin:.15,about:'Plan builder: a training day with sets, reps, rest, tempo and effort.'});
+  await s.tap('[data-editor-day] > summary');await s.shot('plan-editor-2',{el:'[data-action=remove-day]',margin:.15,about:'Plan builder: a training day with sets, reps, rest, tempo and effort.'});
  }},
  {n:7,slug:'nutrition-plans',user:coach,route:'meal-plans',run:async s=>{
   await s.shot('nutrition-plans',{about:'Nutrition plan library.'});
-  await s.go('clients');await s.tapText('[data-action=calculator]','Layla',firstAction('calculator'));
+  await clientPart(s,layla,'plans');await s.tap('#main '+firstAction('calculator'));
   await s.shot('calculator',{about:'Calorie and macro calculator for a client.'});
   await s.record('calculator',async r=>{await r.hold(1.4);await r.tour({...inModal,maxSteps:3});await r.hold(.6);await r.act("const e=document.querySelector('#modal input[name=suitable]');if(e&&!e.checked)e.click();");await r.hold(.6);await r.tap('#modal form[data-form=calculator] button[type=submit]');await r.hold(1);await r.scrollToElement('#calculator-result',1,{within:'#modal',margin:s.vh*.15}).catch(()=>{});await r.hold(2.5);},{about:'The calorie and macro calculator: client data in, daily calorie and macro targets out.'});
   await s.go('meal-plans');await s.tap('[data-action=plan-edit][data-id=demo_nutrition_layla]');await s.settleRoute();
@@ -247,7 +250,7 @@ const COACH=[
  {n:12,slug:'packages',user:coach,route:'packages',run:async s=>{await s.shot('packages',{about:'Packages and access: Starter, Pro and Elite features.'});}},
  {n:13,slug:'education-content',user:coach,route:'content',run:async s=>{await s.shot('education-content',{about:'Education and content management.'});}},
  {n:14,slug:'content-overview',user:coach,route:'sources',run:async s=>{await s.shot('content-overview',{about:'Content overview and sources.'});}},
- {n:15,slug:'intake',user:coach,route:'clients',run:async s=>{await s.tapText('[data-action=client-intake]','Layla',firstAction('client-intake'));await s.shot('intake',{about:'Client intake questionnaire as the coach sees it. Note: its submitted date is the real day the demo was seeded.'});}},
+ {n:15,slug:'intake',user:coach,route:'clients',run:async s=>{await clientPart(s,layla,'health');await s.shot('intake',{el:'[data-client-section=intake]',margin:.12,about:'Client intake questionnaire as the coach sees it. Note: its submitted date is the real day the demo was seeded.'});}},
  {n:16,slug:'cardio-plans',user:coach,route:'cardio-plans',run:async s=>{await s.shot('cardio-plans',{about:'Cardio plan library.'});}}
 ];
 
