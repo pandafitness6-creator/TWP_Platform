@@ -36,8 +36,27 @@ button.nav-link { width:100%; border:0; background:none; font-family:inherit; cu
 .moved-note dt { font-weight:700; color:var(--green); }
 .moved-note dd { margin:0; }
 .moved-note .btn { min-height:48px; width:100%; font-size:1rem; }
+/* The first page of a tab: its name, one green button, then what belongs to it. */
+.page-top { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); min-height:48px; margin:0 0 var(--space-3); }
+.page-top>div { min-width:0; }
+.page-top h1 { margin:0; font-size:1.75rem; line-height:1.2; overflow-wrap:anywhere; }
+.page-top p { margin:2px 0 0; color:var(--muted); font-size:1rem; line-height:1.4; }
+.page-top .btn { flex:none; min-height:48px; font-size:1rem; }
+.page-main { display:flex; justify-content:space-between; width:100%; min-height:64px; margin-bottom:var(--space-4); padding:var(--space-3) var(--space-5); text-align:start; }
+.page-main span { min-width:0; }
+.page-main strong,.page-main small { display:block; line-height:1.35; overflow-wrap:anywhere; }
+.page-main strong { font-size:1.125rem; }
+.page-main small,.btn.primary.page-main small { font-size:.9375rem; font-weight:600; color:#0c2f06; }
+.page-main .icon { flex:none; width:24px; height:24px; }
+.today-page,.moved-note { max-width:760px; }
 @media (min-width:640px) { .moved-note .btn { width:auto; } }
 @media (max-width:768px) {
+ /* Forms: 48px high, and 16px text, below which an iPhone zooms the page in on a tap. */
+ body:not(.coach-view) .field input:not([type=checkbox],[type=radio]),body:not(.coach-view) .field select,body:not(.coach-view) .field textarea,body:not(.coach-view) .select-trigger { min-height:48px; font-size:1rem; }
+ body:not(.coach-view) .field>span:first-child,body:not(.coach-view) .check-label { font-size:1rem; }
+ body:not(.coach-view) .check-label { min-height:48px; }
+ body:not(.coach-view) .modal-body .btn,body:not(.coach-view) .form-actions .btn { min-height:48px; font-size:1rem; }
+ body:not(.coach-view) .modal-body .caption { font-size:.875rem; }
  /* The pages behind a tab: their name at the top, without the tall picture. */
  body:not(.coach-view) .hero.has-art,html[lang=ar] body:not(.coach-view) .hero.has-art,body[data-page]:not(.coach-view) .hero.has-art { --hero-base-height:0px; min-height:0; margin:0 0 var(--space-4); padding:0; background:none; }
  body:not(.coach-view) .hero.has-art::after,body:not(.coach-view) .hero.has-art .hero-image,body:not(.coach-view) .hero .green-rule,body:not(.coach-view) .hero .eyebrow { display:none; }

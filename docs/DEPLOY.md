@@ -679,7 +679,6 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "1 left this week." → `متبقٍ يوم واحد هذا الأسبوع.`
   - "Both Busy Days are used this week. New ones start on Monday." → `استخدمت يومي الازدحام هذا الأسبوع. تتجدد يوم الاثنين.`
   - "Supplements" → `المكملات`
-  - "Mark all taken" → `تحديد الكل كمأخوذ`
   - "All taken" → `تم أخذ الكل`
   - "Morning" → `الصباح`
   - "Pre-workout" → `قبل التمرين`
@@ -708,7 +707,6 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Enter water from 0 to 15 litres." → `أدخل كمية ماء من 0 إلى 15 لتراً.`
   - "Workout" → `التمرين`
   - "Done" → `تم`
-  - "Mark as done" → `تحديد كمنجز`
   - "Optional on a Busy Day" → `اختياري في اليوم المزدحم`
   - "Undo" → `تراجع`
   - "Saving…" → `جارٍ الحفظ…`
@@ -733,6 +731,12 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "When on the Today card" → `الوقت في بطاقة اليوم`
   - "Automatic, from the timing text" → `تلقائي من نص التوقيت`
   - "Only when needed · not in the score" → `عند الحاجة فقط · خارج النتيجة`
+  - "All taken" → `أخذت الكل`
+  - "Mark done" → `أنجزته`
+  - "All followed" → `التزمت بالكل`
+  - "Add" → `إضافة`
+  - "h" → `س`
+  - "min" → `د`
 - Forgot password and recovery email (`src/js/24-account-ui.js`, migration 037):
   - "Forgot password?" → `هل نسيت كلمة المرور؟`
   - "Set a new password." → `عيّن كلمة مرور جديدة.`
@@ -973,6 +977,22 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Got it" → `فهمت`
   - "Everything else" → `كل ما عدا ذلك`
   - "Behind your picture at the top" → `خلف صورتك في الأعلى`
+  - "Hi" → `مرحباً`
+  - "Start workout" → `ابدأ التمرين`
+  - "See today’s meals" → `اعرض وجبات اليوم`
+  - "See your next workout" → `اعرض تمرينك القادم`
+  - "Do your weekly check-in" → `أكمل متابعتك الأسبوعية`
+  - "Finish your check-in" → `أنهِ متابعتك`
+  - "Due now" → `حان موعدها`
+  - "Message your coach" → `راسل مدربك`
+  - "Sleep, cardio and notes" → `النوم والكارديو والملاحظات`
+  - "Sleep · hours" → `النوم · ساعات`
+  - "Cardio · minutes" → `الكارديو · دقائق`
+  - "Notes" → `ملاحظات`
+  - "Fill in at least one." → `املأ خانة واحدة على الأقل.`
+  - "The day changed. Open it again." → `تغيّر اليوم. افتحه من جديد.`
+  - "Enter sleep from 0 to 24 hours." → `أدخل ساعات نوم من 0 إلى 24.`
+  - "Enter cardio from 0 to 1,440 minutes." → `أدخل دقائق كارديو من 0 إلى 1,440.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

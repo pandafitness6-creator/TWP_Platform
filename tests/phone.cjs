@@ -3,7 +3,7 @@
 // Called from verify.cjs; each check reports through pass().
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {helpers:{as,one,install,filled}}=require('./client-intake.cjs');
-const {helpers:{setup,S,P,E,COACH,shift}}=require('./today.cjs');
+const {helpers:{setup,today,S,P,E,COACH,shift}}=require('./today.cjs');
 const {stage}=require('./layout.cjs');
 
 // Addresses are never removed: they are in bookmarks, in chat messages and in notifications that were already sent.
@@ -83,6 +83,39 @@ async function menu(page,name,language,at){
  if(language==='en'){await tap(page,'.profile-button');await page.until("!!document.querySelector('#modal[open] .profile-menu')",'menu');await tap(page,'#modal [data-experience-language="ar"]');await page.until("/ملفي الشخصي/.test(document.querySelector('#modal .menu-rows').innerText)&&/اليوم/.test(document.querySelector('#mobile-nav').innerText)",'Arabic');await tap(page,'#modal [data-experience-language="en"]');await page.until("/My profile/.test(document.querySelector('#modal .menu-rows').innerText)&&/Today/.test(document.querySelector('#mobile-nav').innerText)",'English');await tap(page,'#modal [data-action="close"]');await page.until("!document.querySelector('#modal').open",'closed');}
 }
 
+// The day on Home: one green button that follows it, a line and one button for each thing, and nothing saved twice.
+async function day(page,name,language,at,kept){
+ const size=async where=>assert.deepEqual(await page.eval(`(${small})('.today-page')`),[],at(where)),fits=async where=>assert.deepEqual(await page.inspect('.today-page'),[],at(where));
+ const saved=()=>page.until("!PandaToday.waiting",at('saved')),parts=()=>page.eval("[...document.querySelectorAll('#main [data-part]:not([hidden])')].map(x=>x.dataset.part).filter(x=>!['head','foot'].includes(x))");
+ const main=()=>page.eval("[...document.querySelectorAll('#main .btn.primary')].filter(x=>x.checkVisibility()).map(x=>x.getAttribute('href'))");
+ await page.go('dashboard');const eats=name!=='starter';
+ assert.deepEqual(await parts(),['workout',...(eats?['meals','supplements']:[]),'steps',...(eats?['water']:[]),'busy','extra'],at('the lines'));
+ for(const width of [360,390]){await page.size(width,844);await size('Home at '+width);await fits('Home at '+width);}
+ assert(await page.eval("document.querySelector('.today-page').offsetHeight")<=920,at('Home is about one screen'));
+ assert.match((await main()).join(),/^#\/training\?day=\d$/,at('one green button: the workout'));
+ await tap(page,'#main .page-main');await page.until("PandaPortal.getRoute()==='training'",at('it opens the session'));await page.go('dashboard');
+ // A whole day.
+ await tap(page,'[data-today=workout]');assert.deepEqual(await main(),[eats?'#/nutrition':'#/training?day='+new Date().getUTCDay()],at('the button follows the day'));
+ if(eats){
+  await tap(page,'[data-today=open][data-key=meals]');await tap(page,'[data-today=meal][data-value=swapped]');await size('meals open');await fits('meals open');
+  // "All followed" fills only what has no answer, and Undo takes back only that.
+  const meals=async()=>Object.values((await kept()).meals).sort();
+  await tap(page,'[data-today=meals-all]');await saved();assert.deepEqual(await meals(),['followed','followed','followed','swapped']);
+  await tap(page,'[data-today=undo]');await saved();assert.deepEqual(await meals(),['swapped'],at('undo'));await tap(page,'[data-today=meals-all]');
+  await tap(page,'[data-today=all]');for(let i=0;i<6;i++)await tap(page,'[data-today=add][data-key=water]');
+ }
+ await tap(page,'[data-today=type][data-key=steps]');await page.eval("(()=>{const f=document.querySelector('[data-today-form=steps]');f.elements.amount.value='8000';})()");await size('typing');await fits('typing');await page.eval("document.querySelector('[data-today-form=steps]').requestSubmit()");
+ await saved();assert.equal(await page.eval("document.querySelector('.today-ring strong').textContent"),'100%',at('everything'));let k=await kept();assert.equal(k.score,100);
+ // Sleep, cardio, habits and a note, without touching the steps or the water.
+ await tap(page,'[data-action=day-extra]');await page.until("!!document.querySelector('#modal[open] [data-form=day-extra]')",at('the form'));
+ await page.eval("(()=>{const f=document.querySelector('[data-form=day-extra]').elements;f.sleep.value='25';document.querySelector('[data-form=day-extra]').requestSubmit();})()");await page.until("/0 (to|إلى) 24/.test(document.querySelector('[data-form=day-extra] .form-error').textContent)",at('a wrong number says so'));
+ await page.eval("(()=>{const f=document.querySelector('[data-form=day-extra]').elements;f.sleep.value='7.5';f.cardio.value='20';f.habit_routine.checked=true;f.notes.value='Slept well';document.querySelector('[data-form=day-extra]').requestSubmit();})()");await page.until("!document.querySelector('#modal').open&&/7.5/.test(document.querySelector('[data-part=extra]').textContent)",at('sleep on the card'));
+ k=await kept();assert.deepEqual([k.record.sleep,k.record.cardio,k.record.notes,k.record.habits.routine,k.record.steps,k.record.water],[7.5,20,'Slept well',true,8000,eats?3:0],at('one record'));
+ // Yesterday stays separate.
+ await tap(page,'[data-today=view][data-key=yesterday]');await tap(page,'[data-today=workout]');await saved();await tap(page,'[data-today=view][data-key=today]');assert.equal(await page.eval("document.querySelector('.today-ring strong').textContent"),'100%',at('today is as it was'));
+ if(language==='ar'){const text=await page.eval("(()=>{const c=document.querySelector('.today-page').cloneNode(true);c.querySelectorAll('bdi').forEach(x=>x.remove());return c.textContent;})()");assert.doesNotMatch(text,/[A-Za-z]{2,}/);}
+}
+
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const s=await stage({PGlite,bootstrap,migrations,root},html,{data,route});
  assert(s,'The phone check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
@@ -90,6 +123,10 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   for(const language of ['en','ar'])await Promise.all(Object.entries(PEOPLE).map(async([name,uid])=>{
    const page=await s.open(language,phone(uid)),at=x=>`${x}, ${name}, ${language}`;
    await menu(page,name,language,at);
+   // Between the pages' own requests, one at a time.
+   await s.run(async()=>{await s.db.query('delete from panda_days where client_id=$1',[uid]);await s.db.query("delete from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]);});
+   await page.eval('PandaCloud.refresh().then(()=>{PandaPortal.render();return PandaToday.refresh();}).then(()=>true)');
+   await day(page,name,language,at,()=>s.run(async()=>({...(await today(s.db,uid)).today,record:(await one(s.db,"select data from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]))?.data})));
    for(const address of ADDRESSES){
     const want=address.split('?')[0]||'dashboard';await page.go(address||'dashboard');
     assert.equal(await page.eval('PandaPortal.getRoute()'),want,at(address));
@@ -113,6 +150,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   }
   {const page=await s.open('en',phone(E)),AR=await page.eval('PandaTabs.AR'),guide=fs.readFileSync(path.join(root,'docs/DEPLOY.md'),'utf8');for(const [en,ar] of Object.entries(AR))assert(guide.includes(`"${en}" → \`${ar}\``),'Not on the DRAFT list in DEPLOY.md: '+en);await page.close();}
   pass('On a phone the client has one tab for each part of the package (no Eat for Starter); every other page is a row on its tab with a way back, or behind the profile picture; all are at least 48 px high, in English and Arabic (DRAFT, every string listed in DEPLOY.md)');
+  pass('Home on a phone is one green button that follows the day and one line for each thing: a whole day is logged with single taps, "All followed" fills only unanswered meals and Undo takes it back, and sleep, cardio, habits and notes are saved without touching steps or water');
   pass('In a real browser on a phone (360 and 390 px, English and Arabic): every address the portal ever had still opens for Starter, Pro and Elite, and no page is wider than the screen');
   pass('In a real browser on a phone: a tap on every kind of notification opens its page, with the portal open or closed');
  }finally{await s.close();}

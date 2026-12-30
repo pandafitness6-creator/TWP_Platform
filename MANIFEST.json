@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 118424,
-      "sha256": "6d008913ba8d71313ca88d72fc0c8168b028e299b33656d356f8dbed4fbe6f95"
+      "bytes": 119542,
+      "sha256": "456b8000fdf490f7134a76994294174d9eb44cd991ff674738561d4f2d28d226"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -338,13 +338,13 @@
     },
     {
       "path": "src/css/13-today.css",
-      "bytes": 6807,
-      "sha256": "1b6c7a47ed0322cac5ea32f5b856023da8d4917c547f5180d4a72dd0e5538518"
+      "bytes": 8060,
+      "sha256": "0a87c4ff7cd43e8d2431bb968a4aa9fdf8582242ad347d6c506cec2c381727aa"
     },
     {
       "path": "src/css/14-reminders.css",
       "bytes": 2307,
-      "sha256": "4b4159514e1c86b239cc744d2d3c051569cbf33151851347af90a02e7a3c5a71"
+      "sha256": "ea3fe3aac7f9c7192cfa5a018cfda8e7006ca6921e9d4ea8cf6ca15b929a7a30"
     },
     {
       "path": "src/css/15-overview.css",
@@ -353,8 +353,8 @@
     },
     {
       "path": "src/css/16-tabs.css",
-      "bytes": 4217,
-      "sha256": "9b5356b6b2ff5cd59a0aa02dad3e0387ca62e2be2899e044da22d998c5ea4d8a"
+      "bytes": 5914,
+      "sha256": "1fdf9a8be89d8c50029c244d7f949ca1f78bafc4327a30ce01086fb027ace432"
     },
     {
       "path": "src/css/manifest.json",
@@ -643,23 +643,23 @@
     },
     {
       "path": "src/js/25-reminders.js",
-      "bytes": 11635,
-      "sha256": "f494b48d6e098e41eb8f9826ecc5f74d22221ebbdd460fd9384b9f6f71c4485c"
+      "bytes": 11630,
+      "sha256": "fd3bbfad677b006ff91d985e74212827a65bae1b7969aa3817c9739d14df3d1b"
     },
     {
       "path": "src/js/25-tabs.js",
-      "bytes": 8587,
-      "sha256": "e748c3733d771a67175ec1a899b3280aae2e807ab5ba734199ddccb4cf0d40ac"
+      "bytes": 9527,
+      "sha256": "85486a49fd47e19352f0d347f0c688d03727e20000afabd7bf36980498e69888"
     },
     {
       "path": "src/js/25-today.js",
-      "bytes": 29807,
-      "sha256": "c2710620b65077b95e82eff32c8416e2bbb77f412d18bc3915e7e517188143de"
+      "bytes": 32138,
+      "sha256": "35a0e559f37b407409284c2d8039b6ac0031f033b35f8e85adf081dc1a1c7df4"
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 366843,
-      "sha256": "5e6c3b17026180e1f374a16b502fd5fc354f245f86a39e6dea73ec7c3a07a801"
+      "bytes": 372130,
+      "sha256": "a51935b541d99413fc9f99baba060ab275bdb847cd596c0b35e3ff2b2f421f0b"
     },
     {
       "path": "src/js/manifest.json",
@@ -13453,8 +13453,8 @@
     },
     {
       "path": "tests/access-expiry.cjs",
-      "bytes": 37281,
-      "sha256": "c0de189e7581453fb122a52e981bb4169ec84acf28f9f336439851dfac410ffc"
+      "bytes": 37268,
+      "sha256": "b92427d468a35d04635bc9e44aac2f82bc22d6f1b401fb7eb925d9506848c88a"
     },
     {
       "path": "tests/bootstrap-coach.cjs",
@@ -13498,8 +13498,8 @@
     },
     {
       "path": "tests/health-log.cjs",
-      "bytes": 53748,
-      "sha256": "d39a2d0c8a76a1f12bf69f1258af3692840218ab4ad195dd237eebd0bde691da"
+      "bytes": 53754,
+      "sha256": "77ec229377ca54eb0d01583728f51a136d99a0817c7dc2501b7370401163fe8c"
     },
     {
       "path": "tests/intake-coach.cjs",
@@ -13523,8 +13523,8 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 20332,
-      "sha256": "3867c803f55bdbbca89ecd3332003bac44b04069ce5e643cb6260fdb2082394d"
+      "bytes": 20364,
+      "sha256": "0aa228e7bd30f031c393a4b2e6c40a4e00637161c5293c441d52a6564db6a388"
     },
     {
       "path": "tests/live-health-dev.mjs",
@@ -13603,8 +13603,8 @@
     },
     {
       "path": "tests/phone.cjs",
-      "bytes": 13789,
-      "sha256": "5ef9ba1845b5c5270ee5614fad95f5ebc83515cb5607d21540e975e5ba1539a3"
+      "bytes": 19189,
+      "sha256": "d6e7956e15412ead119373d8a8cb365161650f836038ddd989ed4a4d0caa3287"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
@@ -13648,8 +13648,8 @@
     },
     {
       "path": "tests/today.cjs",
-      "bytes": 33868,
-      "sha256": "0a6768c4a20958d71e51390cd1965e73a9c2da29f00ed0254eda5ae3f374f955"
+      "bytes": 34027,
+      "sha256": "1018e05df470ebdc92c013a74d52c16fe1a33c951965843e9d4ea9a5a6632910"
     },
     {
       "path": "tests/verify.cjs",

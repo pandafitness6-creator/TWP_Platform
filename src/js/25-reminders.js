@@ -84,7 +84,7 @@ function paint(){
 }
 
 // --- Home, once ------------------------------------------------------------------------------------------------------------------
-const offer=()=>missing||['none','unsupported','ios-old'].includes(window.PandaPush?.support()??'none')?'':`<div class="remind-offer"><h3>${icon('clock')}${e(t('Would a friendly reminder help?'))}</h3><p class="caption">${e(t('You choose what and when. At most 2 a day, never at night.'))}</p><div class="actions">${button('yes',e(t('Choose reminders')),true)}${button('no',e(t('No thanks')))}</div></div>`;
+const offer=()=>missing||['none','unsupported','ios-old'].includes(window.PandaPush?.support()??'none')?'':`<div class="remind-offer"><h3>${icon('clock')}${e(t('Would a friendly reminder help?'))}</h3><p class="caption">${e(t('You choose what and when. At most 2 a day, never at night.'))}</p><div class="actions">${button('yes',e(t('Choose reminders')))}${button('no',e(t('No thanks')))}</div></div>`;
 function answer(yes){
  window.PandaToday.offered();
  // Not saved (no connection): it is offered again another time.

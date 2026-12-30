@@ -14,7 +14,10 @@ const AR={
  'Profile and settings':'الملف الشخصي والإعدادات','My profile':'ملفي الشخصي','Your details and your package':'بياناتك وباقتك','Complete your setup':'أكمل إعدادك','A few quick confirmations':'بعض التأكيدات السريعة','Coaching roadmap':'خارطة التدريب','The phases of your coaching':'مراحل تدريبك',
  'Contact details':'بيانات التواصل','How to reach your coach':'كيف تتواصل مع مدربك','Settings':'الإعدادات','Reminders, notifications and account':'التذكيرات والإشعارات والحساب','Language':'اللغة','Account':'الحساب','Pages':'الصفحات',
  'The menu is simpler now':'أصبحت القائمة أبسط','Nothing is gone. This is where things are:':'لم يُحذف شيء. إليك أماكن الصفحات:','Got it':'فهمت',
- 'Messages':'الرسائل','Everything else':'كل ما عدا ذلك','Behind your picture at the top':'خلف صورتك في الأعلى'
+ 'Messages':'الرسائل','Everything else':'كل ما عدا ذلك','Behind your picture at the top':'خلف صورتك في الأعلى',
+ // Today
+ 'Hi':'مرحباً','Start workout':'ابدأ التمرين','See today’s meals':'اعرض وجبات اليوم','See your next workout':'اعرض تمرينك القادم','Do your weekly check-in':'أكمل متابعتك الأسبوعية','Finish your check-in':'أنهِ متابعتك','Due now':'حان موعدها','Message your coach':'راسل مدربك',
+ 'Sleep, cardio and notes':'النوم والكارديو والملاحظات','Sleep · hours':'النوم · ساعات','Cardio · minutes':'الكارديو · دقائق','Notes':'ملاحظات','Save':'حفظ','Fill in at least one.':'املأ خانة واحدة على الأقل.','The day changed. Open it again.':'تغيّر اليوم. افتحه من جديد.','Enter sleep from 0 to 24 hours.':'أدخل ساعات نوم من 0 إلى 24.','Enter cardio from 0 to 1,440 minutes.':'أدخل دقائق كارديو من 0 إلى 1,440.'
 };
 const arabic=()=>window.PandaExperience?.get().language==='ar',t=x=>arabic()?AR[x]||x:x;
 

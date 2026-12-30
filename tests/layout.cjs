@@ -111,7 +111,8 @@ async function stage({PGlite,bootstrap,migrations,root},html,{data=database,rout
  if(!findChrome()){const edge=EDGE.find(p=>fs.existsSync(p));if(!edge)return null;process.env.CHROME_PATH=edge;({findChrome,launchChrome,openPage}=await import(cdp+'?edge'));}
  const db=await data({PGlite,bootstrap,migrations}),backends=new Map();
  // One database connection for everyone: one request at a time, whoever asks.
- let turn=Promise.resolve();const ask=(user,...request)=>{const p=turn.then(async()=>await answer?.(db,user,...request)||(backends.get(user)||backends.set(user,backend(db,[],user)).get(user))(...request));turn=p.catch(()=>{});return p;};
+ let turn=Promise.resolve();const run=task=>{const p=turn.then(task);turn=p.catch(()=>{});return p;};
+ const ask=(user,...request)=>run(async()=>await answer?.(db,user,...request)||(backends.get(user)||backends.set(user,backend(db,[],user)).get(user))(...request));
  const server=http.createServer((q,r)=>{const page=q.url.split('?')[0]==='/';r.writeHead(page?200:404,{'content-type':'text/html; charset=utf-8'});r.end(page?html:'');});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const home=`http://127.0.0.1:${server.address().port}/`,conn=await launchChrome(),pages=[];
@@ -136,7 +137,7 @@ async function stage({PGlite,bootstrap,migrations,root},html,{data=database,rout
    inspect:(scope='#main',noScroll='')=>page.eval(`(${inspect})(${JSON.stringify({scope,noScroll})})`),
    shot:async(file,clip)=>{const r=await page.send('Page.captureScreenshot',{format:'png',...(clip?{clip:{...clip,scale:1},captureBeyondViewport:true}:{})});fs.writeFileSync(file,Buffer.from(r.data,'base64'));}});
  }
- return {db,open,async close(){for(const p of pages)await p.close();await conn.close();await new Promise(r=>{server.closeAllConnections();server.close(r);});await db.close();}};
+ return {db,run,open,async close(){for(const p of pages)await p.close();await conn.close();await new Promise(r=>{server.closeAllConnections();server.close(r);});await db.close();}};
 }
 
 async function ui({PGlite,bootstrap,migrations,root},html,pass){

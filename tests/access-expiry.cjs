@@ -261,14 +261,14 @@ async function ui(html,pass,reference){
  // Banner at 8, 7, 3, 2 and 1 days left and on the last day, in the client's zone (Dubai),
  // with the exact end and the coach's contact details; dismissal returns at the next sign-in.
  {const t=portal(html);await tick(150);const tz='Asia/Dubai',scenario={timezone:tz},$=s=>t.w.document.querySelector(s);
-  const login=async days=>{scenario.expires=zoneDay(tz,days);scenario.status=state('ok',{expires_on:scenario.expires,days_left:days,timezone:tz,timezone_source:'client'});t.backend=backendFor(t.w,scenario);if(t.w.PandaCloud.ready)await t.w.PandaCloud.signOut();await signIn(t.w);await until(()=>t.w.PandaCloud.ready&&$('#main .hero'),'dashboard '+days);await tick(40);};
+  const login=async days=>{scenario.expires=zoneDay(tz,days);scenario.status=state('ok',{expires_on:scenario.expires,days_left:days,timezone:tz,timezone_source:'client'});t.backend=backendFor(t.w,scenario);if(t.w.PandaCloud.ready)await t.w.PandaCloud.signOut();await signIn(t.w);await until(()=>t.w.PandaCloud.ready&&$('#main .today-page'),'dashboard '+days);await tick(40);};
   for(const [days,level,headline]of [[8,null],[7,'7','Your access expires in 7 days.'],[3,'3','Your access expires in 3 days.'],[2,'3','Your access expires in 2 days.'],[1,'1','Your access expires in 1 day.'],[0,'1','Your access expires today.']]){
    await login(days);const b=$('[data-access-warning]');
    if(level===null){assert.equal(b,null,'no banner at 8 days');continue;}
    assert(b,'banner at '+days+' days');assert.equal(b.dataset.accessWarning,level);assert.equal(b.querySelector('strong').textContent,headline);
    const day=Number(scenario.expires.slice(8));assert.match(b.querySelectorAll('p')[1].textContent,new RegExp(`^Your access ends at the end of ${day} [A-Z][a-z]+( \\d{4})? \\(Dubai time\\)\\. If you have already paid, please contact the support team\\.$`));
    for(const href of ['mailto:coach@example.test','https://wa.me/971500000000'])assert(b.querySelector(`a[href="${href}"]`));
-   assert($('[data-access-warning] + .hero, [data-access-warning] ~ .hero'),'banner sits before the hero');
+   assert($('[data-access-warning] ~ .today-page'),'banner sits before the page');
   }
   $('[data-auth-action="dismiss-access-warning"]').click();await tick();assert.equal($('[data-access-warning]'),null);
   t.w.PandaPortal.render();await tick();assert.equal($('[data-access-warning]'),null);
@@ -283,7 +283,7 @@ async function ui(html,pass,reference){
  pass('A client already signed in is signed out with the expired message once the server reports expiry');
 
  {const t=portal(html);await tick(150);t.backend=backendFor(t.w,{status:state('ok')});
-  await signIn(t.w);await until(()=>t.w.PandaCloud.ready&&t.w.document.querySelector('#main .hero'),'dashboard');await tick(60);
+  await signIn(t.w);await until(()=>t.w.PandaCloud.ready&&t.w.document.querySelector('#main .today-page'),'dashboard');await tick(60);
   assert.equal(t.w.document.querySelector('[data-access-warning]'),null);assert.equal(t.w.PandaCloud.accessWarning(),null);
   assert.deepEqual(t.errors,[]);t.close();}
  pass('Client with no expiry date signs in to the dashboard with no warning banner');

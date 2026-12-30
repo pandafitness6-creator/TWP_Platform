@@ -177,7 +177,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
  try{
   // Home does not wait for the card: one small request, sent beside the data.
   let release;const hold=new Promise(r=>release=r),e1=await open(E,'client.e',{hold});
-  await until(()=>e1.$('#main .hero')&&e1.$('[data-today-root]'),'Home');assert.match(e1.$('[data-today-root]').textContent,/Loading your day/);assert(e1.$('#main .dashboard-plan-row'),'the rest of Home is there');
+  await until(()=>e1.$('#main h1')&&e1.$('[data-today-root]'),'Home');assert.match(e1.$('[data-today-root]').textContent,/Loading your day/);assert.match(e1.$('#main .page-main').textContent,/Start workout/,'the button does not wait for the card');
   release();e1.net.hold=null;await until(()=>e1.score()==='0%','the card');assert.equal(e1.net.asked.filter(x=>x.endsWith('/panda_today')).length,1);
   const guest=await open(S,'client.s');await until(()=>guest.score()==='0%','Starter');for(const [k,on] of [['supplements',false],['meals',false],['water',false],['steps',true],['workout',true]])assert.equal(!guest.part(k).hidden,on,k);
   guest.press('type','steps');guest.type('steps','8000');guest.press('workout');assert.equal(guest.score(),'100%');await guest.saved();assert.equal((await kept(S)).score,100);
@@ -236,7 +236,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
 
   // The coach: looks, cannot log; sets the Busy Day targets and the time of a supplement.
   const c=await open(COACH,'coach');await c.w.PandaServices.commit(s=>{s.preferences.role='client';s.preferences.client_id=E;},'x');c.w.PandaPortal.resetView(false);
-  await c.go('#/dashboard',()=>c.score());assert.match(c.part('head').textContent,/Only the client can log it/);assert(c.all('#main [data-today]').every(x=>x.disabled||x.dataset.today==='view'));assert.equal(c.net.sent.length,0);
+  await c.go('#/dashboard',()=>c.score());assert.match(c.part('head').textContent,/Only the client can log it/);assert(c.all('#main [data-today]').every(x=>x.disabled||['view','open'].includes(x.dataset.today)));assert.equal(c.net.sent.length,0);
   await c.w.PandaServices.commit(s=>{s.preferences.role='coach';},'x');c.w.PandaPortal.resetView(false);await c.go('#/clients',()=>c.$('[data-client-row="'+E+'"]'));
   c.$('[data-client-row="'+E+'"] [data-action="client-edit"]').click();await until(()=>c.$('#modal [name="busy_steps"]'),'client settings');const g=c.$('#modal [data-form="client"]');g.elements.namedItem('busy_steps').value='3000';g.elements.namedItem('busy_workout').value='yes';g.dispatchEvent(new c.w.Event('submit',{bubbles:true,cancelable:true}));
   await until(()=>!c.$('#modal').open,'saved');assert.deepEqual((await record(db,'clients',E)).data.busy_day,{steps:3000,workout:true});assert.deepEqual((await kept(E)).plan.busy,{workout:true,steps:3000,water:1.5,meals:2});
@@ -251,7 +251,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('The card is in Arabic (DRAFT, every string listed in DEPLOY.md)');
   // A database without 043.
   await db.exec('drop function public.panda_today(uuid)');const bare=await open(S,'client.s');bare.w.fetch=(f0=>async(u,o)=>/panda_today$/.test(new URL(u).pathname)?{ok:false,status:404,text:async()=>'{"code":"PGRST202"}'}:f0(u,o))(bare.w.fetch);
-  await bare.w.PandaToday.refresh();bare.w.PandaPortal.render();await tick(60);assert(bare.$('#main .hero'));assert(!bare.$('[data-today-root]'));
+  await bare.w.PandaToday.refresh();bare.w.PandaPortal.render();await tick(60);assert(bare.$('#main .page-main'));assert(!bare.$('[data-today-root]'));assert(bare.$('#main .dashboard-plan-row')||bare.$('#main .quick-grid'),'the plans are shown instead');
   pass('Without migration 043 the portal shows Home without the card');
  }finally{await tick(250);for(const x of windows)x.close?.();await db.close();}
 }

@@ -3,7 +3,7 @@
 .reminders h3,.remind-offer h3 { display:flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-2); font-size:1rem; line-height:1.4; }
 .reminders h3 .icon,.remind-offer h3 .icon { flex:none; width:20px; height:20px; color:var(--green); }
 .reminders h4 { margin:0 0 var(--space-1); font-size:.9375rem; }
-.reminders .btn,.remind-offer .btn { min-height:44px; }
+.reminders .btn,.remind-offer .btn { min-height:48px; }
 .remind-rows { margin:var(--space-3) 0; border-top:1px solid var(--line); }
 .remind-row { display:flex; align-items:center; justify-content:space-between; gap:var(--space-3); min-height:60px; padding:var(--space-2) 0; border-bottom:1px solid var(--line); }
 .remind-row .check-label { flex:1; min-width:0; }

@@ -15,11 +15,11 @@ const AR={
  'Reach 80% to start a streak.':'صل إلى 80% لتبدأ سلسلة أيام.','You can still fill in yesterday until midnight.':'ما زال بإمكانك إكمال يوم أمس حتى منتصف الليل.',
  'Busy Day':'يوم مزدحم','Short on time? Use smaller targets.':'وقتك ضيق؟ استخدم أهدافاً أصغر.','Smaller targets. 80% keeps your streak.':'أهداف أصغر. تحافظ على سلسلتك عند 80%.',
  '2 left this week.':'متبقٍ يومان هذا الأسبوع.','1 left this week.':'متبقٍ يوم واحد هذا الأسبوع.','Both Busy Days are used this week. New ones start on Monday.':'استخدمت يومي الازدحام هذا الأسبوع. تتجدد يوم الاثنين.',
- 'Supplements':'المكملات','Mark all taken':'تحديد الكل كمأخوذ','All taken':'تم أخذ الكل','Morning':'الصباح','Pre-workout':'قبل التمرين','Post-workout':'بعد التمرين','Evening':'المساء','Supplement':'مكمل',
+ 'Supplements':'المكملات','All taken':'أخذت الكل','Morning':'الصباح','Pre-workout':'قبل التمرين','Post-workout':'بعد التمرين','Evening':'المساء','Supplement':'مكمل',
  'Meals':'الوجبات','Meal':'وجبة','Followed':'التزمت','Swapped':'استبدلت','Missed':'لم أتناولها','Not logged':'غير مسجلة','Menu':'القائمة','Swapped counts fully.':'الاستبدال يُحتسب كاملاً.',
  'Steps':'الخطوات','Water':'الماء','L':'لتر','+1,000 steps':'+1,000 خطوة','+500 ml':'+500 مل','Type the number':'اكتب الرقم','Total steps':'إجمالي الخطوات','Total water · litres':'إجمالي الماء · لتر','Save':'حفظ','Cancel':'إلغاء',
  'Enter steps from 0 to 100,000.':'أدخل عدد خطوات من 0 إلى 100,000.','Enter water from 0 to 15 litres.':'أدخل كمية ماء من 0 إلى 15 لتراً.',
- 'Workout':'التمرين','Done':'تم','Mark as done':'تحديد كمنجز','Optional on a Busy Day':'اختياري في اليوم المزدحم',
+ 'Workout':'التمرين','Done':'تم','Mark done':'أنجزته','All followed':'التزمت بالكل','Add':'إضافة','Sleep, cardio and notes':'النوم والكارديو والملاحظات','h':'س','min':'د','Optional on a Busy Day':'اختياري في اليوم المزدحم',
  'Undo':'تراجع','Saving…':'جارٍ الحفظ…','Saved':'تم الحفظ','No connection. Your taps are kept on this device and saved when you are back online.':'لا يوجد اتصال. ضغطاتك محفوظة على هذا الجهاز وستُحفظ عند عودة الاتصال.',
  'Loading your day…':'جارٍ تحميل يومك…','Your day could not be loaded.':'تعذر تحميل يومك.','Try again':'حاول مرة أخرى','You are viewing the client’s day. Only the client can log it.':'أنت تعرض يوم العميل. العميل وحده يمكنه تسجيله.',
  'That day is closed now. You can log today and yesterday.':'أُغلق ذلك اليوم. يمكنك تسجيل اليوم وأمس.','Your plan has changed. The card now shows the new plan.':'تغيرت خطتك. تعرض البطاقة الآن الخطة الجديدة.','Something could not be saved. Please check your day.':'تعذر حفظ شيء ما. يرجى مراجعة يومك.',
@@ -57,6 +57,8 @@ const menus=()=>keyed(own('nutrition_plans','nutrition_id')?.variants),menuMeals
 const supplementOf=k=>keyed(window.PandaServices.read(s=>s?.clients.find(x=>x.id===base?.client)?.supplements)).find(([x])=>x===k)?.[1];
 
 // --- What the server said, and the taps it has not answered yet ------------------------------------------------------------
+// The lines that are unfolded, and whether the package has the rest of the day (sleep, cardio, habits, a note).
+const opened=new Set();let extra=false;
 let base=null,queue=[],who='',view='today',undo={},typing='',problem=false,missing=false,fails=0,run=null,timer=null,sender=null,ask=0,answers=0,stale=false,loadedOn='',savedOnce=false;
 const box=()=>'panda:today:v1:'+who;
 const isTap=x=>x&&typeof x==='object'&&typeof x.id==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x.day)&&typeof x.item==='string';
@@ -66,7 +68,7 @@ function change(edit){queue=edit(stored()??queue);try{if(queue.length)localStora
 const localDay=()=>C.expiry.localDay(C.access?.timezone);
 const mine=()=>C.account?.role==='client';
 function me(){const id=mine()?C.account.user_id:'';if(id!==who){who=id;queue=id?stored()||[]:[];}return id;}
-function reset(){base=null;queue=[];who='';view='today';undo={};typing='';problem=missing=stale=savedOnce=false;fails=0;ask++;clearTimeout(timer);clearTimeout(sender);timer=sender=null;}
+function reset(){opened.clear();base=null;queue=[];who='';view='today';undo={};typing='';problem=missing=stale=savedOnce=false;fails=0;ask++;clearTimeout(timer);clearTimeout(sender);timer=sender=null;}
 
 const between=(v,k)=>Math.min(LIMIT[k],Math.max(0,k==='steps'?Math.round(v):Math.round(v*100)/100));
 function put(s,x){
@@ -143,31 +145,39 @@ const arDays=k=>k===1?'يوم واحد':k===2?'يومان متتاليان':k<=1
 const streakText=k=>k<1?t('Reach 80% to start a streak.'):arabic()?'سلسلتك: '+arDays(k):k+'-day streak';
 const cheer=(s,isToday)=>s.score===null?t(isToday?'Nothing planned today. Enjoy your day.':'Nothing was planned for this day.'):t(s.score>=100?'Everything done. Enjoy it.':s.score>=GOAL?'A strong day.':s.score>=40?'Nice work so far.':s.score>0?'A good start.':'Ready when you are.');
 const button=(act,label,{on,key='',value='',cls='',off=false,name=''}={})=>`<button type="button" class="${cls||'btn'}" data-today="${act}" data-key="${e(key)}" data-value="${e(value)}" ${on===undefined?'':`aria-pressed="${on}"`} ${name?`aria-label="${e(name)}"`:''} ${off||!mine()?'disabled':''}>${label}</button>`;
+// A line of the day: what it is, how far it is, and one button. A tap on the line shows the details, or opens the page.
+const line=(k,ic,label,count,quick,{href='',detail=''}={})=>{const on=opened.has(k)||typing===k,body=`${icon(ic)}<span><strong>${e(t(label))}</strong><small>${count}</small></span>${icon(href?'arrow':'down')}`;
+ return `<div class="today-line">${href?`<a class="today-open" href="${href}">${body}</a>`:`<button type="button" class="today-open" data-today="open" data-key="${k}" aria-expanded="${on}">${body}</button>`}${quick}</div>${detail?`<div class="today-detail" ${on?'':'hidden'}>${detail}</div>`:''}`;};
+const done=()=>icon('check')+e(t('Done'));
 function parts(){
  const d=days(),isToday=view==='today',s=d[view],p=s.plan,out={};
  const dated=new Date(s.day+'T12:00:00Z').toLocaleDateString(arabic()?'ar-AE':'en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'});
  out.head=`<div class="today-tabs" role="group" aria-label="${e(t('Which day'))}">${['today','yesterday'].map(k=>`<button type="button" data-today="view" data-key="${k}" aria-pressed="${view===k}">${e(t(k==='today'?'Today':'Yesterday'))}</button>`).join('')}</div>
 <p class="caption">${e(dated)}</p><h2>${e(cheer(s,isToday))}</h2><p class="today-streak">${icon('flame')}<span>${e(isToday?streakText(d.streak):t('You can still fill in yesterday until midnight.'))}</span></p>${mine()?'':`<p class="caption">${e(t('You are viewing the client’s day. Only the client can log it.'))}</p>`}`;
+ const sessions=own('programs','program_id')?.sessions||[],planned=(p.workout||[]).map(id=>sessions.findIndex(x=>(x.id||'')===id)).filter(i=>i>=0);
+ out.workout=!p.workout?'':line('workout','workouts','Workout',e([planned.map(i=>words(sessions[i])).join(' + '),s.busy&&!trains(s)?t('Optional on a Busy Day'):''].filter(Boolean).join(' · ')),button('workout',s.workout?done():e(t('Mark done')),{on:s.workout,cls:'btn '+(s.workout?'is-done':'')}),{href:'#/training'+(planned.length?'?day='+planned[0]:'')});
+ // The counters show what the score counts: on a Busy Day fewer meals, and no supplements around an optional workout.
+ const known=p.meals?new Map(menuMeals(p.variant)):null,choices=menus().filter(([k])=>p.variants?.includes(k)),open=(p.meals||[]).filter(k=>!s.meals[k]).length;
+ out.meals=!p.meals?'':line('meals','nutrition','Meals',`${n(Math.min(eaten(s),target(s,'meals')))}/${n(target(s,'meals'))}`,button('meals-all',open?e(t('All followed')):done(),{off:!open,cls:'btn '+(open?'':'is-done')}),{detail:`${choices.length>1&&mine()?`<label class="today-menu"><span>${e(t('Menu'))}</span><select data-today-menu>${choices.map(([k,v])=>`<option value="${e(k)}" ${k===p.variant?'selected':''}>${e(words(v))}</option>`).join('')}</select></label>`:''}${p.meals.map((k,i)=>{const m=known.get(k),name=words(m)||t('Meal')+' '+(i+1),state=s.meals[k];return `<div class="today-meal"><p><strong>${e(name)}</strong><small>${m?.time?`<bdi>${e(m.time)}</bdi> · `:''}${e(t(MEAL[state]||'Not logged'))}</small></p>${choice(k,name,state)}</div>`;}).join('')}<p class="caption">${e(t('Swapped counts fully.'))}</p>`});
+ const pills=p.supplements||[],counted=asked(s),taken=pills.filter(x=>s.supplements[x.k]).length;
+ out.supplements=!pills.length?'':line('supplements','checkins','Supplements',counted.length?`${n(counted.filter(x=>s.supplements[x.k]).length)}/${n(counted.length)}`:'',button('all',taken===pills.length?done():e(t('All taken')),{off:taken===pills.length,cls:'btn '+(taken===pills.length?'is-done':'')}),{detail:Object.keys(SLOT).map(slot=>{const list=pills.filter(x=>x.slot===slot);return list.length?`<div class="today-slot"><h4>${e(t(SLOT[slot]))}</h4><div class="today-pills">${list.map(x=>{const y=supplementOf(x.k),on=!!s.supplements[x.k];return button('pill',`<i aria-hidden="true">${icon(on?'check':'plus')}</i><span><strong><bdi>${e(words(y)||t('Supplement'))}</bdi></strong>${y?.dose?`<small><bdi>${e(words(y,'dose'))}</bdi></small>`:''}</span>`,{on,key:x.k,cls:'today-pill'});}).join('')}</div></div>`:'';}).join('')});
+ for(const [k,label,more,step] of [['steps','Steps','+1,000 steps',1000],['water','Water','+500 ml',.5]]){
+  const goal=p[k]===undefined?0:target(s,k),now=s[k]||0,unit=k==='water'?' '+t('L'):'',digits=k==='water'?2:0,add=button('add',e(t(more)),{key:k,value:step,off:now>=LIMIT[k]});
+  out[k]=p[k]===undefined?'':line(k,k==='steps'?'energy':'water',label,`${n(now,digits)} / ${n(goal,digits)}${e(unit)}`,k==='water'?add:button('type',e(t('Add')),{key:k,name:t('Total steps')}),{detail:`<div class="today-bar" role="progressbar" aria-label="${e(t(label))}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(goal,now)}" aria-valuetext="${n(now,digits)} / ${n(goal,digits)}${e(unit)}"><i style="width:${goal>0?Math.min(100,now/goal*100):100}%"></i></div>${typing===k?`<form class="today-type" data-today-form="${k}" novalidate>${field(t(k==='steps'?'Total steps':'Total water · litres'),'amount',s[k]||'','number',`min="0" max="${LIMIT[k]}" step="${k==='steps'?1:.05}" inputmode="${k==='steps'?'numeric':'decimal'}"`)}<p class="form-error" role="alert"></p><div class="today-buttons"><button type="submit" class="btn">${e(t('Save'))}</button>${button('type-close',e(t('Cancel')),{key:k})}</div></form>`:`<div class="today-buttons">${k==='steps'?add:''}${button('type',e(t('Type the number')),{key:k})}</div>`}`});
+ }
+ out.busy=!p.busy?'':`<div class="today-line today-busy ${s.busy?'is-on':''}">${icon('moon')}<div><strong>${e(t('Busy Day'))}</strong><small>${e(s.busy?t('Smaller targets. 80% keeps your streak.'):s.busy_left<1?t('Both Busy Days are used this week. New ones start on Monday.'):t('Short on time? Use smaller targets.')+' '+t(s.busy_left>1?'2 left this week.':'1 left this week.'))}</small></div>${button('busy','<span aria-hidden="true"></span>',{on:s.busy,cls:'today-switch',off:!s.busy&&s.busy_left<1,name:t('Busy Day')})}</div>`;
+ // Sleep, cardio minutes, habits and a note: a small form of the portal (26-portal.js), for packages with activity.
+ const rest=!extra?null:window.PandaServices.read(x=>x?.activity.find(a=>a.client_id===base.client&&a.date===s.day));
+ out.extra=!extra?'':`<div class="today-line"><button type="button" class="today-open" data-action="day-extra" data-date="${e(s.day)}">${icon('list')}<span><strong>${e(t('Sleep, cardio and notes'))}</strong><small>${[rest?.sleep==null?'':n(rest.sleep,1)+' '+e(t('h')),rest?.cardio==null?'':n(rest.cardio)+' '+e(t('min'))].filter(Boolean).join(' · ')||e(t('Not logged'))}</small></span>${icon('arrow')}</button></div>`;
  // Reminders are offered once, with the first day after one that was logged (25-reminders.js).
  out.offer=mine()&&isToday&&base.data.remind?window.PandaReminders?.offer()||'':'';
- out.busy=!p.busy?'':`<div class="today-line today-busy ${s.busy?'is-on':''}"><div><strong>${icon('moon')}${e(t('Busy Day'))}</strong><p class="caption">${e(s.busy?t('Smaller targets. 80% keeps your streak.'):s.busy_left<1?t('Both Busy Days are used this week. New ones start on Monday.'):t('Short on time? Use smaller targets.')+' '+t(s.busy_left>1?'2 left this week.':'1 left this week.'))}</p></div>${button('busy','<span aria-hidden="true"></span>',{on:s.busy,cls:'today-switch',off:!s.busy&&s.busy_left<1,name:t('Busy Day')})}</div>`;
- // The counters show what the score counts: on a Busy Day fewer meals, and no supplements around an optional workout.
- const pills=p.supplements||[],counted=asked(s),taken=pills.filter(x=>s.supplements[x.k]).length;
- out.supplements=!pills.length?'':`<div class="today-line"><h3>${icon('checkins')}${e(t('Supplements'))} ${counted.length?`<small>${n(counted.filter(x=>s.supplements[x.k]).length)}/${n(counted.length)}</small>`:''}</h3>${button('all',taken===pills.length?icon('check')+e(t('All taken')):e(t('Mark all taken')),{off:taken===pills.length})}</div>${Object.keys(SLOT).map(slot=>{const list=pills.filter(x=>x.slot===slot);return list.length?`<div class="today-slot"><h4>${e(t(SLOT[slot]))}</h4><div class="today-pills">${list.map(x=>{const y=supplementOf(x.k),on=!!s.supplements[x.k];return button('pill',`<i aria-hidden="true">${icon(on?'check':'plus')}</i><span><strong><bdi>${e(words(y)||t('Supplement'))}</bdi></strong>${y?.dose?`<small><bdi>${e(words(y,'dose'))}</bdi></small>`:''}</span>`,{on,key:x.k,cls:'today-pill'});}).join('')}</div></div>`:'';}).join('')}`;
- const known=p.meals?new Map(menuMeals(p.variant)):null,choices=menus().filter(([k])=>p.variants?.includes(k));
- out.meals=!p.meals?'':`<div class="today-line"><h3>${icon('nutrition')}${e(t('Meals'))} <small>${n(Math.min(eaten(s),target(s,'meals')))}/${n(target(s,'meals'))}</small></h3>${choices.length>1&&mine()?`<label class="today-menu"><span class="sr-only">${e(t('Menu'))}</span><select data-today-menu>${choices.map(([k,v])=>`<option value="${e(k)}" ${k===p.variant?'selected':''}>${e(words(v))}</option>`).join('')}</select></label>`:''}</div>${p.meals.map((k,i)=>{const m=known.get(k),name=words(m)||t('Meal')+' '+(i+1),state=s.meals[k];return `<div class="today-meal"><p><strong>${e(name)}</strong><small>${m?.time?`<bdi>${e(m.time)}</bdi> · `:''}${e(t(MEAL[state]||'Not logged'))}</small></p><div class="today-choice" role="group" aria-label="${e(name)}">${Object.keys(MEAL).map(v=>button('meal',e(t(MEAL[v])),{on:state===v,key:k,value:v,cls:'is-'+v})).join('')}</div></div>`;}).join('')}<p class="caption">${e(t('Swapped counts fully.'))}</p>`;
- for(const [k,label,more,step] of [['steps','Steps','+1,000 steps',1000],['water','Water','+500 ml',.5]]){
-  const goal=p[k]===undefined?0:target(s,k),now=s[k]||0,unit=k==='water'?' '+t('L'):'',digits=k==='water'?2:0;
-  out[k]=p[k]===undefined?'':`<div class="today-line"><h3>${icon(k==='steps'?'energy':'water')}${e(t(label))}</h3><p class="today-count"><strong>${n(now,digits)}</strong> / ${n(goal,digits)}${e(unit)}</p></div><div class="today-bar" role="progressbar" aria-label="${e(t(label))}" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(goal,now)}" aria-valuetext="${n(now,digits)} / ${n(goal,digits)}${e(unit)}"><i style="width:${goal>0?Math.min(100,now/goal*100):100}%"></i></div>${typing===k?`<form class="today-type" data-today-form="${k}" novalidate>${field(t(k==='steps'?'Total steps':'Total water · litres'),'amount',s[k]??'','number',`min="0" max="${LIMIT[k]}" step="${k==='steps'?1:.05}" inputmode="${k==='steps'?'numeric':'decimal'}"`)}<p class="form-error" role="alert"></p><div class="today-buttons"><button type="submit" class="btn primary">${e(t('Save'))}</button>${button('type-close',e(t('Cancel')),{key:k})}</div></form>`:`<div class="today-buttons">${button('add',e(t(more)),{key:k,value:step,off:now>=LIMIT[k]})}${button('type',e(t('Type the number')),{key:k})}</div>`}`;
- }
- const session=p.workout&&p.workout.map(id=>own('programs','program_id')?.sessions?.find(x=>(x.id||'')===id)).filter(Boolean).map(x=>words(x)).join(' + ');
- out.workout=!p.workout?'':`<div class="today-line"><div><h3>${icon('workouts')}${e(t('Workout'))}</h3><p class="caption">${e([session,s.busy&&!trains(s)?t('Optional on a Busy Day'):''].filter(Boolean).join(' · '))}</p></div>${button('workout',s.workout?icon('check')+e(t('Done')):e(t('Mark as done')),{on:s.workout,cls:'btn '+(s.workout?'primary':'')})}</div>`;
  const last=undo[s.day]?.at(-1),waiting=queue.length>0;
  out.foot=!mine()||!p.busy?'':`<p class="today-status caption" role="status">${e(waiting?t(fails?'No connection. Your taps are kept on this device and saved when you are back online.':'Saving…'):savedOnce?t('Saved'):'')}</p>${last?button('undo',icon('restore')+e(t('Undo'))+`<small>${e(last.label())}</small>`,{cls:'btn today-undo'}):''}`;
  return {s,out};
 }
+const choice=(k,name,state)=>`<div class="today-choice" role="group" aria-label="${e(name)}">${Object.keys(MEAL).map(v=>button('meal',e(t(MEAL[v])),{on:state===v,key:k,value:v,cls:'is-'+v})).join('')}</div>`;
 function ringOf(v){const x=v??0;return `<div class="ring today-ring" ${v===null?'hidden':''} role="img" aria-label="${e(t('Daily score'))}: ${x}%"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle class="value" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="${314.16*(1-x/100)}"/></svg><div class="ring-label" aria-hidden="true"><strong>${x}%</strong><small>${e(t('Daily score'))}</small></div></div>`;}
-const PARTS=['offer','busy','supplements','meals','steps','water','workout','foot'];
+const PARTS=['workout','meals','supplements','steps','water','busy','extra','offer','foot'];
 function inside(){
  if(!base||base.client!==shownClient)return problem?`<div class="today-wait"><p role="status">${e(t(queue.length?'No connection. Your taps are kept on this device and saved when you are back online.':'Your day could not be loaded.'))}</p><button type="button" class="btn" data-today="retry">${e(t('Try again'))}</button></div>`:`<div class="today-wait"><p role="status">${e(t('Loading your day…'))}</p></div>`;
  const {s,out}=parts();
@@ -176,8 +186,8 @@ function inside(){
 // Client signed in (or the coach looking at a client's Home), and the database has migration 043.
 let shownClient='';
 const usable=()=>!!window.PandaServices.online&&!!C.account&&!missing;
-function card(client){
- if(!usable())return '';shownClient=client;me();
+function card(client,options={}){
+ if(!usable())return '';shownClient=client;extra=!!options.extra;me();
  if(base?.client!==client&&!mine()){base=null;problem=false;setTimeout(()=>refresh(client),0);}
  else if(stale||problem||(base&&localDay()!==loadedOn))setTimeout(()=>refresh(client),0);
  return `<section class="panel today" data-today-root data-no-translate aria-label="${e(t('Today'))}">${inside()}</section>`;
@@ -185,7 +195,8 @@ function card(client){
 // Only what changed is redrawn, so the ring moves, focus stays and a number being typed is left alone.
 function paint(){
  const root=document.querySelector('#main [data-today-root]');if(!root)return;
- if(!usable()){root.remove();return;}
+ if(!usable()){root.remove();window.PandaPortal?.render();return;}
+ window.dispatchEvent(new CustomEvent('panda:today'));
  if(!base||base.client!==shownClient||!root.querySelector('[data-part]')){root.innerHTML=inside();return;}
  const {s,out}=parts(),ring=root.querySelector('.today-ring'),v=s.score??0;
  ring.hidden=s.score===null;ring.setAttribute('aria-label',t('Daily score')+': '+v+'%');ring.querySelector('.value').setAttribute('stroke-dashoffset',314.16*(1-v/100));ring.querySelector('strong').textContent=v+'%';ring.querySelector('small').textContent=t('Daily score');
@@ -210,10 +221,12 @@ function act(el){
  if(a==='retry'){problem=false;paint();refresh(shownClient);return;}
  if(!base)return;
  if(a==='view'){view=key;typing='';paint();return;}
+ if(a==='open'){if(!opened.delete(key))opened.add(key);if(typing===key){typing='';opened.delete(key);}paint();return;}
  if(!mine())return;
  const s=days()[view],p=s.plan,label=x=>()=>x();
  if(a==='pill'){const on=!s.supplements[key];tap(s.day,[{item:'supplement',key,value:on}],[{item:'supplement',key,value:!on}],label(()=>words(supplementOf(key))||t('Supplement')));}
  else if(a==='all'){const left=p.supplements.filter(x=>!s.supplements[x.k]).map(x=>x.k);if(left.length)tap(s.day,left.map(k=>({item:'supplement',key:k,value:true})),left.map(k=>({item:'supplement',key:k,value:false})),label(()=>t('All taken')));}
+ else if(a==='meals-all'){const left=p.meals.filter(k=>!s.meals[k]);if(left.length)tap(s.day,left.map(k=>({item:'meal',key:k,value:'followed'})),left.map(k=>({item:'meal',key:k,value:null})),label(()=>t('All followed')));}
  else if(a==='meal'){const was=s.meals[key]||null,v=el.dataset.value,next=was===v?null:v;tap(s.day,[{item:'meal',key,value:next}],[{item:'meal',key,value:was}],label(()=>words(new Map(menuMeals(p.variant)).get(key))||t('Meal')));}
  else if(a==='workout'||a==='busy')tap(s.day,[{item:a,value:!s[a]}],[{item:a,value:s[a]}],label(()=>t(a==='busy'?'Busy Day':'Workout')));
  else if(a==='add'){const step=Number(el.dataset.value),more=between((s[key]||0)+step,key)-(s[key]||0);if(more>0)tap(s.day,[{item:key+'_add',value:step}],[{item:key+'_add',value:-Math.round(more*100)/100}],label(()=>t(key==='steps'?'+1,000 steps':'+500 ml')));}
@@ -257,5 +270,8 @@ function busyRead(c,d){
  if(Object.keys(b).length)c.busy_day=b;else delete c.busy_day;
 }
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,card,show,offered(){if(base){base.data.remind=false;paint();}},refresh,settle,score,slotOptions,busyFields,busyRead,asksMeals:client=>!missing&&base?.client===client&&!!base.data.today.plan.meals,get waiting(){return queue.length;}};
+return {AR,t,card,show,
+ // Today with the taps that are still on their way, for the button above the card. Null until it is loaded.
+ day:client=>base&&base.client===client&&!missing?days().today:null,
+ offered(){if(base){base.data.remind=false;paint();}},refresh,settle,score,slotOptions,busyFields,busyRead,asksMeals:client=>!missing&&base?.client===client&&!!base.data.today.plan.meals,get waiting(){return queue.length;}};
 })();

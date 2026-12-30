@@ -227,7 +227,7 @@ async function offPages({db,open,text,windows,n},pass){
  // The page source holds the code as text: only what is drawn counts.
  const strip=t=>t.all('body script,body style,body template').forEach(x=>x.remove());
  const b=await open(B,'client.b');windows.push(b);strip(b);quiet(b,'Home');
- await b.go('#/messages',()=>b.$('#main .tab-rows a[href="#/checkins"]'));quiet(b,'the Coach tab');await b.go('#/dashboard',()=>b.$('#main .hero'));quiet(b,'Home, seen again');b.$('.profile-button').click();await tick();assert(b.$('#modal .menu-rows'));quiet(b,'the menu');b.$('#modal [data-action="close"]').click();await tick(300);
+ await b.go('#/messages',()=>b.$('#main .tab-rows a[href="#/checkins"]'));quiet(b,'the Coach tab');await b.go('#/dashboard',()=>b.$('#main .today-page'));quiet(b,'Home, seen again');b.$('.profile-button').click();await tick();assert(b.$('#modal .menu-rows'));quiet(b,'the menu');b.$('#modal [data-action="close"]').click();await tick(300);
  await b.go('#/checkins',()=>b.$('[data-form="checkin"]'));quiet(b,'the check-in');
  b.w.location.hash='#/health';await until(()=>b.w.location.hash==='#/dashboard','sent Home');await tick(50);quiet(b,'the old address');
  const t=await open(COACH,'coach',['message','update']);windows.push(t);strip(t);quiet(t,'Overview');
