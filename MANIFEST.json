@@ -648,8 +648,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 365843,
-      "sha256": "6df0df9bfe1c8ad37c615833763d6fc8e7f34170c2049675d21857212e019c5b"
+      "bytes": 365836,
+      "sha256": "2db189b05ca25aa4c197d8765eebe3fdaa5017515217778d2087aaf46a3a0d53"
     },
     {
       "path": "src/js/manifest.json",
@@ -13513,8 +13513,8 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 19096,
-      "sha256": "290600e8e49a06b1d1f2cd75d51f9e01113ac928c2461c08cd407fb0da751ea1"
+      "bytes": 19767,
+      "sha256": "8dbf2d20b2daf60df967c64f4270a786955b7e0786c2566bce392d4ed4bffd2b"
     },
     {
       "path": "tests/live-health-dev.mjs",
