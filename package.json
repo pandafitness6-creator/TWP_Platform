@@ -40,6 +40,7 @@
     "test:live:today:dev": "node scripts/target.mjs live-today dev",
     "test:live:reminders:dev": "node scripts/target.mjs live-reminders dev",
     "test:live:overview:dev": "node scripts/target.mjs live-overview dev",
+    "test:live:simple:dev": "node scripts/target.mjs live-simple dev",
     "demo:seed:dev": "node scripts/target.mjs demo-seed dev",
     "demo:clear:dev": "node scripts/target.mjs demo-clear dev",
     "demo:capture:dev": "node scripts/target.mjs demo-capture dev",

@@ -238,7 +238,7 @@ Questions for the legal review, which is still open: whether the client can with
 
 ## 4f. Today screen
 
-Migration 043. The client logs the day on Home: supplements, meals, steps, water and the workout, with a daily score. It needs no key, schedule or switch.
+Migration 043. The client logs the day on Today (Home): supplements, meals, steps, water and the workout, with a daily score. It needs no key, schedule or switch. Since the five tabs (section 4i) the same day can also be logged on Eat (meals) and under a workout.
 
 - **What counts.** Only what the package includes and a plan or target asks for that day. Workout: a session on that weekday in the training plan. Steps: the client's steps target. Water and meals: the nutrition plan. Supplements: the client's supplement plan. Starter has steps and workout; Pro and Elite have all five.
 - **Score.** Each area counts from 0 to 1 and all areas weigh the same; the score is their average, rounded down. Supplements: taken of planned. Meals: followed or swapped of planned. Steps and water: the part of the target, at most 1. Workout: done or not. The database works it out (`panda_private.day_score`) and keeps it in `panda_days.score`.
@@ -246,8 +246,8 @@ Migration 043. The client logs the day on Home: supplements, meals, steps, water
 - **Meals.** The training-day or rest-day menu is chosen by its name; the client can pick another. A meal without an answer shows "Not logged".
 - **Busy Day.** At most 2 from Monday to Sunday. Normally half the steps, water and meals, and the workout is optional. The coach can change this per client in the client's settings.
 - **Streak.** Days in a row with 80% or more. Days on which nothing is planned are skipped, and today never breaks it.
-- **Corrections.** Today and yesterday, in the client's own time zone. The Activity page can still change older steps and water, but not the score of a day that is over.
-- **One number.** Steps and water are the day's activity record, the same one the Activity and Nutrition pages use.
+- **Corrections.** Today and yesterday, in the client's own time zone. Progress > Daily records can still change older steps and water, but not the score of a day that is over.
+- **One number.** Steps and water are the day's activity record, the same one Daily records and Eat use. "Sleep, cardio, habits and notes" on Today go into it as well.
 - **Weak connection.** A tap waits in the client's browser (ids and numbers only) until the database has answered, and counts once however often it is sent.
 - **Not in the data export.** "Export data" contains steps and water, not `panda_days`. Supabase's database backups contain everything.
 
@@ -297,6 +297,29 @@ Migration 045. The coach's Overview groups clients by how their last 7 finished 
 - **Faster start for the coach.** The coach's browser no longer loads everyone's daily activity. It loads one client's when their portal is previewed, and everyone's for a backup or a restore.
 
 **Live test on dev (`npm run test:live:overview:dev`).** Never on production. Same needs as the reminders' live test. It creates a temporary coach and clients with made-up days, checks the colours, the page of one client and what a client can read, and removes everything again. For about a minute the dev coach account may see the temporary clients. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
+
+## 4i. The client's five tabs
+
+The page only: no migration, key, schedule or switch. Clients have at most five tabs at the bottom of the phone. Which ones depends on what their package contains, so a changed package changes the tabs by itself. The rest is behind the profile picture.
+
+| Tab | Opens | Rows on it |
+|---|---|---|
+| Today | One green button that follows the day, and one line for each thing to log | |
+| Train | Today's or the next workout, and all sessions | Cardio, Exercise guides |
+| Eat (only with nutrition or supplements) | Today's meals, logged here or on Today; the grocery list is a small button | Recipes, Supplements |
+| Progress | "Add weight", photos, body measurements | Daily records (the old Activity page) |
+| Coach | The conversation | Weekly check-in (only in Elite, marked when due), Report a problem, Guides |
+| Profile picture | | My profile, Coaching roadmap or "Complete your setup", Contact details, Settings, language, sign out |
+
+- **Addresses.** Every old address and every notification opens the same page as before. Links that were already sent keep working.
+- **"The menu is simpler now".** Clients who used the old menu see once where things went. New clients do not. It is remembered per browser.
+- **The first week.** In the first 14 days, or while the client is still being set up, Today asks for one thing at a time: the intake, a look at the plan with three separate confirmations, the first day, the first weight, the first photo. The last two have "Not now". A due check-in comes before the last three.
+- **No plan yet.** When a client's plan is taken back or not published, Today, Train and Eat say "Your coach is preparing your plan." with "Message your coach".
+- **Weight.** "Add weight" is one number for today. It goes into today's measurements and leaves the others as they are.
+- **Report a problem** opens the form at once. When a problem is already on the list, the list opens, because it may only need an update.
+- **Sizes.** On a phone, text from 14 px (the labels under the five icons are 13 px) and buttons from 48 px. `tests/phone.cjs` checks this on every client page except the intake, in English and Arabic.
+
+**Live test on dev (`npm run test:live:simple:dev`).** Never on production. Same needs as the Today screen's live test. It creates temporary clients, does the everyday tasks by touching the screen, counts the taps, checks what the database saved, and removes everything again. The dev coach gets three test messages while it runs. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots; `PANDA_LIVE_OLD=<address of an earlier dev deployment>` also compares how fast Home is.
 
 ## 5. Create the initial coach
 
