@@ -304,5 +304,8 @@ return {AR,t,card,show,
  // A menu of the client's plan by its place in the list: its key and the keys of its meals.
  menu:(client,i)=>{const [key,v]=menus(client)[i]||[];return key===undefined?null:{key,meals:keyed(v?.meals).map(([k])=>k)};},
  day:client=>base&&base.client===client&&!missing?days().today:null,
+ // Whether anything was ever logged, as far as this answer tells. Null until it is loaded. (Not the score: a day with nothing
+ // planned is 100%.)
+ logged:client=>{if(base?.client!==client||missing)return null;const d=days(),any=s=>!!s.workout||s.steps>0||s.water>0||[s.meals,s.supplements].some(x=>Object.values(x||{}).some(Boolean));return any(d.today)||any(d.yesterday)||base.data.remind;},
  offered(){if(base){base.data.remind=false;paint();}},refresh,settle,score,slotOptions,busyFields,busyRead,asksMeals:client=>!missing&&base?.client===client&&!!base.data.today.plan.meals,get waiting(){return queue.length;}};
 })();

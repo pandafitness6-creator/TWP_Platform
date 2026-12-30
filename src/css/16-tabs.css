@@ -97,6 +97,14 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .tap-chip span { display:inline-flex; align-items:center; min-height:48px; padding:var(--space-2) var(--space-4); border:1px solid #435155; border-radius:var(--radius-pill); background:var(--surface-2); font-size:1rem; line-height:1.3; }
 .tap-chip input:checked+span { border-color:var(--green); background:#213424; color:#d0fac5; font-weight:700; }
 .tap-chip input:focus-visible+span { outline:2px solid var(--green); outline-offset:2px; }
+.first-week { margin-bottom:var(--space-4); }
+.first-week p { margin:0 0 var(--space-2); font-size:1rem; }
+.first-week-bar { display:flex; gap:6px; margin-bottom:var(--space-3); }
+.first-week-bar i { flex:1; height:6px; border-radius:3px; background:var(--surface-2); }
+.first-week-bar .done { background:var(--green); }
+.first-week-bar .now { background:#4d7a45; }
+.first-week .page-main { margin-bottom:0; }
+.first-week-skip { width:100%; min-height:48px; margin-top:var(--space-2); border-color:transparent; background:none; font-size:1rem; }
 .eat-meals { padding-block:0; margin-bottom:var(--space-5); }
 .meal-day-tabs .tab-mark { margin-inline-start:var(--space-2); }
 .session-breadcrumb { padding:0; }

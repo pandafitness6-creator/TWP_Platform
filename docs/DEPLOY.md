@@ -1020,6 +1020,22 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Cardio guide" → `دليل الكارديو`
   - "Follow the cardio agreed with your coach." → `اتبع الكارديو المتفق عليه مع مدربك.`
   - "Due" → `مستحقة`
+  - "Your first week" → `أسبوعك الأول`
+  - "Answer a few questions so your coach can plan for you." → `أجب عن بعض الأسئلة ليتمكن مدربك من إعداد خطتك.`
+  - "Look at your plan and confirm three things." → `اطّلع على خطتك وأكّد ثلاثة أمور.`
+  - "Tap what you did today in the list below." → `اضغط على ما أنجزته اليوم في القائمة أدناه.`
+  - "One number shows your coach where you start." → `رقم واحد يوضح لمدربك نقطة بدايتك.`
+  - "You will be glad to compare it later. Only you and your coach see it." → `ستسعد بالمقارنة لاحقاً. لا يراها إلا أنت ومدربك.`
+  - "Start the questions" → `ابدأ الأسئلة`
+  - "Check your plan" → `اطّلع على خطتك`
+  - "Add your first weight" → `أضف وزنك الأول`
+  - "Add your first photo" → `أضف صورتك الأولى`
+  - "Not now" → `ليس الآن`
+  - "Your plan" → `خطتك`
+  - "Open each one, then tick it." → `افتح كل بند ثم ضع علامة عليه.`
+  - "All done. Go to Today" → `اكتمل كل شيء. انتقل إلى اليوم`
+  - "Your coach is preparing your plan." → `مدربك يعدّ خطتك.`
+  - "You will see the plan here as soon as it is ready" → `ستظهر خطتك هنا فور جاهزيتها`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

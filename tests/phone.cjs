@@ -189,6 +189,34 @@ async function talk(page,name,language,at,s,uid){
  for(const r of ['education',...(name==='elite'?['checkins']:[])]){await page.go(r);await size(r);await fits(r);}
 }
 
+// A new client: one thing at a time, in order, each step done for real. Three confirmations stay three.
+async function first(name,language,at,s,uid){
+ let page;
+ const q=(sql,...a)=>s.run(()=>s.db.query(sql,a)),state=()=>page.eval("(()=>{const x=document.querySelector('[data-first-week]');return x?x.dataset.firstWeek+' '+x.querySelector('bdi').textContent:'';})()");
+ const both=async where=>{for(const width of [360,390]){await page.size(width,844);assert.deepEqual(await page.eval(`(${small})('#main')`),[],at(where));assert.deepEqual((await page.inspect('#main')).filter(x=>!x.startsWith('icon without a tooltip')),[],at(where));}};
+ const main=()=>page.eval("[...document.querySelectorAll('#main .btn.primary')].filter(x=>x.checkVisibility()).map(x=>x.getAttribute('href')||x.dataset.action)"),reload=async()=>{await page.eval('PandaCloud.refresh().then(()=>{PandaPortal.render();return PandaToday.refresh();}).then(()=>true)');await page.go('dashboard');};
+ const keep=(await s.run(()=>s.db.query("select kind,id,owner_id,data from panda_records where owner_id=$1 and kind in ('measurements','activity','photos')",[uid]))).rows,was=(await s.run(()=>one(s.db,"select data from panda_records where kind='clients' and id=$1",[uid]))).data;
+ const put=x=>q("update panda_records set data=data||$2::jsonb where kind='clients' and id=$1",uid,JSON.stringify(x)),now=(await s.run(()=>one(s.db,'select current_date::text d'))).d;
+ await q("delete from panda_records where owner_id=$1 and kind in ('measurements','activity','photos')",uid);await q('delete from panda_days where client_id=$1',uid);
+ // No plan is published yet: the page says so and offers the coach, on Home, Train and Eat.
+ // (The database only assigns published plans; the coach can take one back afterwards.)
+ await put({start_date:now,onboarding:{profile:false,guidelines:false,plans:false}});await q('set session_replication_role=replica');await put({program_id:'phone_none',nutrition_id:'phone_none_n'});await q('set session_replication_role=origin');page=await s.open(language,{...phone(uid),ready:"!!document.querySelector('#main .page-main')"});
+ for(const r of ['dashboard','training',...(name==='starter'?[]:['nutrition'])]){await page.go(r);assert.match(await page.eval("document.querySelector('#main').innerText"),/Your coach is preparing your plan|مدربك يعدّ خطتك/,at(r));assert.deepEqual(await main(),['#/messages'],at(r+' without a plan'));await both(r+' without a plan');}
+ await put({program_id:was.program_id,nutrition_id:was.nutrition_id});await reload();
+ assert.equal(await state(),'plan 2/5',at('the intake was sent, the plan is next'));assert.deepEqual(await main(),['#/roadmap']);await both('first week, plan');assert.equal(await page.eval("document.querySelectorAll('.moved-note').length"),0,at('nothing about an old menu'));
+ await tap(page,'[data-first-week] .page-main');await page.until("document.querySelectorAll('#main [data-onboarding]').length===3",at('three confirmations'));await both('the setup');
+ for(const [i,k] of ['profile','guidelines','plans'].entries()){assert.equal(await page.eval("document.querySelectorAll('#main [data-onboarding]:checked').length"),i,at('one tick is one confirmation'));await tap(page,`#main [data-onboarding=${k}]`);await page.until(`PandaServices.get().clients[0].onboarding.${k}===true&&document.querySelectorAll('#main [data-onboarding]:checked').length===${i+1}`,at(k));}
+ await page.until("!!document.querySelector('#main .page-main')",at('all three'));
+ await tap(page,'#main .page-main');await page.until("PandaPortal.getRoute()==='dashboard'",at('to Today'));assert.equal(await state(),'day 3/5',at('then the first day'));assert.equal((await main()).length,1);await both('first week, day');
+ await page.until("!!document.querySelector('[data-today=workout]')",at('the card'));await tap(page,'[data-today=workout]');await page.until("document.querySelector('[data-first-week]')?.dataset.firstWeek==='weight'",at('then the weight'));await page.until('!PandaToday.waiting',at('saved'));assert.equal((await main()).join(),'weight-entry');await both('first week, weight');
+ await tap(page,'[data-first-week] .page-main');await page.until("!!document.querySelector('[data-form=weight]')",at('the weight'));await page.eval("(()=>{const f=document.querySelector('[data-form=weight]');f.elements.weight.value='80';f.requestSubmit();})()");await page.until("document.querySelector('[data-first-week]')?.dataset.firstWeek==='photo'",at('then the photo'));
+ await tap(page,'[data-action=first-skip]');await page.until("!document.querySelector('[data-first-week]')",at('not now'));assert.equal((await main()).length,1,at('Home as usual'));await reload();assert.equal(await state(),'',at('and it stays away'));
+ // A due check-in does not wait for the last steps.
+ if(name==='elite'){await q("delete from panda_records where owner_id=$1 and kind='measurements'",uid);await put({start_date:shift(now,-7),checkin_day:'Monday'});await reload();assert.deepEqual(await main(),['#/checkins'],at('a due check-in comes first'));}
+ await q("delete from panda_records where owner_id=$1 and kind in ('measurements','activity','photos')",uid);await q('delete from panda_days where client_id=$1',uid);await q("update panda_records set data=$2::jsonb where kind='clients' and id=$1",uid,JSON.stringify(was));for(const x of keep)await q('insert into panda_records(kind,id,owner_id,data) values($1,$2,$3,$4)',x.kind,x.id,x.owner_id,JSON.stringify(x.data));
+ await page.close();
+}
+
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const s=await stage({PGlite,bootstrap,migrations,root},html,{data,route});
  assert(s,'The phone check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
@@ -219,7 +247,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     if(address.includes('peer='))await page.until("!!document.querySelector('[data-chat-form]')&&!document.querySelector('[data-chat-form]').hidden",at('the conversation opens'));
     if(address==='#/today')await page.until("(()=>{const r=document.querySelector('[data-today-root]').getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;})()",at('the Today card is on screen'));
    }
-   await page.close();
+   await page.close();await first(name,language,at,s,uid);
   }));
   // The portal was closed: the notification opens a new window with ?open=.
   for(const [address,want] of [['#/checkins','checkins'],['#/today','dashboard'],['#/messages?peer='+COACH,'messages']]){
@@ -231,6 +259,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('Train and Eat on a phone: the plan first and one green button; a workout is marked done under its exercises, the meals of today are logged on Eat with the same answers as on Home, another menu is only used when the client says so, and the grocery list is a small button');
   pass('Progress on a phone: one green button and one number add the weight, a second weight or a waist on the same day goes into the same record, every measurement and daily record can be opened, and an old day is saved with numbers left out');
   pass('The Coach tab on a phone: the check-in (marked when it is due), a problem to report and the guides in one line, and the conversation with Send in sight; a problem is reported with one tap for each answer, nothing chosen beforehand, and the list opens instead when a problem is already on it');
+  pass('A new client is asked for one thing at a time: the intake, the plan with three separate confirmations, the first day, the first weight, the first photo (the last two can wait), a due check-in goes ahead of them, and without a published plan Home, Train and Eat say that the coach is preparing it');
   pass('In a real browser on a phone (360 and 390 px, English and Arabic): every address the portal ever had still opens for Starter, Pro and Elite, no page is wider than the screen, and outside the intake every text is at least 14 px and every button 48 px');
   pass('In a real browser on a phone: a tap on every kind of notification opens its page, with the portal open or closed');
  }finally{await s.close();}

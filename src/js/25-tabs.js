@@ -23,7 +23,12 @@ const AR={
  // Progress and Daily records
  'Add weight':'أضف الوزن','Change today’s weight':'عدّل وزن اليوم','Last':'الأخير','One number is enough':'رقم واحد يكفي','Today’s weight · kg':'وزن اليوم · كغ','Another date or measurement':'تاريخ أو قياس آخر','Enter a weight from 20 to 400 kg.':'أدخل وزناً من 20 إلى 400 كغ.','Save':'حفظ',
  'Add photo':'أضف صورة','Older photos':'صور أقدم','Take a photo every few weeks to see the change.':'التقط صورة كل بضعة أسابيع لترى التغيّر.','Older records':'سجلات أقدم',
- 'Steps, cardio, water, sleep and habits':'الخطوات والكارديو والماء والنوم والعادات','Add today’s record':'أضف سجل اليوم','Change today’s record':'عدّل سجل اليوم','You can also choose an older day':'يمكنك أيضاً اختيار يوم سابق','Your targets':'أهدافك','Your days':'أيامك','Due':'مستحقة','Cardio guide':'دليل الكارديو','Follow the cardio agreed with your coach.':'اتبع الكارديو المتفق عليه مع مدربك.'
+ 'Steps, cardio, water, sleep and habits':'الخطوات والكارديو والماء والنوم والعادات','Add today’s record':'أضف سجل اليوم','Change today’s record':'عدّل سجل اليوم','You can also choose an older day':'يمكنك أيضاً اختيار يوم سابق','Your targets':'أهدافك','Your days':'أيامك','Due':'مستحقة',
+ // The first week, and a plan that is not there yet
+ 'Your first week':'أسبوعك الأول','Answer a few questions so your coach can plan for you.':'أجب عن بعض الأسئلة ليتمكن مدربك من إعداد خطتك.','Look at your plan and confirm three things.':'اطّلع على خطتك وأكّد ثلاثة أمور.','Tap what you did today in the list below.':'اضغط على ما أنجزته اليوم في القائمة أدناه.','One number shows your coach where you start.':'رقم واحد يوضح لمدربك نقطة بدايتك.','You will be glad to compare it later. Only you and your coach see it.':'ستسعد بالمقارنة لاحقاً. لا يراها إلا أنت ومدربك.',
+ 'Start the questions':'ابدأ الأسئلة','Check your plan':'اطّلع على خطتك','Add your first weight':'أضف وزنك الأول','Add your first photo':'أضف صورتك الأولى','Not now':'ليس الآن','Your plan':'خطتك','Open each one, then tick it.':'افتح كل بند ثم ضع علامة عليه.','All done. Go to Today':'اكتمل كل شيء. انتقل إلى اليوم',
+ 'Your coach is preparing your plan.':'مدربك يعدّ خطتك.','You will see the plan here as soon as it is ready':'ستظهر خطتك هنا فور جاهزيتها',
+ 'Cardio guide':'دليل الكارديو','Follow the cardio agreed with your coach.':'اتبع الكارديو المتفق عليه مع مدربك.'
 };
 const arabic=()=>window.PandaExperience?.get().language==='ar',t=x=>arabic()?AR[x]||x:x;
 
@@ -65,6 +70,8 @@ window.addEventListener('panda:experience',()=>{if(document.querySelector('#moda
 
 // --- What moved, once ---------------------------------------------------------------------------------------------------------
 const seenKey=id=>'panda:moved:v1:'+id;let hiddenFor='';
+// Someone who starts with this menu has nothing to be told about it.
+function settled(id){try{if(!localStorage.getItem(seenKey(id)))localStorage.setItem(seenKey(id),'1');}catch{/* no storage */}}
 function moved(id,has){
  if(!id||hiddenFor===id)return '';
  try{if(localStorage.getItem(seenKey(id)))return '';}catch{/* no storage: shown again at the next visit */}
@@ -78,5 +85,5 @@ document.addEventListener('click',event=>{
  box.remove();
 });
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,tabs,tabOf,links,row,rows,back,menu,moved};
+return {AR,t,tabs,tabOf,links,row,rows,back,menu,moved,settled};
 })();
