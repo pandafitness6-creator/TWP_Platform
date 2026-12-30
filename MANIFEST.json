@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 133103,
-      "sha256": "87acaa5787f477e430af90c930a1c53c69d56c212233c7edf9499bf84e5013aa"
+      "bytes": 137896,
+      "sha256": "1354906ebb5eac765bd023d59e5c713334849314e1da1dfabd6789ea8fd7c81b"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -338,8 +338,8 @@
     },
     {
       "path": "src/css/13-today.css",
-      "bytes": 8131,
-      "sha256": "30104314c0fa370bfe8312b881d6094c18c4e45317fd560e665137502a56eec1"
+      "bytes": 8013,
+      "sha256": "5c8403cd6d6767308dbaebbdd4b38350e97ab34f00df84cd67a78185e0f2069f"
     },
     {
       "path": "src/css/14-reminders.css",
@@ -353,13 +353,13 @@
     },
     {
       "path": "src/css/16-tabs.css",
-      "bytes": 17081,
-      "sha256": "ab2a6e759fe1a7fda2afd78af8062bd8e05e56a28cc04ff18cfc281d621cd31f"
+      "bytes": 16202,
+      "sha256": "fa9272004283632d45114b06736b6a451d5a81f774d021ff4f7661576a2e3c5d"
     },
     {
       "path": "src/css/17-coach.css",
-      "bytes": 4849,
-      "sha256": "7f368f783344cba2a14369b9117cbc263f463e793344a11e756b50a213c2f399"
+      "bytes": 6187,
+      "sha256": "56aa5868dd32250834dfa8142d88ab3c58458c02b1b8cb2b616c9398e05d7675"
     },
     {
       "path": "src/css/manifest.json",
@@ -603,8 +603,8 @@
     },
     {
       "path": "src/js/22-ui.js",
-      "bytes": 34442,
-      "sha256": "726471bbb8da56a04f2653ae39a0dc20b38230ae6b4ed6853fad4a2c5fd3f4ef"
+      "bytes": 34604,
+      "sha256": "f23890138ed66f357ce42a50bb3b53b231bcb68273731e815937873bd200c608"
     },
     {
       "path": "src/js/23-anatomy.js",
@@ -618,8 +618,8 @@
     },
     {
       "path": "src/js/24-account-ui.js",
-      "bytes": 47035,
-      "sha256": "54fb7bffa9c3b9f36a6ee89629914f041b10d91df6fe2871d1af910d5f97bfb4"
+      "bytes": 47432,
+      "sha256": "e863cca90f2cd0e064607104be0cb93d4fda6d31e2dc90c38b311f29dd7b8725"
     },
     {
       "path": "src/js/25-calories.js",
@@ -633,8 +633,8 @@
     },
     {
       "path": "src/js/25-coach.js",
-      "bytes": 13840,
-      "sha256": "a87e28f5bf36121ff16d4bf746c21e403ebc642da4b15ceb8f2fff088b55a9cf"
+      "bytes": 18198,
+      "sha256": "5b302aecc29a90851e9cfd915563ce201ec566319b27e26e0c2ea6bb1cac097f"
     },
     {
       "path": "src/js/25-health.js",
@@ -668,8 +668,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 365606,
-      "sha256": "283ff3290c20ae44311bce71e75bd552fe37835cb43a8338c7b922f047bac426"
+      "bytes": 365773,
+      "sha256": "27e9ea71f350d99ec34ad778927bffda402ec22dec09efee85ffc9b0a6ab8ffa"
     },
     {
       "path": "src/js/manifest.json",
@@ -13543,8 +13543,8 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 19730,
-      "sha256": "e3ed440886160aa79032e804affe88b01fc50b7eef0a9282aafb5e6d7384bc8c"
+      "bytes": 22969,
+      "sha256": "f728d7e44978c1908ac8f3da01b9324856243a0765dc7b87acd1d24f5ff9d874"
     },
     {
       "path": "tests/live-health-dev.mjs",
@@ -13628,8 +13628,8 @@
     },
     {
       "path": "tests/phone.cjs",
-      "bytes": 41100,
-      "sha256": "3d84881bf1273bd359175a7604db12afe18a357e58baa9c1551d2b9e72b4d813"
+      "bytes": 41106,
+      "sha256": "5ef5c7482066c3c2acdd13842888096e332f8f0fa3b643b9311c6786fb0147e0"
     },
     {
       "path": "tests/prelaunch-ui.cjs",

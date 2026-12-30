@@ -57,4 +57,21 @@
 .editor-day-tools { justify-content:flex-end; margin-bottom:var(--space-4); }
 .editor-save { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); margin-top:var(--space-5); border-top:1px solid var(--line); }
 .editor-save .form-save-state { margin:0; font-size:.875rem; }
-.editor-save .btn { min-height:52px; min-width:160px; font-size:1.0625rem; }
+.editor-save .btn,.coach-view #main .editor-save .btn { flex:none; min-height:52px; min-width:150px; font-size:1.0625rem; white-space:nowrap; }
+/* Every arrow that points sideways, on both sides of the portal. */
+[dir=rtl] .icon-flip { transform:scaleX(-1); }
+/* On a phone: no text under 14 px and nothing to tap under 48 px, as on the client's side (16-tabs.css). */
+@media (max-width:768px) {
+ .coach-view #main :is(.meta span,.macro-strip span,.macro-strip b,.recipe-time,.recipe-energy span,.stat-label,.stat-note,.score-axis span,.score-ends span,.editorial-cover-masthead span,.editorial-cover-note span,.tabs .tab) { font-size:.875rem; }
+ .coach-view #modal :is(.eyebrow,.calorie-section-title span,.tag,dt,.studio-photo-tile-label small) { font-size:.875rem; }
+ .coach-view #main :is(.tabs .tab,.toolbar input) { min-height:48px; }
+ .coach-view #main .toolbar input { font-size:1rem; }
+ .coach-view #main td .text-link { min-width:48px; }
+ .coach-view #modal :is(summary,details a) { display:inline-flex; align-items:center; min-height:48px; }
+ .coach-view #modal summary { display:flex; }
+ .coach-view .cardio-prescription input,.coach-view .editor-day input { min-width:48px; }
+ .score-axis { min-width:40px; }
+ .coach-view #main .tabs .tab { gap:var(--space-2); }
+ .phase-edit-row { grid-template-columns:auto minmax(0,1fr); }
+ .phase-edit-row>.actions { grid-column:1/-1; justify-content:flex-end; }
+}

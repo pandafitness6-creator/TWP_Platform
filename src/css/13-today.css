@@ -23,7 +23,6 @@
 .today-line .icon:first-child { flex:none; width:24px; height:24px; color:var(--green); }
 .today-open>.icon:last-child { flex:none; width:18px; height:18px; color:var(--muted); }
 .today-open[aria-expanded=true]>.icon:last-child { transform:rotate(180deg); }
-[dir=rtl] a.today-open>.icon:last-child,[dir=rtl] .today-extra .today-open>.icon:last-child { transform:scaleX(-1); }
 .today-line>.btn { min-width:114px; }
 .today .today-undo { flex:0 1 auto; }
 .today .btn.is-done { color:var(--green); border-color:#2f5a29; background:none; opacity:1; }

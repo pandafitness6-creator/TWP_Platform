@@ -19,7 +19,6 @@ button.nav-link { width:100%; border:0; background:none; font-family:inherit; cu
 .tab-row small { font-size:.875rem; color:var(--muted); }
 .tab-row>.tag,.tab-row>.tab-mark { flex:none; }
 .tab-mark { padding:4px 10px; border-radius:var(--radius-pill); background:#3a3016; color:var(--warning); font-size:.875rem; font-weight:700; }
-[dir=rtl] .tab-row>.icon:last-child,[dir=rtl] .tab-back .icon { transform:scaleX(-1); }
 .profile-menu { display:grid; gap:var(--space-4); }
 .profile-menu .tab-rows { margin:0; border-block:1px solid var(--line); }
 .profile-menu .caption,.profile-menu .avatar { font-size:.875rem; }
@@ -117,7 +116,6 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .eat-open strong { font-size:1.0625rem; }
 .eat-open small { font-size:.9375rem; color:var(--muted); }
 .eat-open>.icon { flex:none; width:20px; height:20px; color:var(--muted); }
-[dir=rtl] .eat-open>.icon { transform:scaleX(-1); }
 .eat-meal .today-piece:not(:empty) { margin-top:var(--space-3); }
 .tab-photo .guide-mark~*,.eat-photo .guide-mark~* { display:none; }
 @media (min-width:640px) { .moved-note .btn { width:auto; } }
@@ -133,51 +131,51 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
  body:not(.coach-view)[data-page=messages] .one-contact .chat-composer textarea { min-height:56px; font-size:1rem; }
  body:not(.coach-view)[data-page=messages] .one-contact .chat-composer .btn { min-height:56px; font-size:1rem; }
  body:not(.coach-view)[data-page=messages] .one-contact .chat-status { min-height:0; padding:0 var(--space-4) var(--space-2); }
- body:not(.coach-view) .chat-message p { font-size:1rem; }
- body:not(.coach-view) .chat-message time { font-size:.875rem; }
- body:not(.coach-view) #main :is(.caption,small,table,.tag) { font-size:.875rem; }
- body:not(.coach-view) #main .btn:not(.page-main) { min-height:48px; min-width:48px; font-size:1rem; }
- body:not(.coach-view) #main .weight-summary>div>span,body:not(.coach-view) #main .progress-chart :is(span,strong,small,p),body:not(.coach-view) #main .measurement-delta,body:not(.coach-view) #main .ring-label,body:not(.coach-view) #main th,body:not(.coach-view) #main .milestone-tile span { font-size:.875rem; }
- body:not(.coach-view) #main :is(.panel-head a,.text-link) { display:inline-flex; align-items:center; min-height:48px; font-size:1rem; }
- body:not(.coach-view) #main :is(.eyebrow,.learning-count,.form-save-state,.rating-labels span,.program-facts,.program-facts span,dt,.pagination span,.type-chip span,.exercise-description,.avatar,.experience-segments button span,legend,.developer-credit,.developer-credit :is(strong,a)),body:not(.coach-view)[data-page=cardio] #main .panel p { font-size:.875rem; }
- body:not(.coach-view) #main :is(.icon-btn,.type-chip,[data-action=filter-clear]) { min-width:48px; min-height:48px; }
- body:not(.coach-view) #main :is([data-action=filter-clear],[role=tab]),body:not(.coach-view) #main :is([data-action=filter-clear],[role=tab]) span { font-size:.875rem; }
- body:not(.coach-view) #main .exercise-open { min-height:48px; }
- body:not(.coach-view) #main .developer-credit a { display:inline-flex; align-items:center; min-height:48px; }
- body:not(.coach-view) #main .history-axis span,body:not(.coach-view) #main .history-bar strong { font-size:.875rem; }
- body:not(.coach-view) #main .chart-point-list table { min-width:0; }
- body:not(.coach-view) #main summary { min-height:48px; font-size:1rem; }
+ :root body .chat-message p { font-size:1rem; }
+ :root body .chat-message time { font-size:.875rem; }
+ :root body #main :is(.caption,small,table,.tag) { font-size:.875rem; }
+ :root body #main .btn:not(.page-main) { min-height:48px; min-width:48px; font-size:1rem; }
+ :root body #main .weight-summary>div>span,:root body #main .progress-chart :is(span,strong,small,p),:root body #main .measurement-delta,:root body #main .ring-label,:root body #main th,:root body #main .milestone-tile span { font-size:.875rem; }
+ :root body #main :is(.panel-head a,.text-link) { display:inline-flex; align-items:center; min-height:48px; font-size:1rem; }
+ :root body #main :is(.eyebrow,.learning-count,.form-save-state,.rating-labels span,.program-facts,.program-facts span,dt,.pagination span,.type-chip span,.exercise-description,.avatar,.experience-segments button span,legend,.developer-credit,.developer-credit :is(strong,a)),:root body[data-page=cardio] #main .panel p { font-size:.875rem; }
+ :root body #main :is(.icon-btn,.type-chip,[data-action=filter-clear]) { min-width:48px; min-height:48px; }
+ :root body #main :is([data-action=filter-clear],[role=tab]),:root body #main :is([data-action=filter-clear],[role=tab]) span { font-size:.875rem; }
+ :root body #main .exercise-open { min-height:48px; }
+ :root body #main .developer-credit a { display:inline-flex; align-items:center; min-height:48px; }
+ :root body #main .history-axis span,:root body #main .history-bar strong { font-size:.875rem; }
+ :root body #main .chart-point-list table { min-width:0; }
+ :root body #main summary { min-height:48px; font-size:1rem; }
  /* An exercise: small photo, name and numbers together, so that a workout is not five screens long. */
- body:not(.coach-view) #selected-training-day { padding-block:0; }
- body:not(.coach-view) .exercise-row { grid-template-columns:96px minmax(0,1fr); gap:var(--space-2) var(--space-4); padding:var(--space-4) 0; }
- body:not(.coach-view) .exercise-row>.icon-btn,body:not(.coach-view) .exercise-row>.exercise-number { display:none; }
- body:not(.coach-view) .exercise-row>.exercise-preview { grid-column:1; grid-row:1; width:96px; min-height:64px; }
- body:not(.coach-view) .exercise-row>.exercise-name { grid-column:2; grid-row:1; }
- body:not(.coach-view) .exercise-row>.exercise-metrics { grid-column:1/-1; grid-row:2; border:0; padding:0; }
- body:not(.coach-view) .exercise-row>.prescription-note { grid-column:1/-1; grid-row:3; }
- body:not(.coach-view) .exercise-name { min-height:48px; padding:0; }
- body:not(.coach-view) .exercise-name h3 { font-size:1.0625rem; }
- body:not(.coach-view) .exercise-name .caption,body:not(.coach-view) .exercise-metrics small,body:not(.coach-view) .prescription-note,body:not(.coach-view) .prescription-note small { font-size:.875rem; }
- body:not(.coach-view) .exercise-metrics strong { font-size:1.0625rem; }
- body:not(.coach-view) .effort-help { min-height:48px; font-size:.9375rem; text-align:start; }
- body:not(.coach-view) .phase-block .caption,body:not(.coach-view) .phase-block small { font-size:.875rem; }
+ :root body #selected-training-day { padding-block:0; }
+ :root body .exercise-row { grid-template-columns:96px minmax(0,1fr); gap:var(--space-2) var(--space-4); padding:var(--space-4) 0; }
+ :root body .exercise-row>.icon-btn,:root body .exercise-row>.exercise-number { display:none; }
+ :root body .exercise-row>.exercise-preview { grid-column:1; grid-row:1; width:96px; min-height:64px; }
+ :root body .exercise-row>.exercise-name { grid-column:2; grid-row:1; }
+ :root body .exercise-row>.exercise-metrics { grid-column:1/-1; grid-row:2; border:0; padding:0; }
+ :root body .exercise-row>.prescription-note { grid-column:1/-1; grid-row:3; }
+ :root body .exercise-name { min-height:48px; padding:0; }
+ :root body .exercise-name h3 { font-size:1.0625rem; }
+ :root body .exercise-name .caption,:root body .exercise-metrics small,:root body .prescription-note,:root body .prescription-note small { font-size:.875rem; }
+ :root body .exercise-metrics strong { font-size:1.0625rem; }
+ :root body .effort-help { min-height:48px; font-size:.9375rem; text-align:start; }
+ :root body .phase-block .caption,:root body .phase-block small { font-size:.875rem; }
  .page-sticky { bottom:calc(68px + env(safe-area-inset-bottom)); }
- body:not(.coach-view) .meal-day-tabs .tab { min-height:48px; font-size:1rem; }
+ :root body .meal-day-tabs .tab { min-height:48px; font-size:1rem; }
  /* Forms: 48px high, and 16px text, below which an iPhone zooms the page in on a tap. */
- body:not(.coach-view) .field input:not([type=checkbox],[type=radio]),body:not(.coach-view) .field select,body:not(.coach-view) .field textarea,body:not(.coach-view) .select-trigger { min-height:48px; font-size:1rem; }
- body:not(.coach-view) .field>span:first-child,body:not(.coach-view) .check-label { font-size:1rem; }
- body:not(.coach-view) .check-label { min-height:48px; }
- body:not(.coach-view) .rating-option span { min-height:48px; font-size:1rem; border:1px solid var(--line); }
- body:not(.coach-view) .rating-option input:checked+span { border-color:var(--green); }
- body:not(.coach-view) #modal [data-action=close] { width:48px; height:48px; min-width:48px; min-height:48px; }
- body:not(.coach-view) .modal-body .btn,body:not(.coach-view) .form-actions .btn { min-height:48px; font-size:1rem; }
- body:not(.coach-view) .modal-body .caption { font-size:.875rem; }
+ :root body .field input:not([type=checkbox],[type=radio]),:root body .field select,:root body .field textarea,:root body .select-trigger { min-height:48px; font-size:1rem; }
+ :root body .field>span:first-child,:root body .check-label { font-size:1rem; }
+ :root body .check-label { min-height:48px; }
+ :root body .rating-option span { min-height:48px; font-size:1rem; border:1px solid var(--line); }
+ :root body .rating-option input:checked+span { border-color:var(--green); }
+ :root body #modal [data-action=close] { width:48px; height:48px; min-width:48px; min-height:48px; }
+ :root body .modal-body .btn,:root body .form-actions .btn { min-height:48px; font-size:1rem; }
+ :root body .modal-body .caption { font-size:.875rem; }
  /* The pages behind a tab: their name at the top, without the tall picture. */
- body:not(.coach-view) .hero.has-art,html[lang=ar] body:not(.coach-view) .hero.has-art,body[data-page]:not(.coach-view) .hero.has-art { --hero-base-height:0px; min-height:0; margin:0 0 var(--space-4); padding:0; background:none; }
- body:not(.coach-view) .hero.has-art::after,body:not(.coach-view) .hero.has-art .hero-image,body:not(.coach-view) .hero .green-rule,body:not(.coach-view) .hero .eyebrow { display:none; }
- body:not(.coach-view) .hero .hero-copy,html[lang=ar] body:not(.coach-view) .hero .hero-copy { width:100%; padding:0; }
- body:not(.coach-view) .hero h1 { font-size:1.75rem; line-height:1.2; text-wrap:balance; }
- body:not(.coach-view) .hero .subtitle { max-width:none; margin:var(--space-1) 0 0; font-size:1rem; }
- body:not(.coach-view) .hero-toolbar { margin-top:var(--space-3); }
- body:not(.coach-view) .hero-toolbar .btn { min-height:48px; font-size:1rem; }
+ :root body .hero.has-art,html[lang=ar]:root body .hero.has-art,:root body[data-page] .hero.has-art { --hero-base-height:0px; min-height:0; margin:0 0 var(--space-4); padding:0; background:none; }
+ :root body .hero.has-art::after,:root body .hero.has-art .hero-image,:root body .hero .green-rule,:root body .hero .eyebrow { display:none; }
+ :root body .hero .hero-copy,html[lang=ar]:root body .hero .hero-copy { width:100%; padding:0; }
+ :root body .hero h1 { font-size:1.75rem; line-height:1.2; text-wrap:balance; }
+ :root body .hero .subtitle { max-width:none; margin:var(--space-1) 0 0; font-size:1rem; }
+ :root body .hero-toolbar { margin-top:var(--space-3); }
+ :root body .hero-toolbar .btn { min-height:48px; font-size:1rem; }
 }

@@ -270,4 +270,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('In a real browser on a phone: a tap on every kind of notification opens its page, with the portal open or closed');
  }finally{await s.close();}
 }
-module.exports={ui,helpers:{data,route,phone,PEOPLE}};
+module.exports={ui,helpers:{data,route,phone,PEOPLE,small}};

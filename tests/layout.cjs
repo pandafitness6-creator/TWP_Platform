@@ -142,6 +142,26 @@ async function stage({PGlite,bootstrap,migrations,root},html,{data=database,rout
  return {db,run,open,async close(){for(const p of pages)await p.close();await conn.close();await new Promise(r=>{server.closeAllConnections();server.close(r);});await db.close();}};
 }
 
+// On a phone everything the coach taps is at least 48 px and every text at least 14 px: each page, one client with every
+// part open, the editors with every day open, and the dialogs. Arrows that mean "go on" and "back" follow the language.
+const DIALOGS=[['clients','client-new'],['all-plans','plan-kind'],['foods','food-edit'],['packages','package-edit'],['invoices','invoice-edit'],['supplements','supplement-edit'],['all-plans','calculator'],['client?id='+id(1),'client-plans'],['client?id='+id(1),'client-edit'],['client?id='+id(1),'account-access']];
+async function sizes(page,language){
+ const {helpers:{small}}=require('./phone.cjs'),ok=async(scope,where)=>assert.deepEqual(await page.eval(`(${small})(${JSON.stringify(scope)})`),[],`${where}, ${language}, on a phone`);
+ const open=scope=>page.eval(`document.querySelectorAll('${scope} details').forEach(d=>{d.open=true;})`);
+ const arrows=async where=>{const seen=await page.eval("[...document.querySelectorAll('#main .icon-flip,#modal .icon-flip')].filter(x=>x.checkVisibility()).map(x=>getComputedStyle(x).transform)");assert(seen.every(x=>x===(language==='ar'?'matrix(-1, 0, 0, 1, 0, 0)':'none')),where+': '+[...new Set(seen)]);return seen.length;};
+ let turned=0;
+ for(const route of PAGES){await page.go(route);turned+=await arrows(route);for(const width of [360,390]){await page.size(width);await ok('#main',route+' at '+width);}}
+ assert(turned>5,'arrows were seen: '+turned);
+ await page.go('client?id='+id(1),`!!document.querySelector('[data-client-page="${id(1)}"]')`);await open('#main');await page.until("[...document.querySelectorAll('[data-part-body]')].every(x=>x.innerHTML&&!/Loading…|جار/.test(x.textContent))",'every part open');await ok('#main','one client');
+ for(const route of ['plans','cardio-plans','meal-plans']){
+  await page.go(route,"!!document.querySelector('#main [data-action=plan-edit]')");await page.eval("document.querySelector('#main [data-action=plan-edit]').click()");await page.until("!!document.querySelector('[data-editor-day]')",'the editor');await open('#main');await ok('#main','editor of '+route);
+  assert.equal(await page.eval("(()=>{scrollTo(0,document.documentElement.scrollHeight/2);const r=document.querySelector('[data-action=editor-save]').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()"),true,'Save plan is in view in the middle of '+route);
+ }
+ for(const [route,action] of DIALOGS){
+  await page.go(route,`!!document.querySelector('[data-action=${action}]')`);await page.eval(`document.querySelector('[data-action=${action}]').click()`);await page.until("document.querySelector('#modal').open",action);await open('#modal');await ok('#modal','dialog '+action);// Closing goes one step back in the browser's history: wait for it before the next page.
+  await page.eval('new Promise(done=>{addEventListener("popstate",()=>done(true),{once:true});setTimeout(()=>done(true),400);PandaUI.close();})');
+ }
+}
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const s=await stage({PGlite,bootstrap,migrations,root},html);
  assert(s,'The layout check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
@@ -156,6 +176,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    // Each of the five tabs at the bottom of the coach's phone opens the page it names ("Plans" opened Messages).
    await page.size(390);for(const [name,route] of [['Clients','clients'],['Messages','messages'],['Plans','all-plans'],['Library','sources'],['Overview','coach']]){const word={Clients:'العملاء',Messages:'الرسائل',Plans:'الخطط',Library:'المكتبة',Overview:'نظرة عامة'};
     await page.eval(`[...document.querySelectorAll('#mobile-nav a')].find(a=>a.innerText.trim()===${JSON.stringify(language==='ar'?word[name]:name)}).click()`);await page.until(`PandaPortal.getRoute()==='${route}'`,`the ${name} tab opens ${route}`);}
+   await sizes(page,language);
    // The coloured list, and one client's page with every part open, from a phone to a wide screen.
    const some=[360,390,600,768,900,1024,1290,1440,1920];
    await page.go('coach',"document.querySelectorAll('#main [data-client-row]').length===2");
@@ -174,6 +195,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    }
   }
   pass('In a real browser, English and Arabic: on a phone the coach\'s five tabs open the page they name');
+  pass('In a real browser on a phone, English and Arabic: every coach page, the page of one client, the plan editors and the dialogs have text of at least 14 px and controls of at least 48 px, Save plan stays in view, and arrows point the way the language reads');
   pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px');
   pass('In a real browser, English and Arabic: the Overview and a client\'s page with all six parts open have nothing overlapping or cut off from 360 to 1920 px');
   pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');

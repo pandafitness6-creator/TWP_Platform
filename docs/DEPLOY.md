@@ -1121,6 +1121,11 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Missing" → `ناقص`
   - "Male" → `ذكر`
   - "Female" → `أنثى`
+- The plan editor and the review of a check-in (`rt(…)` in `src/js/26-portal.js`):
+  - "Day variant" → `قائمة يوم`
+  - "Training day" → `يوم تدريب`
+  - "Fiber" → `الألياف`
+  - "h · quality" → `ساعة · الجودة`
 - The coach's tabs, lists, client list and short forms (`AR` in `src/js/25-coach.js`):
   - "Overview" → `نظرة عامة`
   - "Plans" → `الخطط`
@@ -1167,6 +1172,55 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "The client was added, but the email for password links was not saved. Set it on the client page under More." → `تمت إضافة العميل، لكن لم يُحفظ بريد روابط كلمة المرور. أضفه في صفحة العميل ضمن المزيد.`
   - "Choose the date on which access ends." → `اختر تاريخ انتهاء الوصول.`
   - "Publish one training plan and one nutrition plan first." → `انشر خطة تدريب وخطة تغذية أولاً.`
+  - "Changes are saved when you select Save plan." → `تُحفظ التغييرات عند اختيار «حفظ الخطة».`
+  - "Build a training programme" → `إنشاء برنامج تدريبي`
+  - "Build a nutrition strategy" → `إنشاء خطة تغذية`
+  - "Back to plans" → `العودة إلى الخطط`
+  - "Plan name" → `اسم الخطة`
+  - "Coach guidance / notes" → `إرشادات المدرب / ملاحظات`
+  - "Changes to a shared plan affect every assigned client when saved. Duplicate the plan first for an individual version." → `عند الحفظ، تنطبق التغييرات في خطة مشتركة على كل عميل مخصصة له. أنشئ نسخة من الخطة أولاً إذا أردت نسخة لعميل واحد.`
+  - "Session name" → `اسم الجلسة`
+  - "Weekday" → `يوم الأسبوع`
+  - "Load guidance" → `إرشادات الوزن`
+  - "Coach cue" → `توجيه المدرب`
+  - "Effort scale" → `مقياس الجهد`
+  - "Effort target" → `مستوى الجهد المطلوب`
+  - "RIR · reps in reserve" → `RIR · تكرارات متبقية`
+  - "What do RIR / RPE mean?" → `ما معنى RIR / RPE؟`
+  - "Add training day" → `إضافة يوم تدريب`
+  - "Remove day" → `إزالة اليوم`
+  - "Move day up" → `نقل اليوم إلى أعلى`
+  - "Move day down" → `نقل اليوم إلى أسفل`
+  - "Coach targets" → `أهداف المدرب`
+  - "Variant name" → `اسم القائمة`
+  - "Meal name" → `اسم الوجبة`
+  - "Preparation / guidance" → `التحضير / الإرشادات`
+  - "Add day variant" → `إضافة قائمة يوم`
+  - "Remove variant" → `إزالة القائمة`
+  - "Wins" → `الإنجازات`
+  - "Challenges" → `التحديات`
+  - "Questions" → `الأسئلة`
+  - "No note" → `لا توجد ملاحظة`
+  - "Feedback visible to the client" → `ملاحظات يراها العميل`
+  - "Internal coach note" → `ملاحظة داخلية للمدرب`
+  - "View / update" → `عرض / تعديل`
+  - "Timezone" → `المنطقة الزمنية`
+  - "default" → `افتراضية`
+  - "Pause or reactivate access using the client’s status in Manage profile. Set, extend or renew the access expiry date there as well. Issue a new start password if the client cannot sign in." → `أوقف الوصول مؤقتاً أو أعد تفعيله من حالة العميل في «إدارة الملف». ومن هناك أيضاً حدّد تاريخ انتهاء الوصول أو مدّده أو جدّده. أصدر كلمة مرور بداية جديدة إذا تعذّر على العميل تسجيل الدخول.`
+  - "Delete client and all data" → `حذف العميل وكل بياناته`
+  - "Permanently deletes" → `يحذف نهائياً`
+  - "their sign-in, profile, intake, check-ins, measurements, progress photos, messages and history. This cannot be undone." → `تسجيل الدخول والملف الشخصي والاستبيان والمتابعات والقياسات وصور التقدم والرسائل والسجل. لا يمكن التراجع عن ذلك.`
+  - "their sign-in, profile, intake, health log, check-ins, measurements, progress photos, messages and history. This cannot be undone." → `تسجيل الدخول والملف الشخصي والاستبيان والسجل الصحي والمتابعات والقياسات وصور التقدم والرسائل والسجل. لا يمكن التراجع عن ذلك.`
+  - "Invoices are kept, read-only, with the client’s name and email. Website orders are not affected. The deletion is recorded in your activity log." → `تُحفظ الفواتير للقراءة فقط مع اسم العميل وبريده الإلكتروني. لا تتأثر طلبات الموقع. يُسجَّل الحذف في سجل نشاطك.`
+  - "Type {name} to confirm" → `اكتب {name} للتأكيد`
+  - "Checkins" → `المتابعات`
+  - "Flexible" → `مرن`
+  - "Save a draft or publish a version. Clients see their assigned published plan." → `احفظ مسودة أو انشر نسخة. يرى العملاء الخطة المنشورة المخصصة لهم.`
+  - "Programme duration" → `مدة البرنامج`
+  - "seconds" → `ثوانٍ`
+  - "Reference" → `المرجع`
+  - "Access has ended." → `انتهى الوصول.`
+  - "Last day of access today." → `اليوم هو آخر يوم وصول.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 
