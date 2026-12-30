@@ -84,7 +84,7 @@ async function ui(html,pass){
  // The demo client's package without roadmap and education, and an unfinished checklist.
  const setup=async(features,onboarding)=>{await S.commit(s=>{const c=s.clients.find(x=>x.id===s.preferences.client_id);s.packages.find(x=>x.id===c.package_id).features=features;c.onboarding=onboarding;},'Test package');};
  const go=async route=>{w.location.hash='#/'+route;await tick(60);w.PandaPortal.render();await until(()=>w.PandaPortal.getRoute()===route,route);};
- const menuTile=async()=>{$('#sidebar [data-action="menu"]').click();await until(()=>$('#modal .portal-menu-grid'),'menu');const tile=$('#modal .portal-menu-grid a[href="#/roadmap"]');const text=tile?.textContent||null;w.PandaUI?.close?.()||$('#modal [data-action="close"]')?.click();await tick();return text;};
+ const menuTile=async()=>{$('#sidebar [data-action="menu"]').click();await until(()=>$('#modal .menu-rows'),'menu');const tile=$('#modal .menu-rows a[href="#/roadmap"]');const text=tile?.textContent||null;w.PandaUI?.close?.()||$('#modal [data-action="close"]')?.click();await tick();return text;};
  const noEducation=ALL.filter(f=>f!=='roadmap'&&f!=='education');
 
  // 1. No roadmap feature, checklist unfinished: the next step leads to a page that opens and shows only the checklist.

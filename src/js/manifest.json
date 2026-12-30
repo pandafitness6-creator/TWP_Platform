@@ -99,6 +99,9 @@
     "file": "25-client.js"
   },
   {
+    "file": "25-tabs.js"
+  },
+  {
     "file": "26-portal.js"
   }
 ]

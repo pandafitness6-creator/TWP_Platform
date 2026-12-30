@@ -1,0 +1,49 @@
+/* The client's tabs, rows, way back and profile menu (25-tabs.js). Phone first: text from 14px, tap areas from 48px. */
+body:not(.coach-view) .mobile-nav { grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:0; padding-inline:4px; }
+body:not(.coach-view) .mobile-nav>a { position:relative; font-size:13px; }
+body:not(.coach-view) .mobile-nav .icon { width:24px; height:24px; }
+.mobile-nav .nav-chat-unread { position:absolute; top:2px; inset-inline-start:calc(50% + 4px); min-width:20px; height:20px; padding:0 5px; display:grid; place-items:center; border-radius:var(--radius-pill); background:var(--green); color:#0b180b; font-size:.75rem; line-height:1; font-weight:800; }
+.mobile-nav .nav-chat-unread[hidden] { display:none; }
+button.nav-link { width:100%; border:0; background:none; font-family:inherit; cursor:pointer; text-align:start; }
+.tab-back { margin:0 0 var(--space-2); }
+.tab-back a { display:inline-flex; align-items:center; gap:var(--space-2); min-height:48px; padding-inline-end:var(--space-4); font-size:1rem; font-weight:650; color:var(--text); }
+.tab-back .icon { width:22px; height:22px; color:var(--green); }
+.tab-rows { display:grid; padding-block:0; margin-bottom:var(--space-5); }
+.tab-row { display:flex; align-items:center; gap:var(--space-4); min-height:68px; padding:var(--space-3) 0; border-top:1px solid var(--line); color:var(--text); }
+.tab-row:first-child { border-top:0; }
+.tab-row>.icon { flex:none; width:24px; height:24px; color:var(--green); }
+.tab-row>.icon:last-child { width:20px; height:20px; color:var(--muted); }
+.tab-row>span { flex:1; min-width:0; }
+.tab-row strong,.tab-row small { display:block; line-height:1.4; overflow-wrap:anywhere; }
+.tab-row strong { font-size:1rem; }
+.tab-row small { font-size:.875rem; color:var(--muted); }
+.tab-row>.tag,.tab-row>.tab-mark { flex:none; }
+.tab-mark { padding:4px 10px; border-radius:var(--radius-pill); background:#3a3016; color:var(--warning); font-size:.875rem; font-weight:700; }
+[dir=rtl] .tab-row>.icon:last-child,[dir=rtl] .tab-back .icon { transform:scaleX(-1); }
+.profile-menu { display:grid; gap:var(--space-4); }
+.profile-menu .tab-rows { margin:0; border-block:1px solid var(--line); }
+.profile-menu .caption,.profile-menu .avatar { font-size:.875rem; }
+.menu-language { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); }
+.menu-language h3,.menu-account { margin:0; font-size:1rem; }
+.menu-language .experience-segments { flex:0 1 240px; }
+.menu-language button { min-height:48px; font-size:1rem; }
+.profile-menu .account-menu .btn { min-height:48px; font-size:1rem; }
+.moved-note { margin-bottom:var(--space-5); border-color:var(--green); }
+.moved-note h2 { margin:0 0 var(--space-1); font-size:1.25rem; }
+.moved-note p { margin:0; font-size:1rem; }
+.moved-note dl { margin:var(--space-3) 0; display:grid; gap:var(--space-2); }
+.moved-note dl>div { display:grid; grid-template-columns:minmax(76px,auto) minmax(0,1fr); gap:var(--space-3); }
+.moved-note dt { font-weight:700; color:var(--green); }
+.moved-note dd { margin:0; }
+.moved-note .btn { min-height:48px; width:100%; font-size:1rem; }
+@media (min-width:640px) { .moved-note .btn { width:auto; } }
+@media (max-width:768px) {
+ /* The pages behind a tab: their name at the top, without the tall picture. */
+ body:not(.coach-view) .hero.has-art,html[lang=ar] body:not(.coach-view) .hero.has-art,body[data-page]:not(.coach-view) .hero.has-art { --hero-base-height:0px; min-height:0; margin:0 0 var(--space-4); padding:0; background:none; }
+ body:not(.coach-view) .hero.has-art::after,body:not(.coach-view) .hero.has-art .hero-image,body:not(.coach-view) .hero .green-rule,body:not(.coach-view) .hero .eyebrow { display:none; }
+ body:not(.coach-view) .hero .hero-copy,html[lang=ar] body:not(.coach-view) .hero .hero-copy { width:100%; padding:0; }
+ body:not(.coach-view) .hero h1 { font-size:1.75rem; line-height:1.2; text-wrap:balance; }
+ body:not(.coach-view) .hero .subtitle { max-width:none; margin:var(--space-1) 0 0; font-size:1rem; }
+ body:not(.coach-view) .hero-toolbar { margin-top:var(--space-3); }
+ body:not(.coach-view) .hero-toolbar .btn { min-height:48px; font-size:1rem; }
+}

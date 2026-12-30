@@ -209,14 +209,16 @@ const PARTS={
  pass('The profile page no longer says "The portal does not include chat", in English or Arabic');
 
  const text=sel=>all(sel).map(x=>x.getAttribute('href')).filter(Boolean).map(h=>h.replace('#/','').split('?')[0]);
- const menu=async()=>{$('#sidebar [data-action="menu"]').click();await until(()=>$('#modal .portal-menu-grid'),'menu');const out=text('#modal .portal-menu-grid a[href]');$('#modal [data-action="close"]')?.click();await tick();return out;};
+ const menu=async()=>{$('#sidebar [data-action="menu"]').click();await until(()=>$('#modal .menu-rows'),'menu');const out=text('#modal .menu-rows a[href]');$('#modal [data-action="close"]')?.click();await tick();return out;};
  const GATED={training:'training',cardio:'training',nutrition:'nutrition',progress:'progress',checkins:'checkins',education:'education',supplements:'supplements',activity:'activity',roadmap:'roadmap'};
  const seen={};
  for(const key of ['essential','nutrition_only','coaching']){
   const f=DEFAULTS[key].features,has=r=>f.includes(GATED[r]);await go('profile');await pack(f);
   // Every page the menus offer opens, and links only to pages that open.
   const links=r=>{assert(!/not in your current package/i.test(main()),`${key} ${r} is refused`);for(const h of text('#main a[href^="#/"]'))if(GATED[h])assert(has(h),`${key} ${r} links to ${h}`);};
-  const side=text('#sidebar .nav-items a[href]'),phone=text('#mobile-nav a[href]'),more=await menu();
+  const side=text('#sidebar .nav-items a[href]'),phone=text('#mobile-nav a[href]'),more=await menu(),rows=[];
+  // The pages that a tab holds are rows on it.
+  for(const r of side){await go(r);links(r);rows.push(...text('#main .tab-rows a[href]'));}
   await go('dashboard');links('dashboard');
   const quick=text('#main .quick-grid a[href]');
   assert.equal(quick.includes('checkins'),f.includes('checkins'),key+' check-ins tile');
@@ -226,19 +228,23 @@ const PARTS={
   assert.equal(!!$('#main .progress-patterns'),f.includes('checkins'),key+' training bars');
   assert($('#main .progress-milestones')&&$('#main .progress-history'),key+' progress page');
   if(!f.includes('checkins'))assert(!/check-in|Plan adherence|Training consistency/i.test(main()),key+' progress page mentions check-ins');
-  for(const [where,list] of Object.entries({side,phone,more}))for(const r of Object.keys(GATED))if(!has(r))assert(!list.includes(r),`${key} ${where} shows ${r}`);
-  for(const r of ['training','cardio','nutrition','progress','checkins','education'])if(has(r))assert(side.includes(r),`${key} side menu lost ${r}`);
-  for(const r of ['dashboard','library','messages','contact'])assert(side.includes(r),`${key} side menu lost ${r}`);
-  assert.equal(phone.length,3,key+' bottom bar');assert.equal(phone[0],'dashboard');
+  for(const [where,list] of Object.entries({side,phone,more,rows}))for(const r of Object.keys(GATED))if(!has(r))assert(!list.includes(r),`${key} ${where} shows ${r}`);
+  // Nothing is lost: every page is a tab, a row on a tab or behind the profile picture, and only once.
+  const reach=[...side,...rows,...more];assert.deepEqual(phone,side,key+' the same tabs on a phone');assert.equal(new Set(reach).size,reach.length,key+' twice: '+reach);
+  for(const r of [...Object.keys(GATED),'recipes'])if(has(r==='recipes'?'nutrition':r))assert(reach.includes(r),`${key} lost ${r}`);
+  for(const r of ['dashboard','library','messages','contact','profile','settings'])assert(reach.includes(r),`${key} lost ${r}`);
   const done=['dashboard','progress','messages',...(key==='essential'?[]:['library'])];   // the library page is the same for every package
-  for(const r of new Set([...side,...more]))if(!done.includes(r)){await go(r);links(r);}
-  seen[key]={quick,side,phone};
+  for(const r of new Set(reach))if(!done.includes(r)){await go(r);links(r);}
+  seen[key]={quick,side,rows,more};
  }
  assert.deepEqual(seen.coaching.quick,['training','nutrition','progress','checkins']);assert.deepEqual(seen.nutrition_only.quick,['training','nutrition','progress']);
- assert.deepEqual(seen.essential.phone,['dashboard','training','progress']);assert.deepEqual(seen.nutrition_only.phone,['dashboard','training','nutrition']);
+ const all5=['dashboard','training','nutrition','progress','messages'];assert.deepEqual(seen.essential.side,['dashboard','training','progress','messages'],'no Eat for Starter');assert.deepEqual(seen.nutrition_only.side,all5);assert.deepEqual(seen.coaching.side,all5);
+ assert.deepEqual(seen.essential.rows,['cardio','library','activity','education']);assert.deepEqual(seen.nutrition_only.rows,['cardio','library','recipes','supplements','activity','education']);assert.deepEqual(seen.coaching.rows,['cardio','library','recipes','supplements','activity','checkins','education']);
+ // A package without training or progress still leads to everything it has.
+ await pack(['activity','supplements']);assert.deepEqual(text('#mobile-nav a[href]'),['dashboard','supplements','activity','messages']);const few=await menu();assert(few.includes('library')&&!few.includes('training'));await go('library');assert(!/not in your current package/i.test(main()));
  pass('The dashboard Check-ins tile and every check-in link are gone for packages without check-ins (Starter, Pro) and stay for Elite');
  pass('The Progress page leaves out the adherence ring, the training bars and the check-in count for packages without check-ins, and keeps them for Elite');
- pass('The side menu, the phone bottom bar and More resources show only the pages in the client\'s package (Starter, Pro and Elite), no page links to a locked one, and the menu changes as soon as the package does');
+ pass('The tabs, their rows and the menu behind the profile picture show only the pages in the client\'s package (Starter, Pro and Elite), each exactly once; Starter has no Eat tab, no page links to a locked one, and the tabs change as soon as the package does');
 
  // Bottom-bar labels are translated.
  await go('profile');await lang('ar');for(const key of ['essential','coaching']){await pack(DEFAULTS[key].features);const labels=all('#mobile-nav span').map(x=>x.textContent.trim()).filter(Boolean);assert(labels.length>=4&&labels.every(x=>/[\u0600-\u06ff]/.test(x)),labels.join());}

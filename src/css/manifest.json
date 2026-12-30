@@ -58,5 +58,9 @@
   {
     "file": "15-overview.css",
     "id": "panda-overview"
+  },
+  {
+    "file": "16-tabs.css",
+    "id": "panda-tabs"
   }
 ]

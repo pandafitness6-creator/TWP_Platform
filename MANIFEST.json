@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 116393,
-      "sha256": "129837450ed701231fba6c8809da0c7d3e8526a93d15ebf86f40952066aa9a13"
+      "bytes": 118424,
+      "sha256": "6d008913ba8d71313ca88d72fc0c8168b028e299b33656d356f8dbed4fbe6f95"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -352,9 +352,14 @@
       "sha256": "92eec77440b17d3a9108800f55d09ad9ed0b0bba3f3f49001dd54ca8f07a2ee6"
     },
     {
+      "path": "src/css/16-tabs.css",
+      "bytes": 4217,
+      "sha256": "9b5356b6b2ff5cd59a0aa02dad3e0387ca62e2be2899e044da22d998c5ea4d8a"
+    },
+    {
       "path": "src/css/manifest.json",
-      "bytes": 1054,
-      "sha256": "57b93865f84ffa3aa20141a63892c9972e43caa6476148283076d32b715b8a6e"
+      "bytes": 1113,
+      "sha256": "f1a0d3e132a9783c0ac43005cb54c967284c933069c14f449d375d7aa6bacc94"
     },
     {
       "path": "src/data/manifest.json",
@@ -608,8 +613,8 @@
     },
     {
       "path": "src/js/24-account-ui.js",
-      "bytes": 46827,
-      "sha256": "af53daa675d0136b04529c907cc3474959206dae3b35ac4b23fd514f834c4afd"
+      "bytes": 47016,
+      "sha256": "d488736055ba2963ca7532503791c92178cc8f3c5a2988050c42c7f325e2dfb4"
     },
     {
       "path": "src/js/25-calories.js",
@@ -642,24 +647,29 @@
       "sha256": "f494b48d6e098e41eb8f9826ecc5f74d22221ebbdd460fd9384b9f6f71c4485c"
     },
     {
+      "path": "src/js/25-tabs.js",
+      "bytes": 8587,
+      "sha256": "e748c3733d771a67175ec1a899b3280aae2e807ab5ba734199ddccb4cf0d40ac"
+    },
+    {
       "path": "src/js/25-today.js",
       "bytes": 29807,
       "sha256": "c2710620b65077b95e82eff32c8416e2bbb77f412d18bc3915e7e517188143de"
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 365836,
-      "sha256": "2db189b05ca25aa4c197d8765eebe3fdaa5017515217778d2087aaf46a3a0d53"
+      "bytes": 366843,
+      "sha256": "5e6c3b17026180e1f374a16b502fd5fc354f245f86a39e6dea73ec7c3a07a801"
     },
     {
       "path": "src/js/manifest.json",
-      "bytes": 1285,
-      "sha256": "951fe02f9a38cfedb41d58ebe0cc4e90d33111d32b5d1e7fa85f61ae205bf99c"
+      "bytes": 1319,
+      "sha256": "1c31ac840f13f0822269abe241988ae3c80b4dc61ad9614267ed3e4279ae64aa"
     },
     {
       "path": "src/js/README.md",
-      "bytes": 6651,
-      "sha256": "b36446c81e9f21156d5570212d3de9e94a0d00b3f97c74e150ede89947a40b18"
+      "bytes": 6955,
+      "sha256": "f66f9badaec6a451a2433c35cae209444c64d002e0ef308eecaf18aa1d43e41a"
     },
     {
       "path": "src/media/manifest.json",
@@ -5903,8 +5913,8 @@
     },
     {
       "path": "src/portal.template.html",
-      "bytes": 8533,
-      "sha256": "03490500eba3d846473de7f6d698a3c54805bbb93969dae91368a1dd61191096"
+      "bytes": 8621,
+      "sha256": "c5cd722352fec82a7a58498d27ee9cec539e1c76c85864575502e1dada7f19a5"
     },
     {
       "path": "src/pwa/icons/apple-touch-icon.png",
@@ -13488,8 +13498,8 @@
     },
     {
       "path": "tests/health-log.cjs",
-      "bytes": 53483,
-      "sha256": "ae3b74fe92864c8c87515b180125530f0723cb31e0448a84993aa6c68fb72a86"
+      "bytes": 53748,
+      "sha256": "d39a2d0c8a76a1f12bf69f1258af3692840218ab4ad195dd237eebd0bde691da"
     },
     {
       "path": "tests/intake-coach.cjs",
@@ -13573,8 +13583,8 @@
     },
     {
       "path": "tests/package-defaults.cjs",
-      "bytes": 10915,
-      "sha256": "ffbb3920a758f98517cc0dad84b0e7dd2a3d76acf3ee9f859a5fc28a007dd763"
+      "bytes": 10901,
+      "sha256": "8c48be8b8dce9c93b377c36fae672064f8d3107bd8ae8d00f7a339ed6e9edf28"
     },
     {
       "path": "tests/package.json",
@@ -13593,13 +13603,13 @@
     },
     {
       "path": "tests/phone.cjs",
-      "bytes": 6827,
-      "sha256": "2851af4e62f860a95e10ef89ca9801fe32dd36e9f4bd5e01e91ccccb79126903"
+      "bytes": 13789,
+      "sha256": "5ef9ba1845b5c5270ee5614fad95f5ebc83515cb5607d21540e975e5ba1539a3"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
-      "bytes": 40794,
-      "sha256": "c8005c1da0f2a0e9427dcf406c28ec5eeb69e707cfe0ff032e898ca4bfb3a2e4"
+      "bytes": 41947,
+      "sha256": "e20ed14c29f9945a4a668a27496e4b207cf0724e71ddd9fcd33c93df185b6387"
     },
     {
       "path": "tests/push.cjs",

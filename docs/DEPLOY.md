@@ -941,6 +941,38 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "The note can have up to 2,000 characters." → `يمكن أن تصل الملاحظة إلى 2,000 حرف.`
   - "Choose a valid start date." → `اختر تاريخ بداية صحيحاً.`
   - "The start date cannot be in the future." → `لا يمكن أن يكون تاريخ البداية في المستقبل.`
+- The client's tabs, profile menu, first week and the pages behind the tabs (`AR` in `src/js/25-tabs.js`):
+  - "Train" → `التمرين`
+  - "Eat" → `الطعام`
+  - "Your cardio plan" → `خطة الكارديو الخاصة بك`
+  - "Exercise guides" → `شرح التمارين`
+  - "How to do each exercise" → `طريقة أداء كل تمرين`
+  - "Picked by your coach" → `اختارها لك مدربك`
+  - "What to take and when" → `ماذا تتناول ومتى`
+  - "Daily records" → `السجلات اليومية`
+  - "Steps, water, sleep and habits" → `الخطوات والماء والنوم والعادات`
+  - "Tell your coach how the week went" → `أخبر مدربك كيف كان أسبوعك`
+  - "Pain, injury or illness" → `ألم أو إصابة أو مرض`
+  - "Guides" → `الأدلة`
+  - "Short reads for your plan" → `قراءات قصيرة تدعم خطتك`
+  - "Profile and settings" → `الملف الشخصي والإعدادات`
+  - "My profile" → `ملفي الشخصي`
+  - "Your details and your package" → `بياناتك وباقتك`
+  - "Complete your setup" → `أكمل إعدادك`
+  - "A few quick confirmations" → `بعض التأكيدات السريعة`
+  - "The phases of your coaching" → `مراحل تدريبك`
+  - "Contact details" → `بيانات التواصل`
+  - "How to reach your coach" → `كيف تتواصل مع مدربك`
+  - "Settings" → `الإعدادات`
+  - "Reminders, notifications and account" → `التذكيرات والإشعارات والحساب`
+  - "Language" → `اللغة`
+  - "Account" → `الحساب`
+  - "Pages" → `الصفحات`
+  - "The menu is simpler now" → `أصبحت القائمة أبسط`
+  - "Nothing is gone. This is where things are:" → `لم يُحذف شيء. إليك أماكن الصفحات:`
+  - "Got it" → `فهمت`
+  - "Everything else" → `كل ما عدا ذلك`
+  - "Behind your picture at the top" → `خلف صورتك في الأعلى`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

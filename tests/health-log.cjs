@@ -227,7 +227,7 @@ async function offPages({db,open,text,windows,n},pass){
  // The page source holds the code as text: only what is drawn counts.
  const strip=t=>t.all('body script,body style,body template').forEach(x=>x.remove());
  const b=await open(B,'client.b');windows.push(b);strip(b);quiet(b,'Home');
- b.$('#mobile-nav [data-action="menu"]').click();await tick();assert(b.$('#modal a[href="#/checkins"]'));quiet(b,'the menu');b.$('#modal [data-action="close"]').click();await tick(300);
+ await b.go('#/messages',()=>b.$('#main .tab-rows a[href="#/checkins"]'));quiet(b,'the Coach tab');await b.go('#/dashboard',()=>b.$('#main .hero'));quiet(b,'Home, seen again');b.$('.profile-button').click();await tick();assert(b.$('#modal .menu-rows'));quiet(b,'the menu');b.$('#modal [data-action="close"]').click();await tick(300);
  await b.go('#/checkins',()=>b.$('[data-form="checkin"]'));quiet(b,'the check-in');
  b.w.location.hash='#/health';await until(()=>b.w.location.hash==='#/dashboard','sent Home');await tick(50);quiet(b,'the old address');
  const t=await open(COACH,'coach',['message','update']);windows.push(t);strip(t);quiet(t,'Overview');
@@ -242,11 +242,11 @@ async function offPages({db,open,text,windows,n},pass){
 
  // On: both follow at their next refresh, without signing in again.
  await turn(db,true);for(const x of [b,t]){await x.w.PandaCloud.refresh();x.w.PandaPortal.render();}
- assert(b.$('#sidebar a[href="#/health"]'));await t.go('#/dashboard',()=>true);assert.deepEqual(await alerts(),['message','checkin','intake','access','quiet','update']);
+ await b.go('#/messages',()=>b.$('#main .tab-rows a[href="#/health"]'));await t.go('#/dashboard',()=>true);assert.deepEqual(await alerts(),['message','checkin','intake','access','quiet','update']);
  await b.go('#/checkins',()=>b.$('.health-question'));await b.go('#/health',()=>/No current problems/.test(text(b,'#main')));
  b.$('[data-action="health-new"]').click();await tick();await turn(db,false);
  const f=b.$('[data-form="health-entry"]');b.fill(f,{type:'pain',area:'knee',side:'left',effect:'some',started_on:'2026-12-01',consent:true});b.send(f);
- await until(()=>b.w.location.hash==='#/dashboard'&&!b.$('#sidebar a[href="#/health"]'),'the page leaves');assert(!b.$('#modal').open);assert.equal(await n(db,'panda_health_issues'),0);
+ await until(()=>b.w.location.hash==='#/dashboard'&&!b.$('#main a[href="#/health"]'),'the page leaves');assert(!b.$('#modal').open);assert.equal(await n(db,'panda_health_issues'),0);
  for(const x of [b,t])assert.deepEqual(x.errors||[],[]);
  await turn(db,true);
  pass('Switching it on or off reaches open pages without a new sign-in or deploy; a report sent just after it was switched off is refused and the page goes away');
@@ -279,7 +279,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   const a=await open(A,'client.a');windows.push(a);
   assert(!a.asked.some(p=>p.includes('panda_health')),'Home asks for nothing');
   await a.go('#/library',()=>/Exercise/.test(text(a,'#main h1')));assert(!a.asked.some(p=>p.includes('panda_health')),'nor does the library');
-  assert(a.$('#sidebar a[href="#/health"]'),'in the menu');
+  await a.go('#/messages',()=>a.$('#main .tab-rows a[href="#/health"]'));assert(!a.asked.some(p=>p.includes('panda_health')),'nor does the Coach tab');
   a.state.fail=/panda_health_log/;await a.go('#/health',()=>a.$('.health-failed'));
   assert(text(a,'#main').includes(SAFETY));assert.match(text(a,'#main'),/could not be loaded. This does not mean it is empty/);assert.doesNotMatch(text(a,'#main'),/No current problems/);assert(!a.$('[data-action="health-new"]'));
   a.state.fail=null;a.state.hold=/panda_health_log/;a.$('[data-action="health-retry"]').click();await until(()=>a.state.release,'asked again');assert.doesNotMatch(text(a,'#main'),/No current problems/);a.state.hold=null;a.state.release();
