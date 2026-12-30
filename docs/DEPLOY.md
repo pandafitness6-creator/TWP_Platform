@@ -666,6 +666,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Save private notes" → `حفظ الملاحظات الخاصة`
   - "Private notes saved." → `تم حفظ الملاحظات الخاصة.`
   - "Notes from check-in reviews" → `ملاحظات من مراجعات المتابعة`
+  - "Edit supplements for this client" → `تعديل مكملات هذا العميل`
+  - "Calories and macros" → `السعرات والمغذيات`
 - Reminders (`AR` in `src/js/25-reminders.js`, migration 044):
   - "After two quiet days you may get one friendly hello." → `بعد يومين هادئين قد تصلك تحية لطيفة واحدة.`
   - "Reminders" → `التذكيرات`

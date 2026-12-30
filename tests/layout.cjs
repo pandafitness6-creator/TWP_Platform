@@ -45,7 +45,7 @@ async function database({PGlite,bootstrap,migrations}){
   await db.query("insert into panda_records(kind,id,owner_id,data) values('invoices',$1,$2,$3)",[inv,uid,JSON.stringify({id:inv,number:'TWP-2026-00'+(i+1),client_id:uid,date:'2026-12-0'+(i+1),currency:'AED',lines:[{name:'Coaching',quantity:1,price:1250}],discount:0,tax:5,notes:''})]);
  }
  // Two weeks behind them, with a log or without: the overview shows a group for each, with every kind of day.
- await old(db);await db.query("update panda_records set data=data||'{\"start_date\":\"2026-01-02\",\"phone\":\"+971501234567\"}' where kind='clients'");
+ await old(db);await db.query("update panda_records set data=data||'{\"start_date\":\"2026-01-02\",\"phone\":\"+971501234567\",\"timezone\":\"UTC\"}' where kind='clients'");
  const today=(await one(db,'select current_date::text d')).d;await days(db,id(1),[null,null,null,null,40,100,'skip'],today);await days(db,id(2),[95,100,85,90,88,92,100],today);await days(db,id(4),[20,35,40,30,null,45,10],today);
  // The health log on, as npm run health:on:dev sets it, and one new report: the row shows its warning and button.
  await one(db,'select panda_private.health_log_switch(true,true) r');
@@ -116,9 +116,11 @@ async function stage({PGlite,bootstrap,migrations,root},html,{data=database,rout
  const server=http.createServer((q,r)=>{const page=q.url.split('?')[0]==='/';r.writeHead(page?200:404,{'content-type':'text/html; charset=utf-8'});r.end(page?html:'');});
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const home=`http://127.0.0.1:${server.address().port}/`,conn=await launchChrome(),pages=[];
- async function open(language,{user=COACH,start='#/clients',ready="!!document.querySelector('[data-client-row] .select-trigger')&&PandaHealth.on",width=1290,height=900,mobile=false,scale=1}={}){
+ async function open(language,{user=COACH,start='#/clients',ready="!!document.querySelector('[data-client-row]')&&PandaHealth.on",width=1290,height=900,mobile=false,scale=1}={}){
   const page=await openPage(conn,{width,height,scale,mobile});pages.push(page);
   await page.send('Fetch.enable',{patterns:[{urlPattern:'*'}]});
+  // The database's day is UTC: the page's too, or the checks fail between midnight here and midnight UTC.
+  await page.send('Emulation.setTimezoneOverride',{timezoneId:'UTC'});
   page.on('Fetch.requestPaused',async({requestId,request})=>{try{
    const u=new URL(request.url);if(request.url.startsWith(home)||/^(data|blob|about):/.test(u.protocol))return await page.send('Fetch.continueRequest',{requestId});
    if(u.origin!==API)return await page.send('Fetch.failRequest',{requestId,errorReason:'BlockedByClient'});
@@ -149,11 +151,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    const page=await s.open(language);
    assert.equal(await page.eval('document.documentElement.dir||document.body.dir||getComputedStyle(document.body).direction'),language==='ar'?'rtl':'ltr');
    assert.equal(await page.eval("document.querySelectorAll('[data-client-row]').length"),PEOPLE.length);
-   assert.equal(await page.eval("document.querySelector('[data-client-row] .board-actions').children.length"),7,'every button of a row, the health log included');
-   for(const width of windows){await page.size(width);assert.deepEqual(await page.inspect('body','.client-board .table-wrap'),[],`Clients, ${language}, ${width} px`);}
-   // Short of room the buttons have their own line; with room everything is in one.
-   const own=()=>page.eval("(()=>{const box=n=>document.querySelector('[data-client-row]').children[n].getBoundingClientRect();return box(6).top>=box(5).bottom;})()");
-   for(const [width,expected] of [[360,true],[1024,true],[1290,true],[1440,true],[1920,false]]){await page.size(width);assert.equal(await own(),expected,`buttons on their own line, ${language}, ${width} px`);}
+   for(const width of windows){await page.size(width);assert.deepEqual(await page.inspect('body','.client-rows'),[],`Clients, ${language}, ${width} px`);}
    for(const route of PAGES){await page.go(route);for(const width of [1024,1290,1440]){await page.size(width);assert.deepEqual(await page.inspect('body','.table-wrap'),[],`${route}, ${language}, ${width} px`);}}
    // Each of the five tabs at the bottom of the coach's phone opens the page it names ("Plans" opened Messages).
    await page.size(390);for(const [name,route] of [['Clients','clients'],['Messages','messages'],['Plans','all-plans'],['Library','sources'],['Overview','coach']]){const word={Clients:'العملاء',Messages:'الرسائل',Plans:'الخطط',Library:'المكتبة',Overview:'نظرة عامة'};
@@ -168,16 +166,15 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     await page.until("document.querySelectorAll('[data-client-part]').length===12&&[...document.querySelectorAll('[data-part-body]')].every(x=>x.innerHTML&&!/Loading…|جار/.test(x.textContent))&&!!document.querySelector('.score-chart')",'every part open');
     for(const width of some){await page.size(width);assert.deepEqual(await page.inspect('body',width<1024?'':'.table-wrap'),[],`client page ${n}, ${language}, ${width} px`);}
    }
-   // The check itself: with the rules that caused the bug it must report the overlap (in Arabic the button is
-   // narrower and just fitted).
+   // The check itself: a button pushed over the name must be reported.
    if(language==='en'){
-    await page.go('clients',"!!document.querySelector('[data-client-row]')");await page.size(1440);
-    await page.eval("(()=>{const s=document.createElement('style');s.id='old';s.textContent='.client-board tr{grid-template:auto/minmax(200px,1.25fr) repeat(5,minmax(0,1fr)) auto!important}.client-board td{grid-area:auto!important;max-width:360px!important}.board-actions{flex-wrap:nowrap!important;justify-content:flex-end!important}';document.head.append(s);})()");
-    const old=await page.inspect('#main');assert(old.some(x=>/^overlap: .*btn\.primary/.test(x)),'the check must see the old overlap, found: '+JSON.stringify(old));
+    await page.go('clients',"!!document.querySelector('[data-client-row]')");await page.size(390);
+    await page.eval("(()=>{const s=document.createElement('style');s.id='old';s.textContent='.client-row>.btn{margin-inline-start:-160px!important}';document.head.append(s);})()");
+    const old=await page.inspect('#main');assert(old.some(x=>/^overlap: /.test(x)),'the check must see the overlap, found: '+JSON.stringify(old));
    }
   }
   pass('In a real browser, English and Arabic: on a phone the coach\'s five tabs open the page they name');
-  pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px, and the buttons move to their own line when space is short');
+  pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px');
   pass('In a real browser, English and Arabic: the Overview and a client\'s page with all 12 parts open have nothing overlapping or cut off from 360 to 1920 px');
   pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');
  }finally{await s.close();}

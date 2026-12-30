@@ -2,7 +2,7 @@
 // server on submission). Intakes submitted before 032 keep no record and show "Consent not
 // recorded". Called from verify.cjs; each check reports through pass().
 const assert=require('node:assert/strict');
-const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
+const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
 const {helpers:{one,record,save,definition,plans,profile,coachAccount,install,blank,filled}}=require('./client-intake.cjs');
 const {backend}=require('./intake-restore.cjs');
 const MIGRATION='202612170032_intake_consent_record.sql',MARKER='-- Panda intake consent record (032).';
@@ -185,10 +185,7 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  // 4. The coach's view: date and wording; "Consent not recorded" with the note; not given yet.
  t=await session(ids.coach,'coach');
  await until(()=>t.w.PandaServices.online&&t.w.PandaServices.get()?.client_intake?.length===4,'coach state');
- const view=async uid=>{t.w.location.hash='#/clients';await until(()=>t.$(`[data-client-row="${uid}"] [data-action="client-intake"]`),'clients page');
-  t.$('#modal [data-action="close"]')?.click();
-  t.$(`[data-client-row="${uid}"] [data-action="client-intake"]`).click();await until(()=>t.modal()?.textContent.includes('Client '+uid.slice(-1))&&t.modal().querySelector('[data-intake-consent]'),'intake modal');
-  return t.modal();};
+ const view=async uid=>{await clientPage(t.w,uid);await until(()=>t.$('#main [data-intake-consent]'),'the intake on the page of the client');return t.$('#main');};
  let m=await view(ids.gia);const given=m.querySelector('[data-intake-consent]');
  const gia=await intake(db,ids.gia);
  assert.equal(given.dataset.intakeConsent,'given');assert.equal(given.querySelector('strong').textContent,'Consent given on '+longDate(gia.consent.given_at));
@@ -210,8 +207,8 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  pass('The coach sees "Consent given on <date>" with the exact wording (shown as stored, also in Arabic mode), "Consent not recorded" with the note for an intake submitted before 032, and "not given yet" for a draft');
 
  // 5. The coach reopens the old intake: the client must tick the new statement, which is then recorded.
- m=await view(ids.ivo);m.querySelector('[data-action="client-intake-reopen"]').click();await until(()=>t.modal()?.querySelector('[data-intake-coach="reopened"]'),'ivo reopened');
- assert.equal(t.modal().querySelector('[data-intake-consent]').dataset.intakeConsent,'not-recorded');
+ m=await view(ids.ivo);m.querySelector('[data-action="client-intake-reopen"]').click();await until(()=>t.$('#main').querySelector('[data-intake-coach="reopened"]'),'ivo reopened');
+ assert.equal(t.$('#main [data-intake-consent]').dataset.intakeConsent,'not-recorded');
  t.close();
  t=await session(ids.ivo,'client.'+ids.ivo.slice(-2));
  t.w.location.hash='#/intake';await until(()=>t.form(),'ivo form');

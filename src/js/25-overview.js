@@ -117,7 +117,7 @@ function entry(c,f){
  return rest('none',t('Nothing planned'));
 }
 function entries(){
- const f=facts(),worst=(a,b)=>(RANK[a.key]||9)-(RANK[b.key]||9)||(a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
+ const f=facts(),worst=(a,b)=>(RANK[a.key]||9)-(RANK[b.key]||9)||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
  return f.s.clients.map(c=>entry(c,f)).sort(worst);
 }
 const TONE={red:['close','Red'],yellow:['minus','Yellow'],green:['check','Green'],new:['user','New'],none:['more','Grey']};

@@ -19,7 +19,7 @@ async function data({PGlite,bootstrap,migrations}){
  const today=(await one(db,'select current_date::text d')).d,put=(kind,id,uid,x)=>db.query('insert into panda_records(kind,id,owner_id,data) values($1,$2,$3,$4)',[kind,id,uid,JSON.stringify({id,client_id:uid,...x})]);
  const cardio=(await one(db,"select id from panda_records where kind='programs' and data->>'plan_type'='cardio' and data->>'status'='published' order by id limit 1")).id;
  for(const [name,uid] of Object.entries(PEOPLE)){
-  await db.query("update panda_records set data=data||$2::jsonb where kind='clients' and id=$1",[uid,JSON.stringify({name:{starter:'Sam Starter',pro:'Petra Pro',elite:'Alexandria Montgomery'}[name],start_date:shift(today,-60),end_date:shift(today,120),cardio_id:cardio,goal_weight:72,onboarding:{profile:true,guidelines:true,plans:true}})]);
+  await db.query("update panda_records set data=data||$2::jsonb where kind='clients' and id=$1",[uid,JSON.stringify({name:{starter:'Sam Starter',pro:'Petra Pro',elite:'Alexandria Montgomery'}[name],timezone:'UTC',start_date:shift(today,-60),end_date:shift(today,120),cardio_id:cardio,goal_weight:72,onboarding:{profile:true,guidelines:true,plans:true}})]);
   await db.query("insert into panda_records(kind,id,owner_id,data) values('client_intake',$1,$2,$3)",[uid,uid,JSON.stringify(filled(uid))]);
   for(const [i,weight] of [84.2,83.6,83.1,82.4].entries())await put('measurements','phone_m_'+name+i,uid,{date:shift(today,-28+i*7),values:{weight,...(i%2?{waist:90-i}:{})},notes:''});
   await put('activity','phone_a_'+name,uid,{date:shift(today,-2),water:2,steps:6400,cardio:20,sleep:7.5,habits:{meals:true},notes:'Felt good'});

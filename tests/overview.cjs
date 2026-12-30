@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const path=require('node:path'),fs=require('node:fs'),crypto=require('node:crypto');
 const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,install,record,save,profile,plans,filled}}=require('./client-intake.cjs');
-const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
+const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
 const {backend}=require('./intake-restore.cjs');
 const {helpers:{setup,S,P,E,COACH,shift}}=require('./today.cjs');
 const M45='202612300045_coach_overview.sql';
@@ -217,11 +217,30 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   await c.go('#/client?id=nobody',()=>/Choose a client/.test(c.text('#main')));
   pass('Client page: 12 parts, each drawn and asked for only when opened (scores of 7 and 30 days, recovery email, intake, health, plans with history, messages without marking them read, invoices, private notes); typed notes are not lost, and a part that fails says so and can be tried again');
 
+  // The list: everyone, one line each, worst first; search and filters. Nothing in it saves anything.
+  await c.go('#/clients',()=>c.$('[data-client-list]'));assert.deepEqual(order(),[E,P,S,extra.x,extra.y,extra.z]);assert.equal(c.all('[data-client-list] :is(select,form,input:not([type=search]))').length,0);
+  for(const [id,why] of [[E,'No log for 4 days'],[extra.x,'On track: 95% this week'],[extra.y,'First 7 days'],[extra.z,'Paused']]){const r=card(id);assert.equal(r.querySelector('.client-why').textContent,why);assert(r.querySelector('strong').textContent&&r.querySelector('small').textContent.endsWith('no end date'));assert.deepEqual([...r.querySelectorAll('.btn')].map(x=>x.textContent),['Open']);}
+  const filter=key=>c.$(`[data-overview-filter="${key}"]`);assert.deepEqual(c.all('[data-overview-filter]').map(x=>x.textContent),['All (6)','Needs you (3)','On track (1)','New (1)','Paused (1)']);
+  filter('needs').click();assert.deepEqual(order(),[E,P,S]);assert.equal(filter('needs').getAttribute('aria-pressed'),'true');filter('').click();
+  c.type(c.$('[data-overview-search]'),'client x');assert.deepEqual(order(),[extra.x]);c.type(c.$('[data-overview-search]'),'nobody');assert.match(c.text('[data-overview-list]'),/No clients match/);c.type(c.$('[data-overview-search]'),'');assert.equal(order().length,6);
+  await c.go('#/coach',()=>c.$('.need-list'));await c.go('#/clients?show=on_track',()=>c.$('[data-client-list]'));assert.deepEqual(order(),[extra.x]);await c.w.PandaPortal.render();assert.deepEqual(order(),[extra.x]);await c.go('#/coach',()=>c.$('.need-list'));await c.go('#/clients',()=>order().length===6);
+  pass('Clients: one line for everyone with the colour, the name, one short reason, the package, the end date and "Open"; no field in the list saves anything; search and filters work, and the Overview\'s lines open the list already filtered');
+
+  // The plans of one client: nothing is saved before Save, what the package leaves out cannot be chosen.
+  {await clientPage(c.w,S);const before=(await record(db,'clients',S)).data,plansForm=async()=>{c.$('#main [data-action="client-plans"]').click();await until(()=>c.$('#modal [data-form="client-plans"]'),'the plans');return c.$('#modal form');};
+   let f=await plansForm();assert.deepEqual([...f.querySelectorAll('select')].map(x=>[x.name,x.disabled]),[['program_id',false],['cardio_id',false],['nutrition_id',true],['supplement_template_id',true]]);
+   const other=[...f.querySelector('[name="program_id"]').options].find(o=>!o.disabled&&!o.selected).value,cardio=[...f.querySelector('[name="cardio_id"]').options].find(o=>o.value&&!o.disabled).value;
+   f.querySelector('[name="program_id"]').value=other;f.querySelector('[name="program_id"]').dispatchEvent(new c.w.Event('change',{bubbles:true}));await tick(80);assert.equal((await record(db,'clients',S)).data.program_id,before.program_id,'choosing saves nothing');
+   f.querySelector('[name="cardio_id"]').value=cardio;c.send(f);await until(()=>!c.$('#modal').open,'saved');let now=(await record(db,'clients',S)).data;assert.deepEqual([now.program_id,now.cardio_id,now.nutrition_id],[other,cardio,before.nutrition_id]);
+   await clientPage(c.w,E);f=await plansForm();const pills=f.querySelector('[name="supplement_template_id"]');assert(!pills.disabled);pills.value=[...pills.options].find(o=>o.value&&o.value!=='__clear__'&&!o.disabled).value;const chosen=pills.value;c.send(f);await until(()=>!c.$('#modal').open,'template saved');now=(await record(db,'clients',E)).data;assert.equal(now.supplement_template_id,chosen);assert((await record(db,'supplements',E)).data.items.length);
+   f=await plansForm();f.querySelector('[name="supplement_template_id"]').value='__clear__';c.send(f);await until(()=>!c.$('#modal').open,'cleared');now=(await record(db,'clients',E)).data;assert.deepEqual([now.supplement_template_id,(await record(db,'supplements',E)).data.items],[undefined,[]]);
+   pass('"Change plans" on the client\'s page replaces the dropdowns of the list: training, cardio, nutrition and supplements in one dialog, saved together with Save, and only what the package includes');}
+
   // The WhatsApp number.
-  await c.go('#/clients',()=>c.$('[data-client-row]'));assert(c.$(`[data-client-row="${P}"] a[href="#/client?id=${P}"]`));c.$(`[data-client-row="${P}"] [data-action="client-edit"]`).click();await until(()=>c.$('#modal [name="phone"]'),'the number');
+  await clientPage(c.w,P);c.$('#main [data-action="client-edit"]').click();await until(()=>c.$('#modal [name="phone"]'),'the number');
   const m=c.$('#modal form');m.querySelector('[name="phone"]').value='050 123';c.send(m);await until(()=>/country code/.test(m.querySelector('.form-error').textContent),'refused');m.querySelector('[name="phone"]').value='00971 50-765 4321';c.send(m);await until(()=>!c.$('#modal').open,'saved');assert.equal((await record(db,'clients',P)).data.phone,'+971507654321');
   // The preview loads that client's activity, and a backup everybody's.
-  await until(()=>!c.w.PandaCloud.busy);await tick(400);await c.go('#/clients',()=>c.$(`[data-client-row="${E}"]`));c.$(`[data-client-row="${E}"] [data-action="view-client"]`).click();await until(()=>c.w.PandaServices.preferences().role==='client','preview');assert.deepEqual(c.w.PandaServices.get().activity.map(a=>a.id),[ACT]);assert.equal(await n(db,"panda_records where kind='activity' and owner_id=$1",[E]),1,'opening the preview deletes nothing');await c.w.PandaCloud.refresh();assert.equal(c.w.PandaServices.get().activity.length,1,'kept over a refresh');
+  await until(()=>!c.w.PandaCloud.busy);await tick(400);await clientPage(c.w,E);c.$('#main [data-action="view-client"]').click();await until(()=>c.w.PandaServices.preferences().role==='client','preview');assert.deepEqual(c.w.PandaServices.get().activity.map(a=>a.id),[ACT]);assert.equal(await n(db,"panda_records where kind='activity' and owner_id=$1",[E]),1,'opening the preview deletes nothing');await c.w.PandaCloud.refresh();assert.equal(c.w.PandaServices.get().activity.length,1,'kept over a refresh');
   c.$('[data-auth-action="coach"]').click();await until(()=>c.w.PandaServices.preferences().role==='coach','back');await c.w.PandaCloud.refresh();assert.equal(c.w.PandaServices.get().activity.length,0);
   const before=(await db.query("select id,data from panda_records where kind='activity' order by id")).rows;await c.w.PandaCloud.openActivity('all');const file=c.w.PandaServices.get();assert.equal(file.activity.length,before.length);await c.w.PandaCloud.refresh();await c.w.PandaServices.restore(file);assert.deepEqual((await db.query("select id,data from panda_records where kind='activity' order by id")).rows,before,'a restore changes no daily record');
   pass('A WhatsApp number needs its country code; the coach\'s browser loads daily activity only for the client being previewed, and all of it for a backup or a restore');

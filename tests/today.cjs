@@ -3,7 +3,7 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {helpers:{as,one,install,coachAccount,profile,plans,save,change,record}}=require('./client-intake.cjs');
-const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
+const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
 const {backend}=require('./intake-restore.cjs');
 const M43='202612290043_today_screen.sql';
 const COACH='00000000-0000-4000-9000-000000000001',S='00000000-0000-4000-9000-0000000000b1',P='00000000-0000-4000-9000-0000000000b2',E='00000000-0000-4000-9000-0000000000b3',X='00000000-0000-4000-9000-0000000000b4';
@@ -237,8 +237,8 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   // The coach: looks, cannot log; sets the Busy Day targets and the time of a supplement.
   const c=await open(COACH,'coach');await c.w.PandaServices.commit(s=>{s.preferences.role='client';s.preferences.client_id=E;},'x');c.w.PandaPortal.resetView(false);
   await c.go('#/dashboard',()=>c.score());assert.match(c.part('head').textContent,/Only the client can log it/);assert(c.all('#main [data-today]').every(x=>x.disabled||['view','open'].includes(x.dataset.today)));assert.equal(c.net.sent.length,0);
-  await c.w.PandaServices.commit(s=>{s.preferences.role='coach';},'x');c.w.PandaPortal.resetView(false);await c.go('#/clients',()=>c.$('[data-client-row="'+E+'"]'));
-  c.$('[data-client-row="'+E+'"] [data-action="client-edit"]').click();await until(()=>c.$('#modal [name="busy_steps"]'),'client settings');const g=c.$('#modal [data-form="client"]');g.elements.namedItem('busy_steps').value='3000';g.elements.namedItem('busy_workout').value='yes';g.dispatchEvent(new c.w.Event('submit',{bubbles:true,cancelable:true}));
+  await c.w.PandaServices.commit(s=>{s.preferences.role='coach';},'x');c.w.PandaPortal.resetView(false);await clientPage(c.w,E);
+  c.$('#main [data-action="client-edit"]').click();await until(()=>c.$('#modal [name="busy_steps"]'),'client settings');const g=c.$('#modal [data-form="client"]');g.elements.namedItem('busy_steps').value='3000';g.elements.namedItem('busy_workout').value='yes';g.dispatchEvent(new c.w.Event('submit',{bubbles:true,cancelable:true}));
   await until(()=>!c.$('#modal').open,'saved');assert.deepEqual((await record(db,'clients',E)).data.busy_day,{steps:3000,workout:true});assert.deepEqual((await kept(E)).plan.busy,{workout:true,steps:3000,water:1.5,meals:2});
   assert.throws(()=>c.w.PandaServices.validate((()=>{const s=c.w.PandaServices.get();s.clients[0].busy_day={steps:-1};return s;})()),/Busy Day/);
   pass('The coach sees the client’s day but cannot log it, and sets Busy Day targets per client');

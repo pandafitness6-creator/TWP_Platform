@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 127633,
-      "sha256": "071626ac788e8b58852a2dc1d1b548b53f929444dcc5e44d728a5768c58f696e"
+      "bytes": 127788,
+      "sha256": "9eaa86de5608f4864ecea29a299688dc64293425408de0349b829cc2223781d2"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -298,13 +298,13 @@
     },
     {
       "path": "src/css/05-supplements-and-updates.css",
-      "bytes": 16933,
-      "sha256": "6f05fb72ed9e26e08fad0857edf75302d876d6cfe3d11367df26ae1c47588493"
+      "bytes": 13628,
+      "sha256": "1b0847a15d7b9ecc965465c7e1648661f7f5476bce0190b2a40ad5a368b90411"
     },
     {
       "path": "src/css/06-overview-meal-cards.css",
-      "bytes": 1792,
-      "sha256": "3b608e3ed9c92ca8d36a1ca1970a42da6eafa07e0584f2de79c4f72f837de56f"
+      "bytes": 738,
+      "sha256": "7ec0e582c773802cb213d5334552257a8b980d141cdcc77d9915ba694e1565a5"
     },
     {
       "path": "src/css/07-chat-badge.css",
@@ -323,8 +323,8 @@
     },
     {
       "path": "src/css/10-intake.css",
-      "bytes": 3990,
-      "sha256": "a63f2d517c82126529c89b92f4e125bc68a04045e972910071de781f6b4ae3d2"
+      "bytes": 3949,
+      "sha256": "61772603797c8ad6ef3c6a731578d967c734afc42b2884ad7bcba5c8b7854b1c"
     },
     {
       "path": "src/css/11-loading.css",
@@ -348,8 +348,8 @@
     },
     {
       "path": "src/css/15-overview.css",
-      "bytes": 7759,
-      "sha256": "92eec77440b17d3a9108800f55d09ad9ed0b0bba3f3f49001dd54ca8f07a2ee6"
+      "bytes": 6300,
+      "sha256": "3aaf9387e9d5ab6f72be2af91f11c8a71bb960593e8bbe8154503486b5d61067"
     },
     {
       "path": "src/css/16-tabs.css",
@@ -358,8 +358,8 @@
     },
     {
       "path": "src/css/17-coach.css",
-      "bytes": 1421,
-      "sha256": "bace502f0e7518ffd2275dba520b2d31a342e2cd938d99d1d6bfee7db9e4515c"
+      "bytes": 1747,
+      "sha256": "e218f891f8b816691db2de273aaaf466587dfdbcebcac382e1ef6900d06c38c7"
     },
     {
       "path": "src/css/manifest.json",
@@ -628,8 +628,8 @@
     },
     {
       "path": "src/js/25-client.js",
-      "bytes": 22041,
-      "sha256": "bb41e820768a68581116dee9003224a9ac04753025f165f0590ac407968d322b"
+      "bytes": 22340,
+      "sha256": "8ea407ecd0f5f3c9c9e25e05f739afb1274160d6c1d9fa469fb99a8e31b3aa3a"
     },
     {
       "path": "src/js/25-coach.js",
@@ -648,8 +648,8 @@
     },
     {
       "path": "src/js/25-overview.js",
-      "bytes": 20060,
-      "sha256": "f1c3e9ea3fefbb62d55b74886d614f4cfa31523013ac43c775c93f699ee17b21"
+      "bytes": 20069,
+      "sha256": "35be45d6724ae12e56eb3df6c6b78e9a40a9bee71defa25b4d50504df71ebf91"
     },
     {
       "path": "src/js/25-reminders.js",
@@ -668,8 +668,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 367797,
-      "sha256": "bf85ad63a1f746d21d4d8d1db7f9a5eaf03f2fd3591c894098479c650d982539"
+      "bytes": 362552,
+      "sha256": "e2c6411159f9a871fa555871fb2e1525433b60cba823a87da962f04ca1bd0b85"
     },
     {
       "path": "src/js/manifest.json",
@@ -13463,8 +13463,8 @@
     },
     {
       "path": "tests/access-expiry.cjs",
-      "bytes": 37268,
-      "sha256": "b92427d468a35d04635bc9e44aac2f82bc22d6f1b401fb7eb925d9506848c88a"
+      "bytes": 37994,
+      "sha256": "04f33d7c7cce5ce3aab65b42e9fee21c904e8ec4497a1023d8eb9675e7fb48f8"
     },
     {
       "path": "tests/bootstrap-coach.cjs",
@@ -13498,8 +13498,8 @@
     },
     {
       "path": "tests/coach.cjs",
-      "bytes": 9274,
-      "sha256": "98a05d1dfba754d1f115835d8e26f4da87842e1c598c73007dbcb7b8c3fab0d3"
+      "bytes": 9298,
+      "sha256": "ba01f07ab810f8a8ef88cf0b92d862f2c46de8960e6ff7ae9ac85c7348f2defb"
     },
     {
       "path": "tests/fixtures/photo.heic",
@@ -13513,18 +13513,18 @@
     },
     {
       "path": "tests/health-log.cjs",
-      "bytes": 53913,
-      "sha256": "b7636f6296f2aeb9deec8cab2ffbb5b1e035c232ff544f7dce8f7bd7a220e829"
+      "bytes": 54174,
+      "sha256": "ef2a243a2485c62002417539a07e22078792b74c5b202599d763b833583f5d77"
     },
     {
       "path": "tests/intake-coach.cjs",
-      "bytes": 15452,
-      "sha256": "0de2739af26917f8cb8b15f49ce2cefd77c81fd14cb63f83a3c26ac8cd2f0091"
+      "bytes": 14205,
+      "sha256": "103d9d5eaefb343c29b69fdaa3e22793a5d85fc55c9071a562a4ee9050519ab0"
     },
     {
       "path": "tests/intake-consent.cjs",
-      "bytes": 21348,
-      "sha256": "de83fbec143431eb6849f2aebb8026311788e08405bfa4b257095f371026dfbb"
+      "bytes": 21076,
+      "sha256": "a3af7b5f09007e389b5bfb550652a55a65ee29b1edebfa657742bb3af336728c"
     },
     {
       "path": "tests/intake-form.cjs",
@@ -13538,8 +13538,8 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 20524,
-      "sha256": "a79ea45a928c3fc76994e6d53794dc35df0cd52e14674824b0094229c9ee84e7"
+      "bytes": 19730,
+      "sha256": "4239674c4c43f00767a8161c2a14117f58f9657e65814cb86637828872473a11"
     },
     {
       "path": "tests/live-health-dev.mjs",
@@ -13593,13 +13593,13 @@
     },
     {
       "path": "tests/media-ui.cjs",
-      "bytes": 30210,
-      "sha256": "0c94e308e65e5fe836cbfaadf3217505b15e530518033cd264b54630a7dbb584"
+      "bytes": 30144,
+      "sha256": "5413c2aaea190145f5ae5770091accf1c7c9daad86e5aac4b52b9d88c3b9ff2a"
     },
     {
       "path": "tests/overview.cjs",
-      "bytes": 38324,
-      "sha256": "44d675df5561f077294e55f7a4b8c347df47a9e145d5ccb714ab7f203ee9c043"
+      "bytes": 42293,
+      "sha256": "4a5166bd1b590c8434ceeda035c5028f06d6b5c4629255c95804d423baf40577"
     },
     {
       "path": "tests/package-defaults.cjs",
@@ -13613,8 +13613,8 @@
     },
     {
       "path": "tests/page-behaviour.cjs",
-      "bytes": 20976,
-      "sha256": "364d5564ea5c4f17cdc789722a9726a940e3053755aca5a48af5e3fd3d3465f7"
+      "bytes": 20802,
+      "sha256": "5b545fa309ee51c5f18bf94fbcb916467befa010094e702d70455f86456ff8db"
     },
     {
       "path": "tests/password-reset.cjs",
@@ -13623,8 +13623,8 @@
     },
     {
       "path": "tests/phone.cjs",
-      "bytes": 41085,
-      "sha256": "a458a3423359d127fec3c6901127be7c1af86c0fecceb493e13a383c513a399a"
+      "bytes": 41100,
+      "sha256": "3d84881bf1273bd359175a7604db12afe18a357e58baa9c1551d2b9e72b4d813"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
@@ -13668,8 +13668,8 @@
     },
     {
       "path": "tests/today.cjs",
-      "bytes": 34027,
-      "sha256": "1018e05df470ebdc92c013a74d52c16fe1a33c951965843e9d4ea9a5a6632910"
+      "bytes": 33981,
+      "sha256": "0ef9c892a30170adb87db4585ca814586f72c0822b6ef6a189ecaf71e898a904"
     },
     {
       "path": "tests/verify.cjs",

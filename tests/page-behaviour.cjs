@@ -6,7 +6,7 @@
 // Called from verify.cjs; each check reports through pass().
 const assert=require('node:assert/strict');
 const {JSDOM,VirtualConsole}=require('jsdom');
-const {browser:{until,tick}}=require('./access-expiry.cjs');
+const {browser:{until,tick,clientPage}}=require('./access-expiry.cjs');
 const {helpers:{plans,profile,coachAccount,install}}=require('./client-intake.cjs');
 const {backend}=require('./intake-restore.cjs');
 const coachId='00000000-0000-4000-9000-000000000001';
@@ -172,15 +172,15 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
 
  // A coach previewing a client: Back into a coach page ends the preview.
  t.w.location.hash='#/packages';await until(()=>t.route()==='packages','packages');
- t.w.location.hash='#/clients';await until(()=>t.$(`[data-action="view-client"][data-id="${kai}"]`),'client row');
- t.$(`[data-action="view-client"][data-id="${kai}"]`).click();await until(()=>S.get().preferences.role==='client'&&t.route()!=='clients','client preview');
- await t.back();await until(()=>t.route()==='clients'&&S.get().preferences.role==='coach','coach clients page after Back');
- assert.equal(t.w.location.hash,'#/clients');assert(t.$('#sidebar a[href="#/clients"]'));
+ await clientPage(t.w,kai);
+ t.$(`[data-action="view-client"][data-id="${kai}"]`).click();await until(()=>S.get().preferences.role==='client'&&t.route()!=='client','client preview');
+ await t.back();await until(()=>t.route()==='client'&&S.get().preferences.role==='coach','the page of the client after Back');
+ assert.equal(t.w.location.hash,'#/client?id='+kai);assert(t.$('#sidebar a[href="#/clients"]'));
  await t.back();await until(()=>t.route()==='packages','and Back keeps going');
  pass('Back from a client preview into a coach page ends the preview and shows that coach page; it no longer sends every Back to the client’s Home');
 
  // Training day: its own address; Back returns to the page it was opened from.
- t.w.location.hash='#/clients';await until(()=>t.route()==='clients'&&t.$(`[data-action="view-client"][data-id="${kai}"]`),'clients');
+ await clientPage(t.w,kai);
  t.$(`[data-action="view-client"][data-id="${kai}"]`).click();await until(()=>S.get().preferences.role==='client','preview');
  t.w.location.hash='#/training';await until(()=>t.route()==='training'&&t.$('[data-action="open-training-day"]'),'training overview');
  const day=[...t.d.querySelectorAll('[data-action="open-training-day"]')].at(-1).dataset.index;

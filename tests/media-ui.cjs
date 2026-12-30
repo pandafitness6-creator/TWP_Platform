@@ -7,7 +7,7 @@
 // IntersectionObserver is under the test's control: reveal() marks every watched image as visible.
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
-const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
+const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
 const {helpers:{install,accounts,ids,uuid,thumb}}=require('./media-storage.cjs');
 
 const P='progress-photos',C='coach-media';
@@ -217,7 +217,7 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
   await db.query('insert into storage.objects(bucket_id,name) values($1,$2)',[P,bLost]);
   const inv={id:'invoice_b1',client_id:ids.b,number:'TWP-2026-900',date:'2026-12-01',currency:'AED',lines:[{name:'Coaching',quantity:1,price:400}],discount:0,tax:5,notes:''};
   await db.query("insert into panda_records(kind,id,owner_id,data) values('invoices',$1,$2,$3)",[inv.id,ids.b,JSON.stringify(inv)]);
-  await coach.w.PandaCloud.refresh();await coach.go('#/clients',()=>coach.$(`[data-action="account-access"][data-id="${ids.b}"]`),'clients page');
+  await coach.w.PandaCloud.refresh();await clientPage(coach.w,ids.b);
   coach.$(`[data-action="account-access"][data-id="${ids.b}"]`).click();await until(()=>coach.modal()?.querySelector('[data-auth-form="delete-client"]'),'delete section');
   const section=coach.modal().querySelector('[data-delete-client]'),dform=section.querySelector('form');
   assert.match(section.textContent,/Client 03.*client\.b/s);assert.match(section.textContent,/cannot be undone/);assert.match(section.textContent,/Invoices are kept/);assert.match(section.textContent,/Website orders are not affected/);

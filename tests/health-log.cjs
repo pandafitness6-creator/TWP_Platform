@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,install,coachAccount,profile,plans,filled,save,record}}=require('./client-intake.cjs');
-const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
+const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
 const {backend}=require('./intake-restore.cjs');
 const M40='202612290040_health_log.sql',M41='202612290041_health_log_switch.sql',M42='202612290042_health_consent_approved.sql';
 const COACH='00000000-0000-4000-9000-000000000001',A='00000000-0000-4000-9000-0000000000a1',B='00000000-0000-4000-9000-0000000000a2',C='00000000-0000-4000-9000-0000000000a3';
@@ -232,7 +232,7 @@ async function offPages({db,open,text,windows,n},pass){
  b.w.location.hash='#/health';await until(()=>b.w.location.hash==='#/dashboard','sent Home');await tick(50);quiet(b,'the old address');
  const t=await open(COACH,'coach',['message','update']);windows.push(t);strip(t);quiet(t,'Overview');
  t.$('.notification-btn').click();await tick();quiet(t,'the attention list');t.$('#modal [data-action="close"]').click();await tick(300);
- await t.go('#/clients',()=>t.$(`[data-client-row="${B}"]`));quiet(t,'the client list');t.$(`[data-client-row="${B}"] [data-action="client-edit"]`).click();await tick();quiet(t,'client settings');t.$('#modal [data-action="close"]').click();await tick(300);
+ await t.go('#/clients',()=>t.$(`[data-client-row="${B}"]`));quiet(t,'the client list');await clientPage(t.w,B);quiet(t,'the page of a client');t.$('#main [data-action="client-plans"]').click();await tick();quiet(t,'the plans of a client');t.$('#main [data-action="client-edit"]').click();await tick();quiet(t,'client settings');t.$('#modal [data-action="close"]').click();await tick(300);
  const S=t.w.PandaServices,cl=S.get().clients.find(c=>c.id===B),edit=async(type,id)=>{await t.go(type==='programs'?'#/plans':'#/meal-plans',()=>t.$('#main h1'));const x=t.w.document.createElement('button');Object.assign(x.dataset,{action:'plan-edit',id,type});t.$('#main').append(x);x.click();await until(()=>t.$('[data-form="editor"]'),'editor');};
  for(const [type,id] of [['programs',cl.program_id],['nutrition_plans',cl.nutrition_id]]){await edit(type,id);quiet(t,'the '+type+' editor');t.$('[data-action="editor-cancel"]').click();await tick(50);}
  const alerts=async()=>{await t.go('#/settings',()=>t.$('[data-push-event]'));return t.all('[data-push-event]').map(x=>x.dataset.pushEvent);};
@@ -341,11 +341,11 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   const field=t.$('[data-form="editor"] [data-path="notes"]');t.fill(t.$('[data-form="editor"]'),{});field.value='Lighter this week';field.dispatchEvent(new t.w.Event('input',{bubbles:true}));t.$('[data-action="editor-save"]').click();await until(()=>S.get().programs.find(p=>p.id===plan).notes==='Lighter this week','saved with the warning there');
   await edit('nutrition_plans',S.get().clients.find(c=>c.id===B).nutrition_id);await until(()=>t.$('.health-warning'),'nutrition');
   const cardio=S.get().programs.find(p=>p.plan_type==='cardio'&&p.status==='published');await S.commit(s=>{s.clients.find(c=>c.id===B).cardio_id=cardio.id;},'x');await edit('programs',cardio.id);await until(()=>t.all('.health-warning li').length===1,'cardio');assert.match(text(t,'.health-warning'),/Name B/);
-  await t.go('#/clients',()=>t.$('[data-client-row]'));assert.match(text(t,`[data-client-row="${A}"] [data-health-warning]`),/Knee, Left · Can’t train/);
-  const other=S.get().programs.find(p=>p.plan_type!=='cardio'&&p.status==='published'&&p.id!==plan),pick=t.$(`[data-client-row="${A}"] [data-client-plan="program_id"]`);pick.value=other.id;pick.dispatchEvent(new t.w.Event('change',{bubbles:true}));await until(()=>/Assignment saved. This client has current health problems/.test(text(t,'#toast')),'assigned with a warning');assert.equal(S.get().clients.find(c=>c.id===A).program_id,other.id);
-  t.$(`[data-client-row="${A}"] [data-action="client-edit"]`).click();await tick();assert.match(text(t,'#modal .health-warning'),/Knee, Left/);t.$('#modal [data-action="close"]').click();await tick(300);
+  await clientPage(t.w,A);assert.match(text(t,'.client-status [data-health-warning]'),/Knee, Left · Can’t train/);
+  const other=S.get().programs.find(p=>p.plan_type!=='cardio'&&p.status==='published'&&p.id!==plan),form=()=>t.$('#modal [data-form="client-plans"]');t.$('#main [data-action="client-plans"]').click();await until(form,'the plans dialog');assert.match(text(t,'#modal .health-warning'),/Knee, Left/);form().querySelector('[name="program_id"]').value=other.id;form().dispatchEvent(new t.w.Event('submit',{bubbles:true,cancelable:true}));await until(()=>/Assignment saved. This client has current health problems/.test(text(t,'#toast')),'assigned with a warning');assert.equal(S.get().clients.find(c=>c.id===A).program_id,other.id);
+  t.$('#main [data-action="client-edit"]').click();await tick();assert.match(text(t,'#modal .health-warning'),/Knee, Left/);t.$('#modal [data-action="close"]').click();await tick(300);
   // The overview cannot load: said everywhere, and saving still works.
-  t.state.fail=/panda_health/;await t.w.PandaHealth.loadBoard(true);assert.match(text(t,`[data-client-row="${A}"] [data-health-warning]`),/could not be loaded/);
+  t.state.fail=/panda_health/;await t.w.PandaHealth.loadBoard(true);assert.match(text(t,'.client-status [data-health-warning]'),/could not be loaded/);
   assert.match(t.w.PandaAttention.derive(S.get(),'2026-12-29').items[0].title,/Health log could not be loaded/);await edit('programs',plan);await until(()=>t.$('[data-health-warning] .notice.danger'),'warning says so');assert.match(text(t,'[data-health-warning]'),/could not be loaded.*may have health problems/);
   t.$('[data-form="editor"] [data-path="notes"]').value='Still saves';t.$('[data-form="editor"] [data-path="notes"]').dispatchEvent(new t.w.Event('input',{bubbles:true}));t.$('[data-action="editor-save"]').click();await until(()=>S.get().programs.find(p=>p.id===plan).notes==='Still saves','saved');
   t.state.fail=null;await t.w.PandaHealth.loadBoard(true);

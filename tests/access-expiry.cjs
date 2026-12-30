@@ -297,13 +297,13 @@ async function ui(html,pass,reference){
 
  // Coach form: country first, zones by city, manual override, quick lengths, list colours per zone.
  {const t=portal(html);await tick(150);const w=t.w,$=s=>w.document.querySelector(s),x=w.PandaCloud.expiry;
-  w.PandaCloud.demo();await w.PandaServices.commit(s=>{s.preferences.role='coach';},'Opened coach workspace');w.location.hash='/clients';w.PandaPortal.render();await tick(50);
-  const [a,b]=w.PandaServices.get().clients.map(c=>c.id),row=cid=>$(`[data-client-row="${cid}"] .board-client-copy`),client=cid=>w.PandaServices.get().clients.find(c=>c.id===cid);
-  const edit=async cid=>{$(`[data-action="client-edit"][data-id="${cid}"]`).click();await tick(50);},save=async()=>{$('#modal form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick(200);};
+  w.PandaCloud.demo();await w.PandaServices.commit(s=>{s.preferences.role='coach';for(const c of s.checkins)c.status='reviewed';},'Opened coach workspace');w.location.hash='/clients';w.PandaPortal.render();await tick(50);
+  const [a,b]=w.PandaServices.get().clients.map(c=>c.id),row=cid=>$(`[data-client-row="${cid}"]`),list=async()=>{w.location.hash='#/clients';await until(()=>row(a),'the list');},client=cid=>w.PandaServices.get().clients.find(c=>c.id===cid);
+  const edit=async cid=>{await clientPage(w,cid);$(`#main [data-action="client-edit"][data-id="${cid}"]`).click();await tick(50);},save=async()=>{$('#modal form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick(200);};
   $('[data-action="client-new"]').click();await tick(50);
   assert.equal($('#modal [name="country_search"]').value,'Sri Lanka');assert.equal($('#modal [name="timezone"]').value,'Asia/Colombo');assert.match($('#modal .access-zone-fixed').textContent,/Sri Lanka, Colombo \(UTC\+5:30\)/);
   w.document.querySelector('#modal').close();
-  assert.match(row(a).textContent,/No access expiry/);
+  assert.match(row(a).textContent,/no end date/);
   await edit(a);assert.equal($('#modal [name="country_search"]').value,'');assert.match($('#modal .access-zone-fixed').textContent,/Default · Colombo \(UTC\+5:30\)/);
   input(w,$('#modal [name="country_search"]'),'United States');await tick();
   const zoneSelect=$('#modal select[name="timezone"]');assert([...zoneSelect.options].some(o=>o.textContent==='United States, Chicago (UTC-6/-5)'));
@@ -312,7 +312,7 @@ async function ui(html,pass,reference){
   $('#modal [data-action="access-months"][data-months="3"]').click();await tick();assert.equal($('#modal [name="access_expires_on"]').value,x.addMonths(zoneDay('America/Chicago'),3));
   input(w,$('#modal [name="access_expires_on"]'),zoneDay('America/Chicago',2));await save();
   assert.equal(client(a).country,'US');assert.equal(client(a).timezone,'America/Chicago');assert.equal(client(a).access_expires_on,zoneDay('America/Chicago',2));
-  w.PandaPortal.render();await tick(50);assert(row(a).querySelector('.tag.warning'),'amber within 7 days');
+  await list();assert.equal(row(a).dataset.why,'ending');assert(row(a).querySelector('.light-yellow'),'amber within 7 days');
   await edit(a);assert.equal($('#modal [name="country_search"]').value,'United States');assert.equal($('#modal select[name="timezone"]').value,'America/Chicago');
   $('#modal [data-action="access-months"][data-months="1"]').click();await tick();assert.equal($('#modal [name="access_expires_on"]').value,x.addMonths(zoneDay('America/Chicago',2),1));
   input(w,$('#modal [name="country_search"]'),'Sri Lanka');await tick();assert.equal($('#modal [name="timezone"]').value,'Asia/Colombo');assert.match($('#modal .access-zone-fixed').textContent,/Sri Lanka, Colombo \(UTC\+5:30\)/);
@@ -323,10 +323,16 @@ async function ui(html,pass,reference){
   assert.equal('country' in client(a),false);assert.equal('timezone' in client(a),false);assert.equal('access_expires_on' in client(a),false);
   // Same date, two zones: amber where it is the last day, red where it has already ended.
   const hnl=zoneDay('Pacific/Honolulu');await w.PandaServices.commit(s=>{Object.assign(s.clients.find(c=>c.id===a),{timezone:'Pacific/Honolulu',country:'US',access_expires_on:hnl});Object.assign(s.clients.find(c=>c.id===b),{timezone:'Pacific/Kiritimati',country:'KI',access_expires_on:hnl});},'Set access');
-  w.PandaPortal.render();await tick(50);assert(row(a).querySelector('.tag.warning'));assert(row(b).querySelector('.tag.danger'));
+  await clientPage(w,a);await list();assert(row(a).querySelector('.light-yellow'));assert(row(b).querySelector('.light-red'));assert.match(row(b).textContent,/Access has ended.*ended \d/s);
   const steps=w.PandaAttention.derive(w.PandaServices.get(),w.PandaSeed.day()).items.filter(i=>i.id.startsWith('access:')).map(i=>i.title).join('|');
   assert.match(steps,/Access ended for/);assert.match(steps,/Access ending soon for/);
   assert.deepEqual(t.errors,[]);t.close();}
  pass('Coach form: country first (default Sri Lanka), zones by city for multi-zone countries, manual override, end sentence, quick lengths and renewal; list colours and next steps per client timezone');
 }
-module.exports={sql,ui,browser:{portal,until,tick}};
+// The coach's page of one client with every part open, wherever a button on it is.
+async function clientPage(w,id){
+ const $=s=>w.document.querySelector(s),parts=()=>[...w.document.querySelectorAll('[data-client-part]')];
+ if($('#modal')?.open)w.PandaUI.close();
+ w.location.hash='#/client?id='+id;await until(()=>$(`[data-client-page="${id}"]`),'the page of '+id);for(const d of parts())d.open=true;await until(()=>parts().every(d=>d.querySelector('[data-part-body]').innerHTML),'every part of '+id);
+}
+module.exports={sql,ui,browser:{portal,until,tick,clientPage}};

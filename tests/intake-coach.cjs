@@ -3,7 +3,7 @@
 // so RLS, panda_save and the intake trigger all apply. Called from verify.cjs; each check
 // reports through pass().
 const assert=require('node:assert/strict');
-const {browser:{portal,until,tick}}=require('./access-expiry.cjs');
+const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
 const {helpers:{record,save,plans,profile,coachAccount,install,blank,filled}}=require('./client-intake.cjs');
 const {backend}=require('./intake-restore.cjs');
 const id=n=>'00000000-0000-4000-9400-'+String(n).padStart(12,'0');
@@ -56,41 +56,36 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
 
  // 1. Intake state on the Clients page, one per client.
  await t.go('#/clients',()=>t.$$('[data-client-row]').length===6,'clients page');
- const state=key=>t.$(`[data-client-row="${ids[key]}"] [data-intake-state]`);
+ const state=()=>t.$('.client-status [data-intake-state]'),view=async(x,key)=>{await clientPage(x.w,ids[key]);await until(()=>x.$('[data-intake-coach]'),'the intake of '+key);return x.$('#main');};
  const expected={ana:['none','Intake: not started'],ben:['draft','Intake: draft'],cara:['submitted','Intake: submitted'],dev:['submitted','Intake: submitted'],eli:['reopened','Intake: reopened'],fay:['none','Intake: not started']};
- for(const [key,[k,text]] of Object.entries(expected)){assert.equal(state(key).dataset.intakeState,k,key);assert.equal(state(key).querySelector('.tag').textContent.trim(),text,key);}
+ for(const [key,[k,text]] of Object.entries(expected)){await view(t,key);assert.equal(state().dataset.intakeState,k,key);assert.equal(state().querySelector('.tag').textContent.trim(),text,key);}
  const ar=t.w.PandaI18n.dictionary;for(const text of ['Intake: not started','Intake: draft','Intake: submitted','Intake: reopened','Health flag','Health screening flag','Reopen intake','About the client','Gym and equipment','Weight at intake','Review health flag','Consent'])assert(ar[text],'Arabic for '+text);
- pass('The Clients page shows each client\'s intake state (not started, draft, submitted, reopened), with Arabic labels for every new coach string');
+ pass('The page of each client shows the state of the intake (not started, draft, submitted, reopened), with Arabic labels for every new coach string');
 
  // 2. The coach reads any client's intake, read-only, in coach wording, with the at-intake snapshot.
  const sent=t.saves.length;
- t.$(`[data-client-row="${ids.dev}"] [data-action="client-intake"]`).click();await until(()=>t.modal()?.querySelector('[data-intake-coach]'),'dev intake modal');
- let m=t.modal();
+ let m=(await view(t,'dev')).querySelector('[data-intake-coach]');
  assert.deepEqual([...m.querySelectorAll('.intake-summary h3')].map(h=>h.textContent),['About the client','Health screening','Training background','Goals','Schedule','Gym and equipment','Consent']);
  assert.match(m.querySelector('[data-intake-consent="given"]').textContent,/Consent given on \d{1,2} [A-Z][a-z]+ \d{4}/);
  assert.doesNotMatch(m.textContent,/About you|Your goals|Your schedule|Your gym|your answers/i);
  assert.match(m.textContent,/Submitted on /);assert.match(m.textContent,/Weight at intake\s*70 kg/);assert.match(m.textContent,/Neck at intake\s*35\.5 cm/);assert.match(m.textContent,/Back pain/);
  assert.equal(m.querySelectorAll('input,select,textarea,form').length,0);assert.equal(m.querySelector('[data-action^="intake-"]'),null);
- t.$('#modal [data-action="close"]')?.click();
  // On the client's page, a draft: the profile part is labelled as the current profile, not "at intake".
- await t.go('#/client?id='+ids.ben,()=>t.$('[data-client-part="intake"]'),'the page of ben');
- t.$('[data-client-part="intake"]').open=true;await until(()=>t.$('[data-client-part="intake"] [data-intake-coach="draft"]'),'ben intake');
- m=t.$('[data-client-part="intake"]');assert.match(m.textContent,/Weight · current profile/);assert.doesNotMatch(m.textContent,/Weight at intake/);assert.match(m.textContent,/Draft\. The client has not submitted it yet\./);
+ m=await view(t,'ben');assert(m.querySelector('[data-intake-coach="draft"]'));assert.match(m.textContent,/Weight · current profile/);assert.doesNotMatch(m.textContent,/Weight at intake/);assert.match(m.textContent,/Draft\. The client has not submitted it yet\./);
  assert.equal(m.querySelector('[data-action="client-intake-reopen"]'),null);
  assert.equal(t.saves.length,sent);
- pass('The coach opens any client\'s intake from the Clients page or on the client\'s page: seven sections (consent last) in coach wording, submitted date, and the profile snapshot labelled "at intake" (or "current profile" for a draft)');
+ pass('The coach reads any client\'s intake on the client\'s page: seven sections (consent last) in coach wording, submitted date, and the profile snapshot labelled "at intake" (or "current profile" for a draft)');
 
  // 3. Health flag: the warning, the markers and the attention item appear for cara, not for dev.
  await t.go('#/clients',()=>t.$$('[data-client-row]').length===6,'clients page again');
- const rowFlag=key=>[...t.$(`[data-client-row="${ids[key]}"]`).querySelectorAll('.tag.danger')].some(x=>x.textContent.trim()==='Health flag');
- assert.equal(rowFlag('cara'),true);for(const key of ['ana','ben','dev','eli','fay'])assert.equal(rowFlag(key),false,key);
- t.$(`[data-client-row="${ids.cara}"] [data-action="client-intake"]`).click();await until(()=>t.modal()?.querySelector('[data-intake-coach="submitted"]')&&t.modal().textContent.includes('Cara'),'cara intake modal');
- const warning=t.modal().querySelector('.intake-health-flag');assert(warning,'health warning shown');
- assert.equal(t.modal().querySelector('.intake-coach').firstElementChild,warning);
+ const flagged=t.$$('[data-client-row][data-why="flag"]').map(x=>x.dataset.clientRow);assert.deepEqual(flagged,[ids.cara]);
+ const rowFlag=()=>[...state().querySelectorAll('.tag.danger')].some(x=>x.textContent.trim()==='Health flag');
+ for(const key of ['ana','ben','dev','eli','fay']){await view(t,key);assert.equal(rowFlag(),false,key);}
+ m=await view(t,'cara');assert.equal(rowFlag(),true);
+ const warning=m.querySelector('.intake-health-flag');assert(warning,'health warning shown');
+ assert.equal(m.querySelector('.intake-coach').firstElementChild,warning);
  assert.match(warning.textContent,/Declared: chest pain, pregnancy\./);assert.match(warning.textContent,/medical clearance from a doctor before you write or assign a training plan/);
- t.$('#modal [data-action="close"]')?.click();
- t.$(`[data-client-row="${ids.dev}"] [data-action="client-intake"]`).click();await until(()=>t.modal()?.textContent.includes('Dev Client'),'dev modal again');
- assert.equal(t.modal().querySelector('.intake-health-flag'),null);t.$('#modal [data-action="close"]')?.click();
+ m=await view(t,'dev');assert.equal(m.querySelector('.intake-health-flag'),null);
  await t.go('#/coach',()=>t.$('.need-list'),'coach home again');
  const needs=()=>t.$$('#main [data-client-row]').map(x=>[x.dataset.clientRow,x.dataset.why]);
  assert.deepEqual(needs()[0],[ids.cara,'flag'],'the flagged client is first');assert(!needs().some(([id,why])=>id===ids.dev&&why==='flag'));
@@ -106,21 +101,20 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  pass('The coach cannot edit intake answers: the intake view has no form controls, opening it sends nothing, and the coach has no intake form of their own');
 
  // 5. Reopen: confirmed first, then only the status changes.
- await t.go('#/clients',()=>t.$$('[data-client-row]').length===6,'clients page for reopen');
- t.$(`[data-client-row="${ids.cara}"] [data-action="client-intake"]`).click();await until(()=>t.modal()?.querySelector('[data-action="client-intake-reopen"]'),'reopen button');
+ m=await view(t,'cara');
  const before=await record(db,'client_intake',ids.cara);
  const asked=[];t.w.confirm=text=>{asked.push(text);return false;};
- t.modal().querySelector('[data-action="client-intake-reopen"]').click();await until(()=>asked.length===1,'reopen confirm');await tick(60);
+ t.$('#main [data-action="client-intake-reopen"]').click();await until(()=>asked.length===1,'reopen confirm');await tick(60);
  assert.match(asked[0],/Reopen Cara Client’s intake questionnaire\?/);assert.equal(t.saves.length,sent);assert.equal((await intakeRow(db,ids.cara)).status,'submitted');
  t.w.confirm=()=>true;
- t.modal().querySelector('[data-action="client-intake-reopen"]').click();await until(()=>t.modal()?.querySelector('[data-intake-coach="reopened"]'),'reopened modal');
+ t.$('#main [data-action="client-intake-reopen"]').click();await until(()=>t.$('#main [data-intake-coach="reopened"]'),'reopened');assert(!t.modal(),'no dialog in the way');
  assert.equal(t.saves.length,sent+1);assert.deepEqual(t.saves.at(-1).map(c=>[c.kind,c.id]),[['client_intake',ids.cara]]);
  const after=await record(db,'client_intake',ids.cara);
  assert.equal(after.data.status,'reopened');assert.deepEqual({...after.data,status:'submitted'},before.data);assert.equal(after.revision,before.revision+1);
- assert.equal(t.modal().querySelector('[data-action="client-intake-reopen"]'),null);assert.match(t.modal().textContent,/Reopened\. Waiting for the client.*Last submitted on/s);
- assert.equal(t.$(`[data-client-row="${ids.cara}"] [data-intake-state]`).dataset.intakeState,'reopened');
+ assert.equal(t.$('#main [data-action="client-intake-reopen"]'),null);assert.match(t.$('#main').textContent,/Reopened\. Waiting for the client.*Last submitted on/s);
+ assert.equal(state().dataset.intakeState,'reopened');
  assert.deepEqual(t.errors,[]);
- pass('Reopen intake asks for confirmation (nothing is sent if cancelled), then changes only the status to reopened; answers, submitted date and snapshot are kept, and the list updates');
+ pass('Reopen intake asks for confirmation (nothing is sent if cancelled), then changes only the status to reopened; answers, submitted date and snapshot are kept, and the page updates');
 
  // 6. The reopened intake is writable by the client again, and they can resubmit.
  t.close();windows.length=0;
@@ -143,12 +137,11 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  c.close();windows.length=0;
  const k=await session(html,db,ids.coach,'coach');windows.push(k);
  await until(()=>k.w.PandaServices.online&&k.w.PandaServices.get()?.client_intake?.length===4,'coach again');
- await k.go('#/clients',()=>k.$$('[data-client-row]').length===6,'clients page, second coach session');
- k.$(`[data-client-row="${ids.ana}"] [data-action="client-intake"]`).click();await until(()=>k.modal()?.querySelector('[data-intake-coach="none"]'),'ana modal');
- assert.match(k.modal().textContent,/The client sees the questionnaire when they sign in/);assert.equal(k.modal().querySelector('[data-action="client-intake-reopen"]'),null);
- k.$(`[data-client-row="${ids.fay}"] [data-action="client-intake"]`).click();await until(()=>k.modal()?.textContent.includes('past onboarding'),'fay modal');
- const open=k.modal().querySelector('[data-action="client-intake-reopen"]');assert.equal(open.textContent.trim(),'Open intake for the client');
- open.click();await until(()=>k.modal()?.querySelector('[data-intake-coach="reopened"]'),'fay intake opened');
+ let kv=await view(k,'ana');
+ assert.match(kv.textContent,/The client sees the questionnaire when they sign in/);assert.equal(kv.querySelector('[data-action="client-intake-reopen"]'),null);
+ kv=await view(k,'fay');assert.match(kv.textContent,/past onboarding/);
+ const open=kv.querySelector('[data-action="client-intake-reopen"]');assert.equal(open.textContent.trim(),'Open intake for the client');
+ open.click();await until(()=>k.$('#main [data-intake-coach="reopened"]'),'fay intake opened');
  x=await intakeRow(db,ids.fay);assert.equal(x.status,'reopened');assert.equal(x.submitted_at,null);assert.equal(x.health_flag,false);
  k.close();windows.length=0;
  const fay=await session(html,db,ids.fay,'client.fay');windows.push(fay);
