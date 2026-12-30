@@ -242,7 +242,7 @@ async function offPages({db,open,text,windows,n},pass){
 
  // On: both follow at their next refresh, without signing in again.
  await turn(db,true);for(const x of [b,t]){await x.w.PandaCloud.refresh();x.w.PandaPortal.render();}
- await b.go('#/messages',()=>b.$('#main .tab-rows a[href="#/health"]'));await t.go('#/dashboard',()=>true);assert.deepEqual(await alerts(),['message','checkin','intake','access','quiet','update']);
+ await b.go('#/messages',()=>b.$('#main .tab-rows a[href^="#/health"]'));await t.go('#/dashboard',()=>true);assert.deepEqual(await alerts(),['message','checkin','intake','access','quiet','update']);
  await b.go('#/checkins',()=>b.$('.health-question'));await b.go('#/health',()=>/No current problems/.test(text(b,'#main')));
  b.$('[data-action="health-new"]').click();await tick();await turn(db,false);
  const f=b.$('[data-form="health-entry"]');b.fill(f,{type:'pain',area:'knee',side:'left',effect:'some',started_on:'2026-12-01',consent:true});b.send(f);
@@ -267,7 +267,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   await until(()=>t.w.PandaServices.online&&t.w.PandaServices.get()?.clients?.length,'signed in '+login);await tick(80);
   const go=async(hash,ready)=>{t.w.location.hash=hash;await until(ready,hash);await tick(30);};
   const send=f=>f.dispatchEvent(new t.w.Event('submit',{bubbles:true,cancelable:true}));
-  const fill=(f,o)=>{for(const [k,v] of Object.entries(o)){const el=f.querySelector(`[name="${k}"]`);assert(el,k);if(el.type==='checkbox')el.checked=v;else el.value=v;el.dispatchEvent(new t.w.Event('input',{bubbles:true}));}};
+  const fill=(f,o)=>{for(const [k,v] of Object.entries(o)){const first=f.querySelector(`[name="${k}"]`),el=first?.type==='radio'?f.querySelector(`[name="${k}"][value="${v}"]`):first;assert(el,k);if(el.type==='checkbox')el.checked=v;else if(el.type==='radio')el.checked=true;else el.value=v;el.dispatchEvent(new t.w.Event('input',{bubbles:true}));}};
   return Object.assign(t,{$,all,go,send,fill,received,asked,state});
  }
  const text=(t,s)=>t.$(s)?.textContent.replace(/\s+/g,' ')||'';
@@ -279,7 +279,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   const a=await open(A,'client.a');windows.push(a);
   assert(!a.asked.some(p=>p.includes('panda_health')),'Home asks for nothing');
   await a.go('#/library',()=>/Exercise/.test(text(a,'#main h1')));assert(!a.asked.some(p=>p.includes('panda_health')),'nor does the library');
-  await a.go('#/messages',()=>a.$('#main .tab-rows a[href="#/health"]'));assert(!a.asked.some(p=>p.includes('panda_health')),'nor does the Coach tab');
+  await a.go('#/messages',()=>a.$('#main .tab-rows a[href^="#/health"]'));assert(!a.asked.some(p=>p.includes('panda_health')),'nor does the Coach tab');
   a.state.fail=/panda_health_log/;await a.go('#/health',()=>a.$('.health-failed'));
   assert(text(a,'#main').includes(SAFETY));assert.match(text(a,'#main'),/could not be loaded. This does not mean it is empty/);assert.doesNotMatch(text(a,'#main'),/No current problems/);assert(!a.$('[data-action="health-new"]'));
   a.state.fail=null;a.state.hold=/panda_health_log/;a.$('[data-action="health-retry"]').click();await until(()=>a.state.release,'asked again');assert.doesNotMatch(text(a,'#main'),/No current problems/);a.state.hold=null;a.state.release();
@@ -296,7 +296,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   let row=await one(db,'select * from panda_health_issues');assert.equal(row.note,'Sharp <b>pain</b>\nwhen squatting');assert(!a.$('.health-note b'),'shown as text');
   const c=(await one(db,'select health_consent c from panda_accounts where user_id=$1',[A])).c;assert.equal(c.wording,words);assert.equal(c.language,'en');
   assert.doesNotMatch(text(a,'#main'),/seen|Private note/i);
-  a.$('[data-action="health-update"]').click();await tick();f=a.$('[data-form="health-entry"]');assert(!f.querySelector('[name="consent"]'),'asked once');assert.equal(f.querySelector('[name="effect"]').value,'some');a.fill(f,{effect:'harder'});a.send(f);await until(()=>!a.$('#modal').open&&/Some exercises are harder/.test(text(a,'.health-card .health-tags')),'updated');
+  a.$('[data-action="health-update"]').click();await tick();f=a.$('[data-form="health-entry"]');assert(!f.querySelector('[name="consent"]'),'asked once');assert.equal(f.querySelector('[name="effect"]:checked').value,'some');a.fill(f,{effect:'harder'});a.send(f);await until(()=>!a.$('#modal').open&&/Some exercises are harder/.test(text(a,'.health-card .health-tags')),'updated');
   a.$('[data-action="health-resolve"]').click();await tick();f=a.$('[data-form="health-resolve"]');a.fill(f,{resolved_on:'2026-12-20'});a.send(f);await until(()=>a.$('[data-action="health-return"]'),'resolved');assert.match(text(a,'.health-card'),/Resolved on 20 Dec 2026/);
   a.$('[data-action="health-return"]').click();await tick();f=a.$('[data-form="health-entry"]');a.fill(f,{effect:'all'});a.send(f);await until(()=>a.$('[data-action="health-resolve"]'),'back');
   a.$('[data-action="health-new"]').click();await tick();f=a.$('[data-form="health-entry"]');a.fill(f,{type:'illness',area:'whole_body',side:'none',effect:'none',started_on:'2026-12-02'});a.send(f);await until(()=>a.all('[data-health-issue]').length===2&&!a.$('#modal').open,'second');

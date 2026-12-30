@@ -71,7 +71,7 @@ async function menu(page,name,language,at){
   assert.equal(await page.eval("document.querySelectorAll('.tab-back').length"),0,at(tab+' has no way back'));
   const rows=ROWS[name][tab]||[];assert.deepEqual(await hrefs(page,'#main .tab-rows'),rows,at('rows of '+tab));if(rows.length){await size('#main .tab-rows',tab);await fits('#main .tab-rows',tab);}
   for(const row of rows){
-   await tap(page,`#main .tab-rows a[href="#/${row}"]`);await page.until(`PandaPortal.getRoute()==='${row}'&&!!document.querySelector('.tab-back a')`,at(row));await size('.tab-back',row);
+   await tap(page,`#main .tab-rows :is(a[href="#/${row}"],a[href^="#/${row}?"])`);await page.until(`PandaPortal.getRoute()==='${row}'&&!!document.querySelector('.tab-back a')`,at(row));await size('.tab-back',row);
    assert.deepEqual(await page.eval("[...document.querySelectorAll('#mobile-nav [aria-current=page]')].map(a=>a.getAttribute('href').slice(2))"),[tab],at(row+' keeps its tab marked'));
    await tap(page,'.tab-back a');await page.until(`PandaPortal.getRoute()==='${tab}'`,at('back from '+row));
   }
@@ -163,6 +163,32 @@ async function progress(page,name,at,stored){
  await page.eval("(()=>{const f=document.querySelector('[data-form=activity]');f.elements.steps.value='';f.elements.cardio.value='25';f.requestSubmit();})()");await closed();const [a]=(await stored('activity',true));assert.deepEqual([a.steps,a.cardio,a.water,a.sleep,a.notes],[null,25,2,7.5,'Felt good'],at('the rest stays'));
 }
 
+// The Coach tab: what is due, a problem to report, the guides, and the conversation with its box in sight.
+async function talk(page,name,language,at,s,uid){
+ const size=async(where,scope='#main')=>assert.deepEqual(await page.eval(`(${small})(${JSON.stringify(scope)})`),[],at(where)),fits=async(where,scope='#main')=>assert.deepEqual((await page.inspect(scope)).filter(x=>!x.startsWith('icon without a tooltip')),[],at(where));
+ const reload=()=>page.eval('PandaCloud.refresh().then(()=>{PandaPortal.render();return true;})'),ready=()=>page.until("!!document.querySelector('.one-contact [data-chat-form]')&&!document.querySelector('[data-chat-form]').hidden",at('the conversation'));
+ await page.go('messages');await ready();
+ for(const width of [360,390]){await page.size(width,844);await size('Coach at '+width);await fits('Coach at '+width);}
+ assert.equal(await page.eval("[...document.querySelectorAll('#main .btn.primary')].filter(x=>x.checkVisibility()).length"),1,at('one green button: Send'));
+ assert(await page.eval("document.querySelector('[data-chat-send]').getBoundingClientRect().bottom<=document.querySelector('#mobile-nav').getBoundingClientRect().top"),at('Send is in sight without scrolling'));
+ const words=`Hello from ${name} ${language}`;await page.eval(`(()=>{document.querySelector('[data-chat-text]').value=${JSON.stringify(words)};document.querySelector('[data-chat-form]').requestSubmit();})()`);await page.until(`document.querySelector('[data-chat-log]').textContent.includes(${JSON.stringify(words)})&&!document.querySelector('[data-chat-text]').value`,at('sent'));
+ if(name==='elite'){
+  const day=x=>s.run(()=>s.db.query("update panda_records set data=data||$2::jsonb where kind='clients' and id=$1",[uid,JSON.stringify({checkin_day:x})])),was=(await s.run(()=>one(s.db,"select data->>'checkin_day' d from panda_records where kind='clients' and id=$1",[uid]))).d;
+  assert.equal(await page.eval("document.querySelectorAll('.is-tiles .tab-mark').length"),0,at('nothing is due'));await day('Monday');await reload();await page.until("!!document.querySelector('.is-tiles a[href=\"#/checkins\"] .tab-mark')",at('the check-in is marked'));await size('due','.is-tiles');
+  await page.go('dashboard');assert.equal(await page.eval("document.querySelector('#main .page-main').getAttribute('href')"),'#/checkins',at('Home asks for it'));await day(was);await reload();await page.go('messages');await ready();
+ }
+ // Reporting a problem: the form opens at once, and every answer is one tap. With a problem on the list, the list opens.
+ await tap(page,'#main .tab-rows a[href^="#/health"]');
+ if(language==='en'){
+  await page.until("!!document.querySelector('#modal[open] [data-form=health-entry]')",at('the form'));await page.eval("new Promise(r=>setTimeout(r,300))");assert.equal(await page.eval("document.querySelectorAll('[data-form=health-entry] input[type=radio]:checked').length"),0,at('nothing is chosen beforehand'));
+  for(const width of [360,390]){await page.size(width,844);await size('the form at '+width,'#modal');await fits('the form at '+width,'#modal');}
+  for(const [k,v] of [['type','injury'],['area','knee'],['side','left'],['effect','some']])await tap(page,`#modal [name=${k}][value=${v}]`);await tap(page,'#modal [name=consent]');await page.eval("document.querySelector('[data-form=health-entry]').requestSubmit()");await page.until("!document.querySelector('#modal').open&&document.querySelectorAll('[data-health-issue]').length===1",at('reported'));
+  const row=await s.run(()=>one(s.db,'select type,area,side,effect from panda_health_issues where client_id=$1',[uid]));assert.deepEqual({...row},{type:'injury',area:'knee',side:'left',effect:'some'});
+ }else{await page.until("document.querySelectorAll('[data-health-issue]').length===1",at('the list'));assert.equal(await page.eval("document.querySelector('#modal').open"),false,at('the list first'));}
+ assert.equal(await page.eval('location.hash'),'#/health');await size('the health log');await fits('the health log');
+ for(const r of ['education',...(name==='elite'?['checkins']:[])]){await page.go(r);await size(r);await fits(r);}
+}
+
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const s=await stage({PGlite,bootstrap,migrations,root},html,{data,route});
  assert(s,'The phone check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
@@ -176,6 +202,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    const kept=()=>s.run(async()=>({...(await today(s.db,uid)).today,record:(await one(s.db,"select data from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]))?.data}));
    await day(page,name,language,at,kept);await clear();await plans(page,name,at,kept);
    await progress(page,name,at,(kind,old)=>s.run(async()=>(await s.db.query(`select data from panda_records where kind=$1 and owner_id=$2 and data->>'date'${old?'<>':'='}current_date::text order by data->>'date'`,[kind,uid])).rows.map(x=>x.data)));
+   await talk(page,name,language,at,s,uid);
    for(const address of ADDRESSES){
     const want=address.split('?')[0]||'dashboard';await page.go(address||'dashboard');
     assert.equal(await page.eval('PandaPortal.getRoute()'),want,at(address));
@@ -183,6 +210,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     assert.doesNotMatch(text,/Page not found|الصفحة غير موجودة/,at(address));
     assert.equal(await page.eval("!!document.querySelector('#main .empty a[href=\"#/library\"].btn')&&!document.querySelector('#main .panel')"),WITHOUT[name].includes(want),at(address+': in the package?'));
     for(const width of [360,390]){await page.size(width,844);assert.equal(await wide(page),'',at(`${address} at ${width} px`));}
+    if(want!=='intake')assert.deepEqual(await page.eval(`(${small})('#main')`),[],at(address+': large enough'));
    }
    for(const address of NOTIFICATIONS){
     if(address==='#/checkins'&&WITHOUT[name].includes('checkins'))continue;
@@ -202,7 +230,8 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('Home on a phone is one green button that follows the day and one line for each thing: a whole day is logged with single taps, "All followed" fills only unanswered meals and Undo takes it back, and sleep, cardio, habits and notes are saved without touching steps or water');
   pass('Train and Eat on a phone: the plan first and one green button; a workout is marked done under its exercises, the meals of today are logged on Eat with the same answers as on Home, another menu is only used when the client says so, and the grocery list is a small button');
   pass('Progress on a phone: one green button and one number add the weight, a second weight or a waist on the same day goes into the same record, every measurement and daily record can be opened, and an old day is saved with numbers left out');
-  pass('In a real browser on a phone (360 and 390 px, English and Arabic): every address the portal ever had still opens for Starter, Pro and Elite, and no page is wider than the screen');
+  pass('The Coach tab on a phone: the check-in (marked when it is due), a problem to report and the guides in one line, and the conversation with Send in sight; a problem is reported with one tap for each answer, nothing chosen beforehand, and the list opens instead when a problem is already on it');
+  pass('In a real browser on a phone (360 and 390 px, English and Arabic): every address the portal ever had still opens for Starter, Pro and Elite, no page is wider than the screen, and outside the intake every text is at least 14 px and every button 48 px');
   pass('In a real browser on a phone: a tap on every kind of notification opens its page, with the portal open or closed');
  }finally{await s.close();}
 }

@@ -23,7 +23,7 @@ const AR={
  // Progress and Daily records
  'Add weight':'أضف الوزن','Change today’s weight':'عدّل وزن اليوم','Last':'الأخير','One number is enough':'رقم واحد يكفي','Today’s weight · kg':'وزن اليوم · كغ','Another date or measurement':'تاريخ أو قياس آخر','Enter a weight from 20 to 400 kg.':'أدخل وزناً من 20 إلى 400 كغ.','Save':'حفظ',
  'Add photo':'أضف صورة','Older photos':'صور أقدم','Take a photo every few weeks to see the change.':'التقط صورة كل بضعة أسابيع لترى التغيّر.','Older records':'سجلات أقدم',
- 'Steps, cardio, water, sleep and habits':'الخطوات والكارديو والماء والنوم والعادات','Add today’s record':'أضف سجل اليوم','Change today’s record':'عدّل سجل اليوم','You can also choose an older day':'يمكنك أيضاً اختيار يوم سابق','Your targets':'أهدافك','Your days':'أيامك','Cardio guide':'دليل الكارديو','Follow the cardio agreed with your coach.':'اتبع الكارديو المتفق عليه مع مدربك.'
+ 'Steps, cardio, water, sleep and habits':'الخطوات والكارديو والماء والنوم والعادات','Add today’s record':'أضف سجل اليوم','Change today’s record':'عدّل سجل اليوم','You can also choose an older day':'يمكنك أيضاً اختيار يوم سابق','Your targets':'أهدافك','Your days':'أيامك','Due':'مستحقة','Cardio guide':'دليل الكارديو','Follow the cardio agreed with your coach.':'اتبع الكارديو المتفق عليه مع مدربك.'
 };
 const arabic=()=>window.PandaExperience?.get().language==='ar',t=x=>arabic()?AR[x]||x:x;
 
@@ -33,18 +33,19 @@ const ROWS={
  train:[['cardio','Cardio','Your cardio plan','energy'],['library','Exercise guides','How to do each exercise','library']],
  eat:[['recipes','Recipes','Picked by your coach','nutrition'],['supplements','Supplements','What to take and when','checkins']],
  progress:[['activity','Daily records','Steps, water, sleep and habits','list']],
- coach:[['checkins','Weekly check-in','Tell your coach how the week went','checkins'],['health','Report a problem','Pain, injury or illness','health'],['education','Guides','Short reads for your plan','education']]};
+ coach:[['checkins','Weekly check-in','Tell your coach how the week went','checkins'],['health?new=1','Report a problem','Pain, injury or illness','health'],['education','Guides','Short reads for your plan','education']]};
 const TAB={dashboard:'today',training:'train',cardio:'train',library:'train',nutrition:'eat',recipes:'eat',supplements:'eat',progress:'progress',activity:'progress',messages:'coach',checkins:'coach',health:'coach',education:'coach'};
 
 function tabs(has){return TABS.map(([key,label,ic,routes])=>({key,label,icon:ic,route:routes.find(has)})).filter(x=>x.route);}
 const tabOf=(route,has)=>tabs(has).find(x=>x.key===TAB[route])||null;
 const badge='<b class="nav-chat-unread" data-chat-unread hidden>0</b>';
 function links(has,cls=''){return tabs(has).map(x=>`<a href="#/${x.route}" ${cls?`class="${cls}"`:''} data-tab="${x.key}" aria-label="${e(t(x.label))}" title="${e(t(x.label))}">${icon(x.icon)}<span>${e(t(x.label))}</span>${x.key==='coach'?badge:''}</a>`).join('');}
+const pageOf=route=>route.split('?')[0];
 // One line that opens a page: what it is, a few words about it, and a mark that something is waiting there.
 const row=(route,label,sub,ic,mark='')=>`<a class="tab-row" href="#/${route}">${icon(ic)}<span><strong>${e(t(label))}</strong><small>${e(t(sub))}</small></span>${mark}${icon('arrow')}</a>`;
-function rows(key,has,marks={}){
- const home=tabs(has).find(x=>x.key===key)?.route,list=(ROWS[key]||[]).filter(([r])=>r!==home&&has(r));
- return list.length?`<nav class="panel tab-rows" data-no-translate aria-label="${e(t(TABS.find(x=>x[0]===key)[1]))}">${list.map(([r,label,sub,ic])=>row(r,label,sub,ic,marks[r])).join('')}</nav>`:'';
+function rows(key,has,marks={},cls=''){
+ const home=tabs(has).find(x=>x.key===key)?.route,list=(ROWS[key]||[]).filter(([r])=>r!==home&&has(pageOf(r)));
+ return list.length?`<nav class="panel tab-rows ${cls}" data-no-translate aria-label="${e(t(TABS.find(x=>x[0]===key)[1]))}">${list.map(([r,label,sub,ic])=>row(r,label,sub,ic,marks[r])).join('')}</nav>`:'';
 }
 // The way back from a page to its tab. The intake asks to be finished and Settings has its own way out.
 function back(route,has){
@@ -67,7 +68,7 @@ const seenKey=id=>'panda:moved:v1:'+id;let hiddenFor='';
 function moved(id,has){
  if(!id||hiddenFor===id)return '';
  try{if(localStorage.getItem(seenKey(id)))return '';}catch{/* no storage: shown again at the next visit */}
- const on=Object.fromEntries(tabs(has).map(x=>[x.key,x])),lines=Object.keys(on).map(k=>[t(on[k].label),[...(k==='coach'?['Messages']:[]),...(ROWS[k]||[]).filter(([r])=>r!==on[k].route&&has(r)).map(x=>x[1])].map(t).join(' · ')]).filter(x=>x[1]);
+ const on=Object.fromEntries(tabs(has).map(x=>[x.key,x])),lines=Object.keys(on).map(k=>[t(on[k].label),[...(k==='coach'?['Messages']:[]),...(ROWS[k]||[]).filter(([r])=>r!==on[k].route&&has(pageOf(r))).map(x=>x[1])].map(t).join(' · ')]).filter(x=>x[1]);
  lines.push([t('Everything else'),t('Behind your picture at the top')]);
  return `<section class="panel moved-note" data-moved="${e(id)}" data-no-translate><h2>${e(t('The menu is simpler now'))}</h2><p>${e(t('Nothing is gone. This is where things are:'))}</p><dl>${lines.map(([a,b])=>`<div><dt>${e(a)}</dt><dd>${e(b)}</dd></div>`).join('')}</dl><button type="button" class="btn" data-moved-ok>${e(t('Got it'))}</button></section>`;
 }

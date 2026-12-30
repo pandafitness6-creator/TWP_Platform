@@ -60,15 +60,17 @@ const nameOf=id=>window.PandaServices.read(s=>s?.clients.find(c=>c.id===id)?.nam
 // One client's log, and for the coach the overview of all clients. An answer for another person or another client
 // than the one now on screen is thrown away.
 const emptyLog=()=>({client:'',status:'idle',data:null,at:0}),emptyBoard=()=>({status:'idle',items:[],at:0});
-let log=emptyLog(),logAsk=0,board=emptyBoard(),boardAsk=0,boardRun=null,fromCheckin=false;
+let wantNew='',log=emptyLog(),logAsk=0,board=emptyBoard(),boardAsk=0,boardRun=null,fromCheckin=false;
 function reset(){logAsk++;boardAsk++;log=emptyLog();board=emptyBoard();boardRun=null;fromCheckin=false;}
 async function loadLog(client){
  const ask=++logAsk,who=C.account?.user_id;log=log.client===client&&log.status==='ready'?log:{...emptyLog(),client,status:'loading'};paint();
  let next;
  try{const data=await C.healthRPC('log',{p_client:client});if(data?.client_id!==client||!Array.isArray(data.issues)||!Array.isArray(data.history))throw Error();next={client,status:'ready',data,at:Date.now()};}
  catch{next={client,status:'error',data:null,at:Date.now()};}
- if(ask!==logAsk||C.account?.user_id!==who)return;log=next;paint();
+ if(ask!==logAsk||C.account?.user_id!==who)return;log=next;paint();startNew();
 }
+// "Report a problem" on the Coach tab opens the form at once, unless a problem is already listed: that one may only need an update.
+function startNew(){if(!wantNew||log.client!==wantNew||log.status!=='ready')return;wantNew='';if(!isCoach()&&document.querySelector('#main [data-health-root]')&&!log.data.issues.some(i=>i.status==='current'))entryForm('report');}
 function loadBoard(force=false,maxAge=30000){
  if(!isCoach()||!on())return Promise.resolve();
  if(boardRun&&!force)return boardRun;
@@ -122,6 +124,7 @@ const root=(client,view)=>`<div data-health-root data-client="${e(client)}" data
 // The client's page (26-portal.js puts the heading above it). Drawn at once; the log follows.
 function page(client){
  const view=isCoach()?'preview':'client';
+ if(/^#\/health\?new=1$/.test(location.hash)){history.replaceState(null,'','#/health');if(view==='client'){wantNew=client;setTimeout(startNew,0);}}
  if(log.client!==client||log.status==='error'||log.status==='idle'||log.status==='ready'&&Date.now()-log.at>15000)setTimeout(()=>{if(document.querySelector('#main [data-health-root]')?.dataset.client===client)loadLog(client);},0);
  return `<div class="stack section">${safety()}${fromCheckin?`<div class="actions"><a class="btn" href="#/checkins">${icon('back')}${e(t('Back to your check-in'))}</a></div>`:''}<p class="caption">${e(t(view==='preview'?'You are viewing the client’s page. Open the health log from Clients to add or mark an entry.':'Your intake questionnaire stays as you sent it. Changes since then belong here.'))}</p>${root(client,view)}</div>`;
 }
@@ -135,6 +138,10 @@ function openClient(client){
  return loadLog(client);
 }
 
+// A choice that is one tap for the client: every answer in sight, nothing chosen beforehand. The rarer ones are behind "More".
+const chip=(name,k,label,value)=>`<label class="tap-chip"><input type="radio" name="${name}" value="${e(k)}" ${k===value?'checked':''} required><span>${e(t(label))}</span></label>`;
+function chips(label,name,value,map,first=Object.keys(map)){const rest=Object.keys(map).filter(k=>!first.includes(k));return `<fieldset class="chips full"><legend>${e(t(label))}</legend><div>${first.map(k=>chip(name,k,map[k],value)).join('')}</div>${rest.length?`<details ${rest.includes(value)?'open':''}><summary>${e(t('More'))}</summary><div>${rest.map(k=>chip(name,k,map[k],value)).join('')}</div></details>`:''}</fieldset>`;}
+const COMMON=['neck','shoulder','lower_back','hip','knee','ankle_foot'];
 // --- Forms ------------------------------------------------------------------------------------------------------------
 const issue=id=>log.data?.issues.find(i=>i.id===id);
 const formOf=(kind,data,inner,submit)=>`<form data-form="${kind}" ${Object.entries(data).map(([k,v])=>`data-${k}="${e(v)}"`).join(' ')}>${inner}<p class="form-error" role="alert"></p><div class="form-actions">${btn('health-back',e(t('Cancel')))}<button class="btn primary" type="submit">${e(t(submit))}</button></div></form>`;
@@ -143,7 +150,7 @@ function entryForm(mode,i){
  const ask=!coach&&!log.data.consent?`<fieldset class="health-consent"><legend>${e(t('Your consent'))}</legend>${words.draft?tag(t('DRAFT · for legal review'),'warning'):''}<label class="check-label"><input type="checkbox" name="consent" value="${lang}" required><span data-no-translate lang="${lang}">${e(words[lang])}</span></label><p class="caption">${e(t('You are asked once. The wording, language and date are saved.'))}</p></fieldset>`:'';
  U.modal(t(mode==='report'?(coach?'Add a problem':'Report a problem'):mode==='return'?'It’s back':'Change this entry'),
   (coach?(mode==='report'?`<p class="caption">${e(t('The client sees this entry, marked “Added by coach”.'))}</p>`:''):safety())+(mode==='return'?`<p class="section">${e(t('The same entry opens again. Describe how it is now.'))}</p>`:'')
-  +formOf('health-entry',{mode,client:log.client,id:i?.id||crypto.randomUUID(),version:i?.version||0},`<div class="form-grid section">${select(t('What is it?'),'type',v.type,pick(TYPE),'required')}${select(t('Body area'),'area',v.area,pick(AREA),'required')}${select(t('Side'),'side',v.side,pick(SIDE),'required')}${field(t('When did it start?'),'started_on',v.started_on,'date',`required max="${today()}"`)}${select(t('Effect on training'),'effect',v.effect,pick(EFFECT),'required')}${area(t('Note · optional, up to 2,000 characters'),'note',v.note,'maxlength="2000" dir="auto"')}</div>${ask}`,mode==='report'?(coach?'Add to the health log':'Send to your coach'):mode==='return'?'Reopen this entry':'Save changes'));
+  +formOf('health-entry',{mode,client:log.client,id:i?.id||crypto.randomUUID(),version:i?.version||0},`<div class="form-grid section">${coach?select(t('What is it?'),'type',v.type,pick(TYPE),'required')+select(t('Body area'),'area',v.area,pick(AREA),'required')+select(t('Side'),'side',v.side,pick(SIDE),'required'):chips('What is it?','type',v.type,TYPE)+chips('Body area','area',v.area,AREA,COMMON)+chips('Side','side',v.side,SIDE)}${field(t('When did it start?'),'started_on',v.started_on,'date',`required max="${today()}"`)}${coach?select(t('Effect on training'),'effect',v.effect,pick(EFFECT),'required'):chips('Effect on training','effect',v.effect,EFFECT)}${area(t('Note · optional, up to 2,000 characters'),'note',v.note,'maxlength="2000" dir="auto"')}</div>${ask}`,mode==='report'?(coach?'Add to the health log':'Send to your coach'):mode==='return'?'Reopen this entry':'Save changes'));
 }
 // Back to where the change was made, with what the server now holds.
 function after(client){

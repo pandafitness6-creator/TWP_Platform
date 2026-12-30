@@ -79,6 +79,24 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .target-list>div:first-child { border-top:0; }
 .target-list dd { margin:0; font-weight:700; text-align:end; }
 .progress-photos .panel-head .btn { flex:none; min-height:48px; padding-inline:var(--space-4); border:1px solid var(--line); font-size:1rem; }
+.one-contact .chat-sidebar { display:none; }
+.one-contact .chat-layout { grid-template-columns:minmax(0,1fr); }
+@media (pointer:coarse) { .chat-composer .caption { display:none; } }
+.tab-rows.is-tiles { grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:var(--space-2); padding:0; border:0; background:none; box-shadow:none; margin-bottom:var(--space-4); }
+.is-tiles .tab-row { flex-direction:column; justify-content:center; gap:var(--space-1); min-height:92px; padding:var(--space-2); border:1px solid var(--line); border-radius:var(--radius); background:var(--surface-1); text-align:center; position:relative; }
+.is-tiles .tab-row>span { flex:none; max-width:100%; }
+.is-tiles .tab-row strong { font-size:.9375rem; line-height:1.25; }
+.is-tiles .tab-row small,.is-tiles .tab-row>.icon:last-child { display:none; }
+.is-tiles .tab-mark { position:absolute; top:-10px; inset-inline-end:8px; background:var(--warning); color:#1c1503; }
+.chips { min-width:0; margin:0; padding:0; border:0; }
+.chips legend { padding:0; margin-bottom:var(--space-2); font-size:1rem; font-weight:650; }
+.chips>div,.chips details>div { display:flex; flex-wrap:wrap; gap:var(--space-2); }
+.chips summary { display:flex; align-items:center; min-height:48px; font-size:1rem; font-weight:650; cursor:pointer; }
+.tap-chip { position:relative; display:inline-flex; }
+.tap-chip input { position:absolute; inset:0; width:100%; height:100%; margin:0; opacity:0; cursor:pointer; }
+.tap-chip span { display:inline-flex; align-items:center; min-height:48px; padding:var(--space-2) var(--space-4); border:1px solid #435155; border-radius:var(--radius-pill); background:var(--surface-2); font-size:1rem; line-height:1.3; }
+.tap-chip input:checked+span { border-color:var(--green); background:#213424; color:#d0fac5; font-weight:700; }
+.tap-chip input:focus-visible+span { outline:2px solid var(--green); outline-offset:2px; }
 .eat-meals { padding-block:0; margin-bottom:var(--space-5); }
 .meal-day-tabs .tab-mark { margin-inline-start:var(--space-2); }
 .session-breadcrumb { padding:0; }
@@ -96,10 +114,25 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .tab-photo .guide-mark~*,.eat-photo .guide-mark~* { display:none; }
 @media (min-width:640px) { .moved-note .btn { width:auto; } }
 @media (max-width:768px) {
+ /* The conversation fills what is left of the screen: the box to write in is in sight, above the tabs. */
+ body:not(.coach-view)[data-page=messages] .one-contact .chat-pane { max-height:none; min-height:360px; height:calc(100dvh - 340px - env(safe-area-inset-bottom)); }
+ body:not(.coach-view)[data-page=messages] .one-contact .chat-log { height:auto; min-height:120px; flex:1; }
+ body:not(.coach-view)[data-page=messages] .one-contact .chat-header { padding:var(--space-3) var(--space-4); }
+ body:not(.coach-view)[data-page=messages] .one-contact .chat-composer { padding:var(--space-3) var(--space-4) var(--space-2); }
+ body:not(.coach-view)[data-page=messages] .one-contact .chat-composer textarea { min-height:56px; font-size:1rem; }
+ body:not(.coach-view)[data-page=messages] .one-contact .chat-composer .btn { min-height:56px; font-size:1rem; }
+ body:not(.coach-view)[data-page=messages] .one-contact .chat-status { min-height:0; padding:0 var(--space-4) var(--space-2); }
+ body:not(.coach-view) .chat-message p { font-size:1rem; }
+ body:not(.coach-view) .chat-message time { font-size:.875rem; }
  body:not(.coach-view) #main :is(.caption,small,table,.tag) { font-size:.875rem; }
- body:not(.coach-view) #main :is(.panel,.details) .btn { min-height:48px; min-width:48px; font-size:1rem; }
+ body:not(.coach-view) #main .btn:not(.page-main) { min-height:48px; min-width:48px; font-size:1rem; }
  body:not(.coach-view) #main .weight-summary>div>span,body:not(.coach-view) #main .progress-chart :is(span,strong,small,p),body:not(.coach-view) #main .measurement-delta,body:not(.coach-view) #main .ring-label,body:not(.coach-view) #main th,body:not(.coach-view) #main .milestone-tile span { font-size:.875rem; }
  body:not(.coach-view) #main :is(.panel-head a,.text-link) { display:inline-flex; align-items:center; min-height:48px; font-size:1rem; }
+ body:not(.coach-view) #main :is(.eyebrow,.learning-count,.form-save-state,.rating-labels span,.program-facts,.program-facts span,dt,.pagination span,.type-chip span,.exercise-description,.avatar,.experience-segments button span,legend,.developer-credit,.developer-credit :is(strong,a)),body:not(.coach-view)[data-page=cardio] #main .panel p { font-size:.875rem; }
+ body:not(.coach-view) #main :is(.icon-btn,.type-chip,[data-action=filter-clear]) { min-width:48px; min-height:48px; }
+ body:not(.coach-view) #main :is([data-action=filter-clear],[role=tab]),body:not(.coach-view) #main :is([data-action=filter-clear],[role=tab]) span { font-size:.875rem; }
+ body:not(.coach-view) #main .exercise-open { min-height:48px; }
+ body:not(.coach-view) #main .developer-credit a { display:inline-flex; align-items:center; min-height:48px; }
  body:not(.coach-view) #main .history-axis span,body:not(.coach-view) #main .history-bar strong { font-size:.875rem; }
  body:not(.coach-view) #main .chart-point-list table { min-width:0; }
  body:not(.coach-view) #main summary { min-height:48px; font-size:1rem; }
@@ -123,6 +156,7 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
  body:not(.coach-view) .field input:not([type=checkbox],[type=radio]),body:not(.coach-view) .field select,body:not(.coach-view) .field textarea,body:not(.coach-view) .select-trigger { min-height:48px; font-size:1rem; }
  body:not(.coach-view) .field>span:first-child,body:not(.coach-view) .check-label { font-size:1rem; }
  body:not(.coach-view) .check-label { min-height:48px; }
+ body:not(.coach-view) #modal [data-action=close] { width:48px; height:48px; min-width:48px; min-height:48px; }
  body:not(.coach-view) .modal-body .btn,body:not(.coach-view) .form-actions .btn { min-height:48px; font-size:1rem; }
  body:not(.coach-view) .modal-body .caption { font-size:.875rem; }
  /* The pages behind a tab: their name at the top, without the tall picture. */
