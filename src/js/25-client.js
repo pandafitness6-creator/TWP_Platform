@@ -130,10 +130,11 @@ function page(id,tools,part=''){
  O.load();
  const pack=kit.state().packages.find(p=>p.id===c.package_id),last=mine('checkins')[0],names=[['program_id','programs'],['nutrition_id','nutrition_plans']].map(([k,list],i)=>pack?.features.includes(i?'nutrition':'training')&&kit.state()[list].find(p=>p.id===c[k])?.name).filter(Boolean);
  const sub={plans:names.join(' · ')||t('No plan yet'),progress:last?t('Last check-in')+': '+word(date(last.week)):t('No check-ins yet.'),health:word(kit.intakeLabel(c)),access:(pack?.name||'')+' · '+(O.ends(c)||t('No end date')),notes:t('Only you see these'),more:t('Contact, messages, invoices and login')};
+ // "Intake not finished" is in the line under the reasons already.
  // After a refresh of the page, the parts that are open are asked for again.
  setTimeout(()=>{if(shown===id&&document.querySelector('#main [data-client-page]'))for(const x of open)start(x);},0);
  return `<div class="client-page" data-client-page="${e(id)}"><div class="page-top"><div><h1 data-no-translate dir="auto">${e(c.name)}</h1><p data-no-translate><bdi>${e(pack?.name||'')}</bdi> · ${e(word(c.status))}</p></div></div>
-<ul class="client-reasons" data-no-translate>${O.why(c,kit).map(x=>`<li data-why="${e(x.key||x.group||'')}">${O.dot(x.tone)}<span>${e(x.text)}</span>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}"`):''}</li>`).join('')}</ul><div class="client-status">${kit.intakeState(c)}${PandaHealth.warning([id],'row')}</div>
+<ul class="client-reasons" data-no-translate>${O.why(c,kit).filter(x=>!x.unfinished).map(x=>`<li data-why="${e(x.key||x.group||'')}">${O.dot(x.tone)}<span>${e(x.text)}</span>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}"`):''}</li>`).join('')}</ul><div class="client-status">${kit.intakeState(c)}${PandaHealth.warning([id],'row')}</div>
 <div class="client-actions" data-no-translate>${O.message(c,true)}${O.whatsapp(c)}</div>${PARTS.map(([k,title,ic])=>`<details class="panel client-part" data-client-part="${k}" ${open.has(k)?'open':''}><summary><span class="summary-symbol" aria-hidden="true">${icon(ic)}</span><span class="summary-copy" data-no-translate><strong>${e(t(title))}</strong><small>${e(sub[k])}</small></span></summary><div class="client-part-body" data-part-body>${open.has(k)?draw(k):''}</div></details>`).join('')}</div>`;
 }
 async function saveNotes(form,id,text){

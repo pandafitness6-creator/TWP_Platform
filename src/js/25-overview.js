@@ -115,7 +115,7 @@ function entry(c,f){
  const rest=(tone,text,group='')=>({c,l,key:'',group,tone,text});
  if(!coached(c))return rest('none',t(c.status==='archived'?'Archived':'Paused'),c.status);
  const open=PandaIntake.unfinished(PandaIntake.find(f.s,c.id),c);
- if(open&&(!l||l.why!=='on_track'))return rest('new',t('Intake not finished'),l?.colour==='new'?'new':'');
+ if(open&&(!l||l.why!=='on_track'))return {...rest('new',t('Intake not finished'),l?.colour==='new'?'new':''),unfinished:true};
  if(!l)return rest('none',board.status==='ready'||board.status==='missing'||!isCoach()?t(c.status==='onboarding'?'Still being set up':'Active'):t('Checking…'));
  if(l.colour==='new')return rest('new',reason(l,c).split(' · ')[0],'new');
  if(l.why==='on_track')return rest('green',fill('On track: {n}% this week',l.average),'on_track');

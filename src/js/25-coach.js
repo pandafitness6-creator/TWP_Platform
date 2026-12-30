@@ -78,17 +78,20 @@ document.addEventListener('change',event=>{
  const el=event.target;if(el.name!=='package_id'||!el.closest('[data-form="client-new"]'))return;
  const box=el.form.elements.namedItem('access_expires_on'),next=lengthOf(PandaServices.get().packages.find(p=>p.id===el.value));if(box.value===box.dataset.fromPackage)box.value=next;box.dataset.fromPackage=next;
 });
+// The first plans are the standard ones, as for a client from the website. Without them: a published plan nobody follows, so
+// that a new client is not given a plan (and a name in it) that was written for someone else.
+function firstPlan(rows,usual,field,clients){const out=rows.filter(p=>p.status==='published');return (out.find(p=>p.id===usual)||out.find(p=>!clients.some(c=>c[field]===p.id))||out[0])?.id;}
 // The new client starts without measurements; the intake fills them in (migration 046). phone: already checked.
 async function saveClient(d,phone){
- const s=PandaServices.get(),C=window.PandaCloud,plan=(rows,ok=()=>true)=>rows.find(p=>p.status==='published'&&ok(p))?.id,program=plan(s.programs,p=>p.plan_type!=='cardio'),nutrition=plan(s.nutrition_plans),today=PandaSeed.day();
+ const s=PandaServices.get(),C=window.PandaCloud,usual=C.blankProfile(),program=firstPlan(s.programs.filter(p=>p.plan_type!=='cardio'),usual.program_id,'program_id',s.clients),nutrition=firstPlan(s.nutrition_plans,usual.nutrition_id,'nutrition_id',s.clients),today=PandaSeed.day();
  if(!program||!nutrition)throw Error(t('Publish one training plan and one nutrition plan first.'));
  const end=d.access_expires_on||'';if(end&&!PandaServices.validDate(end))throw Error(t('Choose the date on which access ends.'));
- const c={...C.blankProfile(),id:PandaServices.id('client'),name:d.name.trim(),email:(d.email||'').trim(),age:null,height:null,weight:null,goal_weight:null,package_id:d.package_id,program_id:program,nutrition_id:nutrition,start_date:today,end_date:end>today?end:PandaSeed.day(84),...(end?{access_expires_on:end}:{}),...(phone?{phone}:{})};
+ const c={...usual,id:PandaServices.id('client'),name:d.name.trim(),email:(d.email||'').trim(),age:null,height:null,weight:null,goal_weight:null,package_id:d.package_id,program_id:program,nutrition_id:nutrition,start_date:today,end_date:end>today?end:PandaSeed.day(84),...(end?{access_expires_on:end}:{}),...(phone?{phone}:{})};
  if(!PandaServices.online){await PandaServices.entity('clients',c);return {id:c.id};}
  const password=C.generatePassword(),made=await C.createClient(c,d.login_username,password);let warning='';
  if(c.email)try{await C.setRecoveryEmail(made.user_id,c.email);}catch{warning=t('The client was added, but the email for password links was not saved. Set it on the client page under More.');}
  return {id:made.user_id,username:made.username,password,warning};
 }
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,tabOf,links,back,plans,choose,library,menu,top,list,button,count,addClient,saveClient};
+return {AR,t,tabOf,links,back,plans,choose,library,menu,top,list,button,count,addClient,saveClient,firstPlan};
 })();

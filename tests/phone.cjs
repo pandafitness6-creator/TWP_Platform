@@ -75,6 +75,8 @@ async function menu(page,name,language,at){
   for(const row of rows){
    await tap(page,`#main .tab-rows :is(a[href="#/${row}"],a[href^="#/${row}?"])`);await page.until(`PandaPortal.getRoute()==='${row}'&&!!document.querySelector('.tab-back a')`,at(row));await size('.tab-back',row);
    assert.deepEqual(await page.eval("[...document.querySelectorAll('#mobile-nav [aria-current=page]')].map(a=>a.getAttribute('href').slice(2))"),[tab],at(row+' keeps its tab marked'));
+   // "Report a problem" opens its form by itself, over the page, unless a problem is on the list: close it first, as a person has to.
+   if(row==='health'){await page.until("document.querySelector('#modal').open||!!document.querySelector('#main .health-card')",at('the form or the list'));await page.eval('new Promise(done=>{addEventListener("popstate",()=>done(true),{once:true});setTimeout(()=>done(true),400);PandaUI.close();})');}
    await tap(page,'.tab-back a');await page.until(`PandaPortal.getRoute()==='${tab}'`,at('back from '+row));
   }
  }
