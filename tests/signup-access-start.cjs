@@ -157,6 +157,11 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
 
  // Coach-created clients (no website signup) are unaffected.
  const p=await plans(db,'coaching');
+ // The coach's short form leaves age, height, weight and goal weight empty; a value out of range is still refused.
+ const short={...profile('pending',p),age:null,height:null,weight:null,goal_weight:null,goal:'',access_expires_on:undefined},quick=await accounts(COACH,{action:'create_client',username:'coach.short',password:'coach-start-password-1',profile:short});
+ assert.equal(quick.status,200,JSON.stringify(quick.body));assert.deepEqual((({age,height,weight,goal_weight,status})=>[age,height,weight,goal_weight,status])((await record(db,'clients',quick.body.user_id)).data),[null,null,null,null,'onboarding']);
+ for(const bad of [{age:12},{height:20},{weight:'70'},{goal_weight:undefined}]){const r=await accounts(COACH,{action:'create_client',username:'coach.bad',password:'coach-start-password-1',profile:{...short,...bad}});assert.equal(r.status,400);assert.match(r.body.error,/age, height and weight/);}
+ pass('A coach can add a client without age, height, weight and goal weight (the intake asks for them); a wrong value is still refused');
  const created=await accounts(COACH,{action:'create_client',username:'coach.made',password:'coach-start-password-1',profile:{...profile('pending',p),access_expires_on:undefined}});
  assert.equal(created.status,200,JSON.stringify(created.body));const e=created.body.user_id;
  const eRecord=async()=>JSON.stringify(await record(db,'clients',e)),eBefore=await eRecord();

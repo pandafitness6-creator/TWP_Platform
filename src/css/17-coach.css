@@ -40,3 +40,5 @@
 .form-fold { border-top:1px solid var(--line); }
 .form-fold>summary { min-height:56px; font-size:1rem; }
 .form-fold>.form-grid { padding-bottom:var(--space-5); }
+.client-new .caption { margin-block:calc(var(--space-2)*-1) 0; font-size:.875rem; }
+.client-new [data-access-expiry] .actions { margin-top:var(--space-3); }

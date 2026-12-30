@@ -10,7 +10,10 @@ const AR={
  'Create plan':'إنشاء خطة','What kind of plan?':'ما نوع الخطة؟','Training plan':'خطة تدريب','Cardio plan':'خطة كارديو','Nutrition plan':'خطة تغذية','Supplement template':'قالب مكملات',
  'Training':'التدريب','Cardio':'الكارديو','Nutrition':'التغذية','Supplements':'المكملات','Client plans and templates':'خطط العملاء والقوالب','Calorie calculator':'حاسبة السعرات','Calories and macros for a client':'السعرات والمغذيات لعميل','Drafts':'مسودات',
  'Exercises':'التمارين','Cardio exercises':'تمارين الكارديو','Recipes':'الوصفات','Foods':'الأطعمة','Guides and content':'الأدلة والمحتوى','Articles':'المقالات','Need a fiber value':'تحتاج قيمة الألياف','Supplement references':'مراجع المكملات','What each supplement is for':'الغرض من كل مكمل',
- 'Profile and settings':'الملف الشخصي والإعدادات','Coach account':'حساب المدرب','Packages':'الباقات','What each package includes':'ما تشمله كل باقة','Invoices':'الفواتير','Create, edit and print':'إنشاء وتعديل وطباعة','Contact details':'بيانات التواصل','What your clients see':'ما يراه عملاؤك','Settings':'الإعدادات','Account, notifications and data':'الحساب والإشعارات والبيانات'
+ 'Profile and settings':'الملف الشخصي والإعدادات','Coach account':'حساب المدرب','Packages':'الباقات','What each package includes':'ما تشمله كل باقة','Invoices':'الفواتير','Create, edit and print':'إنشاء وتعديل وطباعة','Contact details':'بيانات التواصل','What your clients see':'ما يراه عملاؤك','Settings':'الإعدادات','Account, notifications and data':'الحساب والإشعارات والبيانات',
+ 'Add a client':'إضافة عميل','Full name':'الاسم الكامل','Username for signing in':'اسم المستخدم لتسجيل الدخول','Letters and numbers, no spaces.':'حروف إنجليزية وأرقام بلا مسافات.','Package':'الباقة','Access ends on':'ينتهي الوصول في','No end date':'بدون تاريخ انتهاء','1 month':'شهر واحد','3 months':'3 أشهر','6 months':'6 أشهر','12 months':'12 شهراً','The length of the package, from today. Empty means no end.':'مدة الباقة بدءاً من اليوم. اتركه فارغاً لعدم وجود نهاية.',
+ 'Email · optional':'البريد الإلكتروني · اختياري','If they forget the password, the link for a new one goes to this address.':'إذا نسي العميل كلمة المرور، يُرسل رابط كلمة المرور الجديدة إلى هذا العنوان.','WhatsApp number · optional':'رقم واتساب · اختياري','With the country code. It gives you a WhatsApp button for this client.':'مع رمز الدولة. يظهر لك زر واتساب لهذا العميل.',
+ 'The client answers the rest in the intake: age, height, weight, goal and health. Plans and targets are on the client page.':'يجيب العميل عن الباقي في الاستبيان: العمر والطول والوزن والهدف والصحة. الخطط والأهداف في صفحة العميل.','Add client':'إضافة العميل','The client was added, but the email for password links was not saved. Set it on the client page under More.':'تمت إضافة العميل، لكن لم يُحفظ بريد روابط كلمة المرور. أضفه في صفحة العميل ضمن المزيد.','Choose the date on which access ends.':'اختر تاريخ انتهاء الوصول.','Publish one training plan and one nutrition plan first.':'انشر خطة تدريب وخطة تغذية أولاً.'
 };
 const arabic=()=>window.PandaExperience?.get().language==='ar',t=x=>arabic()?AR[x]||x:x;
 const TABS=[['coach','Overview','home'],['clients','Clients','user'],['messages','Messages','messages'],['all-plans','Plans','workouts'],['sources','Library','library']];
@@ -48,6 +51,36 @@ function library(s,exercises){
 function menu(x){
  PandaTabs.menu({...x,initials:'',name:'',title:()=>t('Coach account'),list:()=>[['packages','Packages','What each package includes','crown'],['invoices','Invoices','Create, edit and print','download'],['contact','Contact details','What your clients see','info'],['settings','Settings','Account, notifications and data','settings']].map(([r,label,sub,ic])=>[r,t(label),t(sub),ic])});
 }
+
+// --- "Add client": only what the client cannot answer ---------------------------------------------------------------------------
+// Everything else is in the intake or on the client page (25-client.js), and stays editable there.
+const X=()=>window.PandaCloud.expiry,zone=()=>X().defaultZone(PandaServices.get().brand);
+// The last day of access, as for a client from the website: 4 weeks are 28 days, today included.
+const lengthOf=pack=>pack?X().addDays(X().localDay(zone()),pack.weeks*7-1):'';
+function addClient(){
+ const s=PandaServices.get(),packs=s.packages.filter(p=>!p.archived),online=PandaServices.online,hint=x=>`<p class="caption full">${e(t(x))}</p>`,f=(label,name,type,extra,value='')=>U.field(t(label),name,value,type,extra);
+ U.modal(t('Add a client'),`<form data-form="client-new" class="client-new" data-no-translate><div class="form-grid">${f('Full name','name','text','required maxlength="80" autocomplete="off" dir="auto"')}
+${online?f('Username for signing in','login_username','text','required minlength="3" maxlength="32" pattern="[a-zA-Z0-9][a-zA-Z0-9._\\-]{2,31}" autocomplete="off" autocapitalize="none" spellcheck="false" dir="ltr"')+hint('Letters and numbers, no spaces.'):''}
+${U.select(t('Package'),'package_id',packs[0]?.id,packs.map(p=>[p.id,p.name]))}<div class="full" data-access-expiry>${f('Access ends on','access_expires_on','date',`min="${X().localDay(zone())}" max="2100-12-31" data-from-package="${lengthOf(packs[0])}"`,lengthOf(packs[0]))}<div class="actions">${[[1,'1 month'],[3,'3 months'],[6,'6 months'],[12,'12 months']].map(([m,label])=>U.btn('access-months',e(t(label)),false,`data-months="${m}" data-saved=""`)).join('')}${U.btn('access-clear',e(t('No end date')))}</div></div>${hint('The length of the package, from today. Empty means no end.')}
+${f('Email · optional','email','email','maxlength="160" autocomplete="off" dir="ltr"')}${hint('If they forget the password, the link for a new one goes to this address.')}${f('WhatsApp number · optional','phone','tel','maxlength="24" placeholder="+971 50 123 4567" autocomplete="off" dir="ltr"')}${hint('With the country code. It gives you a WhatsApp button for this client.')}</div>
+<p class="caption section">${e(t('The client answers the rest in the intake: age, height, weight, goal and health. Plans and targets are on the client page.'))}</p><p class="form-error" role="alert"></p><div class="form-actions"><button class="btn primary" type="submit">${e(t('Add client'))}</button></div></form>`);
+}
+// Another package, another length: only while the coach has not chosen a date.
+document.addEventListener('change',event=>{
+ const el=event.target;if(el.name!=='package_id'||!el.closest('[data-form="client-new"]'))return;
+ const box=el.form.elements.namedItem('access_expires_on'),next=lengthOf(PandaServices.get().packages.find(p=>p.id===el.value));if(box.value===box.dataset.fromPackage)box.value=next;box.dataset.fromPackage=next;
+});
+// The new client starts without measurements; the intake fills them in (migration 046). phone: already checked.
+async function saveClient(d,phone){
+ const s=PandaServices.get(),C=window.PandaCloud,plan=(rows,ok=()=>true)=>rows.find(p=>p.status==='published'&&ok(p))?.id,program=plan(s.programs,p=>p.plan_type!=='cardio'),nutrition=plan(s.nutrition_plans),today=PandaSeed.day();
+ if(!program||!nutrition)throw Error(t('Publish one training plan and one nutrition plan first.'));
+ const end=d.access_expires_on||'';if(end&&!PandaServices.validDate(end))throw Error(t('Choose the date on which access ends.'));
+ const c={...C.blankProfile(),id:PandaServices.id('client'),name:d.name.trim(),email:(d.email||'').trim(),age:null,height:null,weight:null,goal_weight:null,package_id:d.package_id,program_id:program,nutrition_id:nutrition,start_date:today,end_date:end>today?end:PandaSeed.day(84),...(end?{access_expires_on:end}:{}),...(phone?{phone}:{})};
+ if(!PandaServices.online){await PandaServices.entity('clients',c);return {id:c.id};}
+ const password=C.generatePassword(),made=await C.createClient(c,d.login_username,password);let warning='';
+ if(c.email)try{await C.setRecoveryEmail(made.user_id,c.email);}catch{warning=t('The client was added, but the email for password links was not saved. Set it on the client page under More.');}
+ return {id:made.user_id,username:made.username,password,warning};
+}
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,tabOf,links,back,plans,choose,library,menu,top,list,button,count};
+return {AR,t,tabOf,links,back,plans,choose,library,menu,top,list,button,count,addClient,saveClient};
 })();

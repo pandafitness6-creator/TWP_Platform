@@ -73,7 +73,9 @@ Deno.serve(async req => {
       passwordCheck(body.password);
       const p = body.profile;
       if (!p || typeof p.name !== 'string' || !p.name.trim() || p.name.length>80) throw new Error('Enter the client’s full name.');
-      if (![p.age,p.height,p.weight,p.goal_weight].every(Number.isFinite) || p.age<16 || p.age>100 || p.height<100 || p.height>250 || p.weight<20 || p.weight>400 || p.goal_weight<20 || p.goal_weight>400) throw new Error('Check the client’s age, height and weight.');
+      // Empty (null) is allowed: the client answers these in the intake. The database asks for them before "active".
+      const within = (v: unknown, lo: number, hi: number) => v === null || (typeof v === 'number' && v >= lo && v <= hi);
+      if (!within(p.age,16,100) || !within(p.height,100,250) || !within(p.weight,20,400) || !within(p.goal_weight,20,400)) throw new Error('Check the client’s age, height and weight.');
       const existing = await request('/rest/v1/panda_accounts?username=eq.'+encodeURIComponent(username)+'&select=user_id');
       if (existing.length) throw new Error('This username is already in use.');
       const created = await request('/auth/v1/admin/users','POST',{email:username+'@'+domain,password:body.password,email_confirm:true});

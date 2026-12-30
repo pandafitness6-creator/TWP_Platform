@@ -300,8 +300,8 @@ async function ui(html,pass,reference){
   w.PandaCloud.demo();await w.PandaServices.commit(s=>{s.preferences.role='coach';for(const c of s.checkins)c.status='reviewed';},'Opened coach workspace');w.location.hash='/clients';w.PandaPortal.render();await tick(50);
   const [a,b]=w.PandaServices.get().clients.map(c=>c.id),row=cid=>$(`[data-client-row="${cid}"]`),list=async()=>{w.location.hash='#/clients';await until(()=>row(a),'the list');},client=cid=>w.PandaServices.get().clients.find(c=>c.id===cid);
   const edit=async cid=>{await clientPage(w,cid);$(`#main [data-action="client-edit"][data-id="${cid}"]`).click();await tick(50);},save=async()=>{$('#modal form').dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));await tick(200);};
-  $('[data-action="client-new"]').click();await tick(50);
-  assert.equal($('#modal [name="country_search"]').value,'Sri Lanka');assert.equal($('#modal [name="timezone"]').value,'Asia/Colombo');assert.match($('#modal .access-zone-fixed').textContent,/Sri Lanka, Colombo \(UTC\+5:30\)/);
+  // A new client: the quick lengths work in the short form too. Country and time zone are on the client's page.
+  $('[data-action="client-new"]').click();await tick(50);assert(!$('#modal [name="country_search"]'));$('#modal [data-action="access-months"][data-months="3"]').click();await tick();assert.equal($('#modal [name="access_expires_on"]').value,x.addMonths(zoneDay('Asia/Colombo'),3));$('#modal [data-action="access-clear"]').click();await tick();assert.equal($('#modal [name="access_expires_on"]').value,'');
   w.document.querySelector('#modal').close();
   assert.match(row(a).textContent,/no end date/);
   await edit(a);assert.equal($('#modal [name="country_search"]').value,'');assert.match($('#modal .access-zone-fixed').textContent,/Default · Colombo \(UTC\+5:30\)/);
@@ -327,7 +327,7 @@ async function ui(html,pass,reference){
   const steps=w.PandaAttention.derive(w.PandaServices.get(),w.PandaSeed.day()).items.filter(i=>i.id.startsWith('access:')).map(i=>i.title).join('|');
   assert.match(steps,/Access ended for/);assert.match(steps,/Access ending soon for/);
   assert.deepEqual(t.errors,[]);t.close();}
- pass('Coach form: country first (default Sri Lanka), zones by city for multi-zone countries, manual override, end sentence, quick lengths and renewal; list colours and next steps per client timezone');
+ pass('Coach form: country first, zones by city for multi-zone countries, manual override, end sentence, quick lengths and renewal; list colours and next steps per client timezone');
 }
 // The coach's page of one client with every part open, wherever a button on it is.
 async function clientPage(w,id){

@@ -1128,6 +1128,24 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Create, edit and print" → `إنشاء وتعديل وطباعة`
   - "What your clients see" → `ما يراه عملاؤك`
   - "Account, notifications and data" → `الحساب والإشعارات والبيانات`
+  - "Add a client" → `إضافة عميل`
+  - "Full name" → `الاسم الكامل`
+  - "Username for signing in" → `اسم المستخدم لتسجيل الدخول`
+  - "Letters and numbers, no spaces." → `حروف إنجليزية وأرقام بلا مسافات.`
+  - "1 month" → `شهر واحد`
+  - "3 months" → `3 أشهر`
+  - "6 months" → `6 أشهر`
+  - "12 months" → `12 شهراً`
+  - "The length of the package, from today. Empty means no end." → `مدة الباقة بدءاً من اليوم. اتركه فارغاً لعدم وجود نهاية.`
+  - "Email · optional" → `البريد الإلكتروني · اختياري`
+  - "If they forget the password, the link for a new one goes to this address." → `إذا نسي العميل كلمة المرور، يُرسل رابط كلمة المرور الجديدة إلى هذا العنوان.`
+  - "WhatsApp number · optional" → `رقم واتساب · اختياري`
+  - "With the country code. It gives you a WhatsApp button for this client." → `مع رمز الدولة. يظهر لك زر واتساب لهذا العميل.`
+  - "The client answers the rest in the intake: age, height, weight, goal and health. Plans and targets are on the client page." → `يجيب العميل عن الباقي في الاستبيان: العمر والطول والوزن والهدف والصحة. الخطط والأهداف في صفحة العميل.`
+  - "Add client" → `إضافة العميل`
+  - "The client was added, but the email for password links was not saved. Set it on the client page under More." → `تمت إضافة العميل، لكن لم يُحفظ بريد روابط كلمة المرور. أضفه في صفحة العميل ضمن المزيد.`
+  - "Choose the date on which access ends." → `اختر تاريخ انتهاء الوصول.`
+  - "Publish one training plan and one nutrition plan first." → `انشر خطة تدريب وخطة تغذية أولاً.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

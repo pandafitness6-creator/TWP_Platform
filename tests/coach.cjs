@@ -82,6 +82,34 @@ const PARTS={
   await t.go('#/clients');await t.go('#/client?id='+P+'&part=access',()=>t.$('[data-client-part="access"][open]'));assert.equal(t.all('[data-client-part][open]').length,1);
   t.$('[data-client-part="access"]').open=false;await tick(50);await t.w.PandaPortal.render();await tick(50);assert.equal(t.all('[data-client-part][open]').length,0,'closed stays closed');
   pass('Client page: six parts hold everything the old list and page had; "Edit" opens one dialog, folded into sections, at the right one, with every field; an address can name the part to open');
+ },
+ // "Add client" asks for six things; the intake asks the client for the rest, and every other field is on the client page.
+ async add(t,pass,{db}){
+  const NEW='00000000-0000-4000-9500-0000000000aa',sent=[],mail=[],one=async id=>(await db.query("select data from panda_records where kind='clients' and id=$1",[id])).rows[0].data;let mailOk=true;
+  t.answer(async(p,body)=>{
+   if(p.endsWith('/panda-accounts')&&body.action==='create_client'){sent.push(body);const uid=NEW.slice(0,-1)+sent.length;await db.query('insert into auth.users(id) values($1)',[uid]);await db.query('select panda_register_client($1,$2,$3)',[uid,body.username,JSON.stringify({...body.profile,id:uid})]);return [200,{ok:true,user_id:uid,username:body.username}];}
+   if(p.endsWith('/rpc/panda_set_recovery_email')){mail.push(body);return mailOk?[200,{email:body.p_email,source:'coach'}]:[400,{message:'Another client already uses this recovery email.'}];}
+  });
+  const open=async()=>{await t.go('#/clients');await t.click('#main [data-action="client-new"]',()=>t.$('#modal [data-form="client-new"]'));return t.$('#modal form');},X=t.w.PandaCloud.expiry,today=X.localDay('Asia/Colombo'),packs=t.w.PandaServices.get().packages.filter(p=>!p.archived);
+  let f=await open();const boxes=()=>[...f.querySelectorAll('input:not([type=hidden]),select,textarea')].map(x=>[x.name,x.required]);
+  assert.deepEqual(boxes(),[['name',true],['login_username',true],['package_id',false],['access_expires_on',false],['email',false],['phone',false]]);assert.match(f.textContent,/the link for a new one goes to this address/);assert.match(f.textContent,/gives you a WhatsApp button/);
+  // The end follows the package until the coach chooses a date.
+  const end=f.elements.namedItem('access_expires_on'),pick=v=>{const s=f.elements.namedItem('package_id');s.value=v;s.dispatchEvent(new t.w.Event('change',{bubbles:true}));},last=p=>X.addDays(today,p.weeks*7-1);
+  assert.equal(end.value,last(packs[0]));pick(packs.at(-1).id);assert.equal(end.value,last(packs.at(-1)));end.value=X.addDays(today,10);pick(packs[0].id);assert.equal(end.value,X.addDays(today,10),'a chosen date stays');
+  // Only the four that are needed.
+  f.elements.namedItem('name').value='Nora New';f.elements.namedItem('login_username').value='Nora.New';f.elements.namedItem('phone').value='050 123';t.send(f);await until(()=>/country code/.test(f.querySelector('.form-error').textContent),'the number needs its country');assert.equal(sent.length,0);
+  f.elements.namedItem('phone').value='';t.send(f);await until(()=>t.$('#modal .credential-box'),'the sign-in details');
+  assert.equal(t.$('#modal [name="issued_username"]').value,'nora.new');assert.equal(t.$('#modal [name="issued_password"]').value,sent[0].password);assert(sent[0].password.length>=12);assert.equal(mail.length,0);
+  const a=await one(NEW.slice(0,-1)+'1');assert.deepEqual([a.name,a.status,a.package_id,a.access_expires_on,a.end_date,a.age,a.height,a.weight,a.goal_weight,a.goal,a.checkin_day],['Nora New','onboarding',packs[0].id,X.addDays(today,10),X.addDays(today,10),null,null,null,null,'','Sunday']);
+  assert.equal(t.w.PandaPortal.getRoute(),'client');assert.match(t.text('#main h1'),/Nora New/);await t.shut();
+  // No end date, an email and a number.
+  f=await open();f.elements.namedItem('name').value='Omar Two';f.elements.namedItem('login_username').value='omar.two';f.elements.namedItem('email').value='omar@example.com';f.elements.namedItem('phone').value='00971 50 123 4567';await t.click('#modal [data-action="access-clear"]');mailOk=false;t.send(f);await until(()=>t.$('#modal .credential-box'),'details again');
+  const b=await one(NEW.slice(0,-1)+'2');assert(!('access_expires_on' in b));assert.deepEqual([b.phone,b.email],['+971501234567','omar@example.com']);assert.deepEqual(mail,[{p_user:NEW.slice(0,-1)+'2',p_email:'omar@example.com'}]);assert.match(t.text('#toast'),/email for password links was not saved/);await t.shut();
+  // The client page can still set everything the form left out, also while the goal and the measurements are empty.
+  await until(()=>!t.w.PandaCloud.busy);await tick(300);await clientPage(t.w,NEW.slice(0,-1)+'2');await t.click('#main [data-action="client-edit"][data-part="contact"]',()=>t.$('#modal [data-form="client"]'));const g=t.$('#modal form');assert(g.checkValidity(),'nothing the intake asks for blocks another change');
+  g.elements.namedItem('location').value='Dubai';g.elements.namedItem('country_search').value='';g.elements.namedItem('goal_weight').value='80';t.send(g);await until(()=>!t.$('#modal').open,'saved');const c=await one(NEW.slice(0,-1)+'2');assert.deepEqual([c.location,c.goal_weight,c.age],['Dubai',80,null]);
+  t.answer(null);
+  pass('"Add client" asks for name, username, package and end date, and offers email and phone with the reason; the start password is made and shown once; the rest starts empty and stays editable on the client page');
  }
 };
 
