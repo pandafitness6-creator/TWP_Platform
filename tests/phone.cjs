@@ -49,6 +49,8 @@ const MENU={starter:['profile','contact','settings'],pro:['profile','contact','s
 function small(scope){
  const out=[],root=document.querySelector(scope);if(!root)return ['missing '+scope];const shown=el=>el.checkVisibility({opacityProperty:true,visibilityProperty:true});
  for(const el of root.querySelectorAll('button,a[href],summary,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file])')){if(!shown(el)||el.matches('.select-native,.chart-point'))continue;const r=el.getBoundingClientRect();if(r.width<1)continue;if(r.height<47.5||r.width<44)out.push(`${Math.round(r.width)}x${Math.round(r.height)} ${el.tagName.toLowerCase()} "${(el.innerText||el.getAttribute('aria-label')||'').trim().slice(0,30)}"`);}
+ // A box or a round button is as large as its label, which a finger can touch as well.
+ for(const el of root.querySelectorAll('input:is([type=checkbox],[type=radio])')){const label=el.closest('label');if(!label||!shown(label)||el.closest('.experience-segments'))continue;const r=label.getBoundingClientRect();if(r.width>1&&r.height<47.5)out.push(`${Math.round(r.width)}x${Math.round(r.height)} choice "${el.name} ${el.value}"`);}
  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);for(let n;(n=walk.nextNode());){const el=n.parentElement;if(!n.data.trim()||!shown(el)||el.closest('.mobile-nav,.select-native,svg')||el.getBoundingClientRect().width<=1)continue;const px=parseFloat(getComputedStyle(el).fontSize);if(px<13.9)out.push(px+'px "'+n.data.trim().slice(0,30)+'"');}
  return [...new Set(out)];
 }

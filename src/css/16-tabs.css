@@ -167,6 +167,8 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
  body:not(.coach-view) .field input:not([type=checkbox],[type=radio]),body:not(.coach-view) .field select,body:not(.coach-view) .field textarea,body:not(.coach-view) .select-trigger { min-height:48px; font-size:1rem; }
  body:not(.coach-view) .field>span:first-child,body:not(.coach-view) .check-label { font-size:1rem; }
  body:not(.coach-view) .check-label { min-height:48px; }
+ body:not(.coach-view) .rating-option span { min-height:48px; font-size:1rem; border:1px solid var(--line); }
+ body:not(.coach-view) .rating-option input:checked+span { border-color:var(--green); }
  body:not(.coach-view) #modal [data-action=close] { width:48px; height:48px; min-width:48px; min-height:48px; }
  body:not(.coach-view) .modal-body .btn,body:not(.coach-view) .form-actions .btn { min-height:48px; font-size:1rem; }
  body:not(.coach-view) .modal-body .caption { font-size:.875rem; }

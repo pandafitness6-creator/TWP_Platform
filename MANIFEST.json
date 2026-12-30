@@ -353,8 +353,8 @@
     },
     {
       "path": "src/css/16-tabs.css",
-      "bytes": 16949,
-      "sha256": "ed894cc15e29693508972b23eb7f5f296902b11f5cb928b208314390b48985c7"
+      "bytes": 17147,
+      "sha256": "6f4bd1d9491e220647c1cd3b4049f759f0758ffa4e0183fe065e57594481e435"
     },
     {
       "path": "src/css/manifest.json",
@@ -13608,8 +13608,8 @@
     },
     {
       "path": "tests/phone.cjs",
-      "bytes": 40161,
-      "sha256": "ac36c3ee837f55cdb5257650f079763d46ed65afa853b88a9131e93fb59e2c78"
+      "bytes": 40592,
+      "sha256": "d7f22b3683a8396ecfb864b204c821784510239944dbea58498998cf012f96a2"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
