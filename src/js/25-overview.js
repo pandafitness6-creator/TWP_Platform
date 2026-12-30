@@ -1,30 +1,32 @@
-/* The coach's overview (migration 045): every client who is coached now, by colour, from the daily scores of the last 7
-   finished days, and who stopped logging. The database works all of it out (panda_overview); this file only shows the
-   answer, in words and icons as well as colours. It is asked for after the page is on screen, never with the portal's data,
-   and leaves this browser's memory at sign-out. Nothing here sends a message: the WhatsApp button is a normal link. */
+/* The coach's Overview (who needs the coach today, worst first, with one short reason) and the Clients page (everyone, one
+   line each). The colours come from the daily scores of the last 7 finished days: the database works them out
+   (panda_overview, migration 045) and this file shows the answer, in words and icons as well as colours. It is asked for
+   after the page is on screen, never with the portal's data, and leaves this browser's memory at sign-out. What the portal
+   already knows (check-ins, access that ends, health reports) is shown at once. Nothing here saves or sends anything. */
 window.PandaOverview=(()=>{'use strict';
 const C=PandaCloud,U=PandaUI,{esc:e,icon,btn,date}=U;
 // ARABIC: a DRAFT awaiting a native speaker's check, listed in docs/DEPLOY.md.
 const AR={
- 'Your clients':'عملاؤك','All clients':'كل العملاء','All':'الكل',
- 'Not logging':'لا يسجّل','Logging, but behind':'يسجّل لكنه متأخر','Slipping':'يتراجع','On track':'على المسار','New':'جديد','Nothing planned':'لا شيء مخطط',
- 'Red · 3 days or more in a row without a log':'أحمر · 3 أيام متتالية أو أكثر بلا تسجيل','Red · under 50% over the last 7 days':'أحمر · أقل من 50% خلال آخر 7 أيام','Yellow · 50 to 79%':'أصفر · من 50 إلى 79%','Green · 80% or more':'أخضر · 80% أو أكثر','Grey · the first 7 days, or not started yet':'رمادي · أول 7 أيام أو لم يبدأ بعد','Grey · the plans ask for nothing to log':'رمادي · الخطط لا تطلب تسجيل شيء',
+ 'Overview':'نظرة عامة','Needs you today':'يحتاجونك اليوم','Nobody needs you today.':'لا أحد يحتاجك اليوم.','See all clients':'عرض كل العملاء','Check-in reviews':'مراجعات المتابعة','Waiting for you':'بانتظارك','All reviewed':'تمت مراجعة الكل','More':'المزيد','Clients':'العملاء',
+ 'Health answer to check':'إجابة صحية تحتاج مراجعة','No log for {n} days':'أيام بلا تسجيل: {n}','Behind: {n}% this week':'متأخر: {n}% هذا الأسبوع','Slipping: {n}% this week':'يتراجع: {n}% هذا الأسبوع','On track: {n}% this week':'على المسار: {n}% هذا الأسبوع','Check-in to review':'متابعة تنتظر المراجعة','Access has ended':'انتهى الوصول','Access ends today':'ينتهي الوصول اليوم','Access ends tomorrow':'ينتهي الوصول غداً','Access ends in {n} days':'أيام حتى انتهاء الوصول: {n}',
+ 'Red':'أحمر','Yellow':'أصفر','Green':'أخضر','Grey':'رمادي','ends':'تنتهي في','ended':'انتهت في','no end date':'بدون تاريخ انتهاء','Review':'مراجعة','Active':'نشط','Paused':'موقوف','Archived':'مؤرشف','Checking…':'جار التحقق…','Checking the last 7 days…':'جار التحقق من آخر 7 أيام…',
+ 'All':'الكل','Needs you':'يحتاجونك','Show':'عرض','No clients yet.':'لا يوجد عملاء بعد.',
+ 'Not logging':'لا يسجّل','Logging, but behind':'يسجّل لكنه متأخر','Slipping':'يتراجع','On track':'على المسار','New':'جديد','Nothing planned':'لا شيء مخطط','The plans ask for nothing to log':'الخطط لا تطلب تسجيل شيء',
  'Has not signed in yet':'لم يسجّل الدخول بعد','Still being set up':'ما زال قيد الإعداد','Starts on':'يبدأ في','First 7 days':'أول 7 أيام','No log yet':'لا يوجد تسجيل بعد',
  'Days without a log':'أيام بلا تسجيل','No log yesterday':'لا يوجد تسجيل أمس','Last log':'آخر تسجيل','No log in the last 30 days':'لا يوجد تسجيل خلال آخر 30 يوماً','Average':'المتوسط','Days logged':'أيام مسجّلة',
  'Last 7 days':'آخر 7 أيام','no log':'بلا تسجيل','not counted':'غير محسوب',
- 'Open':'فتح','Message':'رسالة','Add WhatsApp number':'إضافة رقم واتساب','Check-in to review':'متابعة تنتظر المراجعة',
- 'Search clients…':'ابحث عن عميل…','Search clients':'البحث عن العملاء','Filter by colour':'التصفية حسب اللون','No clients match.':'لا يوجد عملاء مطابقون.','Show all':'عرض الكل',
- 'Not shown here':'غير معروض هنا','paused':'موقوف','archived':'مؤرشف','expired':'منتهي','No active clients yet.':'لا يوجد عملاء نشطون بعد.',
- 'Loading the last 7 days…':'جار تحميل آخر 7 أيام…','The overview could not be loaded.':'تعذّر تحميل النظرة العامة.','Try again':'إعادة المحاولة','Could not be refreshed. Shown as of':'تعذّر التحديث. معروض كما كان في',
- 'Say hello and see how they are doing.':'ألقِ التحية واطمئن عليه.','Checking who stopped logging…':'جار التحقق ممن توقف عن التسجيل…','Clients who stopped logging':'عملاء توقفوا عن التسجيل'
+ 'Open':'فتح','Message':'رسالة','Add WhatsApp number':'إضافة رقم واتساب',
+ 'Search clients…':'ابحث عن عميل…','Search clients':'البحث عن العملاء','No clients match.':'لا يوجد عملاء مطابقون.','Show all':'عرض الكل',
+ 'paused':'موقوف','archived':'مؤرشف','expired':'منتهي',
+ 'The overview could not be loaded.':'تعذّر تحميل النظرة العامة.','Try again':'إعادة المحاولة','Could not be refreshed. Shown as of':'تعذّر التحديث. معروض كما كان في',
+ 'Say hello and see how they are doing.':'ألقِ التحية واطمئن عليه.','Checking who stopped logging…':'جار التحقق ممن توقف عن التسجيل…'
 };
 const arabic=()=>window.PandaExperience?.get().language==='ar',t=en=>arabic()?AR[en]||en:en;
 // The groups, in the order shown: red first. Every one has its own word and its own icon.
-const GROUPS=[['not_logging','red','close','Not logging','Red · 3 days or more in a row without a log'],['behind','red','info','Logging, but behind','Red · under 50% over the last 7 days'],['slipping','yellow','minus','Slipping','Yellow · 50 to 79%'],
- ['on_track','green','check','On track','Green · 80% or more'],['new','new','user','New','Grey · the first 7 days, or not started yet'],['no_plan','none','more','Nothing planned','Grey · the plans ask for nothing to log']];
+const GROUPS=[['not_logging','red','close','Not logging'],['behind','red','info','Logging, but behind'],['slipping','yellow','minus','Slipping'],['on_track','green','check','On track'],['new','new','user','New'],['no_plan','none','more','Nothing planned']];
 const groupOf=l=>l.colour==='new'?'new':l.why,groupInfo=l=>GROUPS.find(g=>g[0]===groupOf(l))||GROUPS[4];
 const FIRST=30;
-const blank=()=>({status:'idle',lights:new Map(),out:null,at:0,late:false,stale:false});
+const blank=()=>({status:'idle',lights:new Map(),at:0,late:false,stale:false});
 let board=blank(),ask=0,running=null,filter='',query='',whole=false,last=null;
 const isCoach=()=>C.ready&&C.account?.role==='coach';
 function reset(){ask++;board=blank();running=null;filter='';query='';whole=false;last=null;}
@@ -35,7 +37,7 @@ function load(maxAge=60000){
  if(board.at&&!board.stale&&Date.now()-board.at<maxAge)return Promise.resolve();
  const mine=++ask;if(!board.lights.size)board={...blank(),status:board.status==='missing'?'missing':'loading'};
  const run=(async()=>{let next;
-  try{const a=await C.overviewRPC('overview');if(!Array.isArray(a?.clients))throw Error();next={status:'ready',lights:new Map(a.clients.map(l=>[l.id,l])),out:a.left_out||{},at:Date.now(),late:false,stale:false};}
+  try{const a=await C.overviewRPC('overview');if(!Array.isArray(a?.clients))throw Error();next={status:'ready',lights:new Map(a.clients.map(l=>[l.id,l])),at:Date.now(),late:false,stale:false};}
   catch(err){next=err.status===404||err.code==='PGRST202'?{...blank(),status:'missing',at:Date.now()}:board.lights.size?{...board,late:true}:{...blank(),status:'error'};}
   if(mine!==ask)return;board=next;running=null;window.dispatchEvent(new CustomEvent('panda:overview'));
  })();
@@ -58,7 +60,7 @@ function reason(l,c){
  if(l.why==='signin')return t('Has not signed in yet');
  if(l.why==='setup')return t('Still being set up');
  if(l.why==='starts')return t('Starts on')+' '+date(c?.start_date);
- if(l.why==='no_plan')return t('Grey · the plans ask for nothing to log').split(' · ')[1];
+ if(l.why==='no_plan')return t('The plans ask for nothing to log');
  if(l.why==='first_week')parts.push(t('First 7 days'));
  if(l.quiet>=30&&!l.last_log)parts.push(t('No log in the last 30 days'));
  else if(l.quiet>1)parts.push(colon('Days without a log',l.quiet));
@@ -80,55 +82,97 @@ const whatsapp=c=>number(c)?`<a class="btn" href="https://wa.me/${number(c)}" ta
 const addNumber=c=>btn('client-edit',e(t('Add WhatsApp number')),false,`data-id="${e(c.id)}"`);
 const message=(c,primary=false)=>`<a class="btn ${primary?'primary':''}" href="#/messages?peer=${encodeURIComponent(c.id)}">${icon('messages')}${e(t('Message'))}</a>`;
 
-// --- The list on the Overview page -------------------------------------------------------------------------------------
-function rows(){
- const mine=new Map(last.clients.map(c=>[c.id,c])),order=new Map(GROUPS.map((g,i)=>[g[0],i]));
- // Paused or archived a moment ago: gone at once, before the next answer.
- return [...board.lights.values()].map(l=>[l,mine.get(l.id)]).filter(([,c])=>c&&['active','onboarding'].includes(c.status))
-  .sort(([a,x],[b,y])=>order.get(groupOf(a))-order.get(groupOf(b))||(a.why==='not_logging'&&b.why==='not_logging'?b.quiet-a.quiet:(a.average??101)-(b.average??101))||x.name.localeCompare(y.name));
+// --- Who needs the coach today -----------------------------------------------------------------------------------------
+const fill=(text,n)=>t(text).replace('{n}',n);
+const coached=c=>['active','onboarding'].includes(c.status),daysLeft=c=>window.PandaClientPage.daysLeft(c);
+// The reasons, worst first: health before anything else, then who is lost, then what waits for the coach.
+const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,slipping:7,ending:8};
+function facts(){
+ const s=last.state(),health=new Map(),review=new Map();
+ for(const x of PandaHealth.attentionItems())if(x.client&&!health.has(x.client))health.set(x.client,x.short);
+ for(const x of s.checkins)if(x.status==='submitted'&&(!review.has(x.client_id)||x.week<review.get(x.client_id).week))review.set(x.client_id,x);
+ return {s,health,review};
 }
-function card(l,c){
- const flag=last.flag(c),[,colour]=groupInfo(l);
- return `<article class="overview-client overview-light light-edge-${colour}" data-overview-client="${e(c.id)}" data-light="${e(groupOf(l))}">
-<div class="overview-light-top"><div class="overview-client-identity"><span class="overview-avatar" aria-hidden="true" data-no-translate>${e(c.name.trim().split(/\s+/).map(x=>x[0]).slice(0,2).join(''))}</span><div><strong><a href="#/client?id=${encodeURIComponent(c.id)}" data-no-translate dir="auto">${e(c.name)}</a></strong><p class="caption">${e(last.package(c))}</p>${flag}</div></div>${l.counted?week(l):''}</div>
-<p class="overview-why">${mark(l)}<span>${e(reason(l,c))}</span></p>
-<div class="overview-client-bottom"><span class="caption">${last.pending(c)?e(t('Check-in to review')):''}</span><div class="actions"><a class="btn" href="#/client?id=${encodeURIComponent(c.id)}">${icon('user')}${e(t('Open'))}</a>${message(c)}${whatsapp(c)}</div></div></article>`;
+// One client: the colour, one short reason, and what the button does. key: '' = nothing to do today.
+function entry(c,f){
+ const l=coached(c)?board.lights.get(c.id):null,d=daysLeft(c),out=[],add=(key,tone,text,more={})=>out.push({key,tone,text,...more});
+ if(coached(c)){
+  if(f.health.has(c.id))add('health','red',f.health.get(c.id),{part:'health'});
+  const x=PandaIntake.find(f.s,c.id);
+  if(PandaIntake.flagged(x)&&(c.status==='onboarding'||x.submitted_at&&Date.now()-Date.parse(x.submitted_at)<7*864e5))add('flag','red',t('Health answer to check'),{part:'health'});
+  if(l?.risk||l?.why==='not_logging')add('not_logging','red',l.quiet>=30&&!l.last_log?t('No log in the last 30 days'):fill('No log for {n} days',l.quiet),{part:'progress'});
+  else if(l?.why==='behind')add('behind','red',fill('Behind: {n}% this week',l.average),{part:'progress'});
+  else if(l?.why==='slipping')add('slipping','yellow',fill('Slipping: {n}% this week',l.average),{part:'progress'});
+  if(f.review.has(c.id))add('review','yellow',t('Check-in to review'),{review:f.review.get(c.id).id});
+  if(c.access_expires_on&&d<0)add('ended','red',t('Access has ended'),{part:'access'});
+  else if(c.access_expires_on&&d<=7)add('ending','yellow',d===0?t('Access ends today'):d===1?t('Access ends tomorrow'):fill('Access ends in {n} days',d),{part:'access'});
+ }
+ out.sort((a,b)=>RANK[a.key]-RANK[b.key]);
+ if(out.length)return {c,l,...out[0]};
+ const rest=(tone,text,group='')=>({c,l,key:'',group,tone,text});
+ if(!coached(c))return rest('none',t(c.status==='archived'?'Archived':'Paused'),c.status);
+ if(!l)return rest('none',board.status==='ready'||board.status==='missing'||!isCoach()?t(c.status==='onboarding'?'Still being set up':'Active'):t('Checking…'));
+ if(l.colour==='new')return rest('new',reason(l,c).split(' · ')[0],'new');
+ if(l.why==='on_track')return rest('green',fill('On track: {n}% this week',l.average),'on_track');
+ return rest('none',t('Nothing planned'));
 }
-function list(){
- const q=query.trim().toLowerCase(),found=rows().filter(([l,c])=>(!filter||groupOf(l)===filter)&&(!q||(c.name+' '+last.package(c)+' '+(c.goal||'')).toLowerCase().includes(q))),shown=whole?found:found.slice(0,FIRST);
- if(!found.length)return `<p class="muted" role="status">${e(t(board.lights.size?'No clients match.':'No active clients yet.'))}</p>`;
- return GROUPS.map(([key,colour,ic,name,rule])=>{const own=shown.filter(([l])=>groupOf(l)===key),all=found.filter(([l])=>groupOf(l)===key).length;return !own.length?'':`<section class="overview-group" data-overview-group="${key}"><div class="overview-group-head"><h3 class="light light-${colour}">${icon(ic)}<span>${e(t(name))} (${all})</span></h3><p class="caption">${e(t(rule))}</p></div><div class="overview-clients">${own.map(([l,c])=>card(l,c)).join('')}</div></section>`;}).join('')
-  +(shown.length<found.length?`<div class="actions"><button type="button" class="btn" data-overview-all>${e(t('Show all'))} (${found.length})</button></div>`:'');
+function entries(){
+ const f=facts(),worst=(a,b)=>(RANK[a.key]||9)-(RANK[b.key]||9)||(a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
+ return f.s.clients.map(c=>entry(c,f)).sort(worst);
 }
-function filters(){
- const all=rows(),n=key=>all.filter(([l])=>groupOf(l)===key).length,chip=(key,label,count,extra='')=>`<button type="button" class="tab ${filter===key?'active':''}" data-overview-filter="${key}" aria-pressed="${filter===key}">${extra}<span>${e(label)} (${count})</span></button>`;
- return chip('',t('All'),all.length)+GROUPS.filter(([key])=>n(key)||filter===key).map(([key,colour,ic,name])=>chip(key,t(name),n(key),`<span class="light light-${colour}">${icon(ic)}</span>`)).join('');
+const TONE={red:['close','Red'],yellow:['minus','Yellow'],green:['check','Green'],new:['user','New'],none:['more','Grey']};
+const dot=tone=>`<span class="light light-${tone}" role="img" aria-label="${e(t(TONE[tone][1]))}">${icon(TONE[tone][0])}</span>`;
+const page=(c,part)=>'#/client?id='+encodeURIComponent(c.id)+(part?'&amp;part='+part:'');
+const ends=c=>c.access_expires_on?t(daysLeft(c)<0?'ended':'ends')+' '+date(c.access_expires_on):'';
+function row(x,full=false){
+ const {c}=x,end=ends(c)||(full?t('no end date'):'');
+ return `<article class="client-row" data-client-row="${e(c.id)}" data-why="${e(x.key||x.group)}"><a href="${page(c,x.part)}">${dot(x.tone)}<span><strong><bdi>${e(c.name)}</bdi></strong><span class="client-why">${e(x.text)}</span><small><bdi>${e(last.package(c))}</bdi>${end?' · '+e(end):''}</small></span></a>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}" aria-label="${e(t('Review')+' · '+c.name)}"`):`<a class="btn" href="${page(c,x.part)}" aria-label="${e(t('Open')+' · '+c.name)}">${e(t('Open'))}</a>`}</article>`;
 }
+const retry=text=>`<div class="notice danger" role="alert"><p>${e(text)}</p><div class="actions section"><button type="button" class="btn" data-overview-retry>${e(t('Try again'))}</button></div></div>`;
+// What could not be asked for, or is still on its way: the list may not be complete yet.
+function state(){
+ const lost=PandaHealth.attentionItems().find(x=>x.id==='health-log');
+ return (lost?`<div class="notice danger" role="alert"><p><strong>${e(lost.title)}</strong> ${e(lost.detail)}</p><div class="actions section">${btn(lost.action,e(lost.cta),false,'data-id="board"')}</div></div>`:'')
+  +(!isCoach()?'':board.status==='error'?retry(t('The overview could not be loaded.')):board.late?`<p class="notice warning" role="status">${e(t('Could not be refreshed. Shown as of'))} ${e(new Date(board.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))} <button type="button" class="text-link" data-overview-retry>${e(t('Try again'))}</button></p>`:board.status==='loading'||board.status==='idle'||PandaHealth.checking()?`<p class="caption overview-wait" role="status">${e(t('Checking the last 7 days…'))}</p>`:'');
+}
+
+// --- The Overview page: only who needs the coach today, worst first ------------------------------------------------------
+const amount=(n,one,many,ar)=>arabic()?AR[ar]+': '+n:n+' '+(n===1?one:many);
+const more=(list,href)=>list.length>FIRST?`<a class="btn" href="${href}">${e(t('Show all'))} (${list.length})</a>`:'';
 function inside(){
- if(board.status==='error')return `<div class="notice danger" role="alert"><p>${e(t('The overview could not be loaded.'))}</p><div class="actions section"><button type="button" class="btn" data-overview-retry>${e(t('Try again'))}</button></div></div>`;
- if(board.status!=='ready')return `<p class="muted overview-wait" role="status">${e(t('Loading the last 7 days…'))}</p>`;
- const out=['paused','archived','expired'].filter(k=>board.out[k]).map(k=>t(k)+': '+board.out[k]);
- return (board.late?`<p class="notice warning" role="status">${e(t('Could not be refreshed. Shown as of'))} ${e(new Date(board.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))} <button type="button" class="text-link" data-overview-retry>${e(t('Try again'))}</button></p>`:'')
-  +`<div class="overview-tools"><input type="search" data-overview-search value="${e(query)}" placeholder="${e(t('Search clients…'))}" aria-label="${e(t('Search clients'))}"><div class="tabs" role="group" aria-label="${e(t('Filter by colour'))}">${filters()}</div></div><div data-overview-list>${list()}</div>`
-  +(out.length?`<p class="caption overview-out">${e(t('Not shown here')+' · '+out.join(' · '))}</p>`:'');
+ const all=entries(),need=all.filter(x=>x.key),n=g=>all.filter(x=>x.group===g).length,waiting=last.state().checkins.filter(x=>x.status==='submitted').length,wait=state(),clients=k=>amount(k,'client','clients','Clients');
+ const lines=[...[['on_track','On track','check'],['new','New','user']].filter(([g])=>n(g)).map(([g,label,ic])=>PandaTabs.row('clients?show='+g,t(label),clients(n(g)),ic)),PandaTabs.row('reviews',t('Check-in reviews'),waiting?t('Waiting for you')+': '+waiting:t('All reviewed'),'checkins')];
+ return `<section class="need-list"><h2>${e(t('Needs you today'))}<span data-need-count>${need.length?' · '+need.length:''}</span></h2>${wait}${need.length?`<div class="panel client-rows">${need.slice(0,FIRST).map(x=>row(x)).join('')}</div>${more(need,'#/clients?show=needs')}`:wait?'':`<p class="page-status" role="status">${icon('check')} ${e(t(all.length?'Nobody needs you today.':'No clients yet.'))}</p>`}</section>`
+  +`<a class="btn primary page-main need-all" href="#/clients"><span><strong>${e(t('See all clients'))}</strong></span>${icon('arrow')}</a><nav class="panel tab-rows" aria-label="${e(t('More'))}">${lines.join('')}</nav>`;
 }
-// kit: the clients, and what a card shows from the portal's own data (26-portal.js). '' = show the earlier list.
-function panel(kit){
- if(!isCoach()||board.status==='missing')return '';last=kit;load();
- return `<section class="panel overview-board"><div class="panel-head"><h2>${e(t('Your clients'))}</h2><a class="text-link" href="#/clients">${e(t('All clients'))} ${icon('arrow')}</a></div><div data-overview>${inside()}</div></section>`;
+// kit: {state(), package(c)} from 26-portal.js.
+function home(kit){last=kit;if(isCoach())load();return `<div class="page-top"><div><h1 data-no-translate>${e(t('Overview'))}</h1></div></div><div data-overview data-no-translate>${inside()}</div>`;}
+
+// --- The Clients page: everyone, one line each. Nothing here saves anything. ------------------------------------------------
+const SHOW=[['','All'],['needs','Needs you'],['on_track','On track'],['new','New'],['paused','Paused'],['archived','Archived']];
+const inGroup=(x,g)=>g==='needs'?!!x.key:g?x.group===g:x.group!=='archived';
+function listed(){
+ const q=query.trim().toLowerCase(),/* A search in "All" also finds who is archived. */found=entries().filter(x=>q&&!filter||inGroup(x,filter)).filter(x=>!q||(x.c.name+' '+last.package(x.c)+' '+(x.c.goal||'')).toLowerCase().includes(q)),shown=whole?found:found.slice(0,FIRST);
+ if(!found.length)return `<p class="muted" role="status">${e(t(last.state().clients.length?'No clients match.':'No clients yet.'))}</p>`;
+ return `<div class="panel client-rows">${shown.map(x=>row(x,true)).join('')}</div>${shown.length<found.length?`<div class="actions"><button type="button" class="btn" data-overview-all>${e(t('Show all'))} (${found.length})</button></div>`:''}`;
 }
-function paint(only=false){
- const root=document.querySelector('#main [data-overview]');if(!root||!last)return;
- if(!only){root.innerHTML=inside();U.enhance(root);return;}
- root.querySelector('[data-overview-list]').innerHTML=list();
- for(const b of root.querySelectorAll('[data-overview-filter]')){const on=b.dataset.overviewFilter===filter;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));}
+function chips(){const all=entries();return SHOW.map(([g,label])=>[g,label,all.filter(x=>inGroup(x,g)).length]).filter(([g,,n])=>n||!g||g===filter).map(([g,label,n])=>`<button type="button" class="tab ${filter===g?'active':''}" data-overview-filter="${g}" aria-pressed="${filter===g}">${e(t(label))} (${n})</button>`).join('');}
+function clients(kit,{show='',fresh=false,add=''}={}){
+ last=kit;if(isCoach())load();if(fresh){filter=SHOW.some(x=>x[0]===show)?show:'';query='';whole=false;}
+ return `<div class="page-top"><div><h1 data-no-translate>${e(t('Clients'))}</h1></div>${add}</div><div data-client-list data-no-translate><input type="search" data-overview-search value="${e(query)}" placeholder="${e(t('Search clients…'))}" aria-label="${e(t('Search clients'))}"><div class="tabs client-chips" role="group" aria-label="${e(t('Show'))}">${chips()}</div><div data-list-state>${state()}</div><div data-overview-list>${listed()}</div></div>`;
 }
-document.addEventListener('input',event=>{const el=event.target;if(!el.matches?.('[data-overview-search]'))return;query=el.value;whole=false;el.defaultValue=el.value;paint(true);});
+// Drawn again in place: a new answer, a search or another filter. What is typed in the search box stays.
+function paint(){
+ if(!last)return;const root=document.querySelector('#main [data-overview]'),list=document.querySelector('#main [data-client-list]');
+ if(root){root.innerHTML=inside();U.enhance(root);}
+ if(list){list.querySelector('.client-chips').innerHTML=chips();list.querySelector('[data-list-state]').innerHTML=state();list.querySelector('[data-overview-list]').innerHTML=listed();}
+}
+document.addEventListener('input',event=>{const el=event.target;if(!el.matches?.('[data-overview-search]'))return;query=el.value;whole=false;el.defaultValue=el.value;paint();});
 document.addEventListener('click',event=>{
  const el=event.target.closest?.('[data-overview-filter],[data-overview-all],[data-overview-retry]');if(!el)return;
- if(el.hasAttribute('data-overview-retry')){board.stale=true;if(board.status==='error')board=blank();const run=load();paint();run.then(()=>paint());return;}
- if(el.hasAttribute('data-overview-all'))whole=true;else{filter=el.dataset.overviewFilter;whole=false;}
- paint(true);
+ if(el.hasAttribute('data-overview-retry')){board.stale=true;if(board.status==='error')board=blank();const run=load();paint();run?.then(()=>paint());return;}
+ const key=el.dataset.overviewFilter;if(key===undefined)whole=true;else{filter=key;whole=false;}
+ paint();if(key!==undefined)document.querySelector(`#main [data-overview-filter="${key}"]`)?.focus({preventScroll:true});
 });
 
 // --- The coach's attention list ------------------------------------------------------------------------------------------
@@ -139,5 +183,5 @@ function attentionItems(state){
 }
 const checking=()=>isCoach()&&['idle','loading'].includes(board.status);
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,load,panel,paint,mark,reason,week,dayName,said,whatsapp,addNumber,message,attentionItems,checking,light:id=>board.lights.get(id)||null,get status(){return board.status;}};
+return {AR,t,load,home,clients,paint,mark,reason,week,dayName,said,whatsapp,addNumber,message,attentionItems,checking,light:id=>board.lights.get(id)||null,get status(){return board.status;}};
 })();

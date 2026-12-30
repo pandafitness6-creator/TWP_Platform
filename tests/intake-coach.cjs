@@ -91,13 +91,13 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  t.$('#modal [data-action="close"]')?.click();
  t.$(`[data-client-row="${ids.dev}"] [data-action="client-intake"]`).click();await until(()=>t.modal()?.textContent.includes('Dev Client'),'dev modal again');
  assert.equal(t.modal().querySelector('.intake-health-flag'),null);t.$('#modal [data-action="close"]')?.click();
- await t.go('#/coach',()=>t.$('.overview-client'),'coach home again');
- const cardFor=key=>t.$$('.overview-client').find(c=>c.dataset.overviewClient===ids[key]);
- assert(cardFor('cara').querySelector('.intake-flag-marker'));assert.equal(cardFor('dev').querySelector('.intake-flag-marker'),null);
+ await t.go('#/coach',()=>t.$('.need-list'),'coach home again');
+ const needs=()=>t.$$('#main [data-client-row]').map(x=>[x.dataset.clientRow,x.dataset.why]);
+ assert.deepEqual(needs()[0],[ids.cara,'flag'],'the flagged client is first');assert(!needs().some(([id,why])=>id===ids.dev&&why==='flag'));
  const items=t.w.PandaAttention.derive(S.get(),new Date().toISOString().slice(0,10)).items;
  assert.equal(items[0].id,'health:'+ids.cara);assert.equal(items.filter(x=>x.id.startsWith('health:')).length,1);assert.match(items[0].detail,/chest pain, pregnancy\. Medical clearance is needed before a plan is written\./);
- assert.match(t.$('#main').textContent,/Review health flag/);
- pass('A health flag shows a warning at the top of the intake naming the declared conditions and asking for medical clearance before a plan; flagged clients get a marker on the Clients page and dashboard card and come first in the coach\'s attention items (none of this appears for an unflagged intake)');
+ assert.match(t.$('#main').textContent,/Health answer to check/);
+ pass('A health flag shows a warning at the top of the intake naming the declared conditions and asking for medical clearance before a plan; flagged clients get a marker on the Clients page, are first on the Overview and come first in the coach\'s attention items (none of this appears for an unflagged intake)');
 
  // 4. The coach cannot edit answers: no form in the coach UI, and the coach's own intake route shows none.
  await t.go('#/intake',()=>/Open a client view/.test(t.$('#main').textContent),'coach intake route');

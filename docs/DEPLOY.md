@@ -491,8 +491,6 @@ Each run copies files that are new or whose size changed, under `progress-photos
 - On the contact page, for packages without check-ins: "Use Messages for private conversations with your coach. Your plans and progress remain in their own sections." → `استخدم الرسائل للمحادثات الخاصة مع مدربك. تبقى خططك وتقدمك في أقسامها.`
 - The parts of the meal and food windows with numbers or names in them (`src/js/26-portal.js`, "DRAFT"): "Protein / Carbs / Fat / Fiber N g" → `البروتين N غ`, `الكربوهيدرات N غ`, `الدهون N غ`, `الألياف N غ`; "Selected · 80 g" and "Reference · 100 g" → `الكمية المختارة · 80 غ`, `الحصة المرجعية · 100 غ`; "Fibre: not available for every ingredient. Energy is calculated from protein, carbohydrate and fat." → `الألياف: غير متاحة لكل المكونات. تُحسب الطاقة من البروتين والكربوهيدرات والدهون.`; the photo description "NAME · serving illustration" → `NAME · صورة توضيحية للتقديم`; for screen readers "Nutrition facts for NAME, 80 g" → `القيم الغذائية: NAME، 80 غ`, and in `src/js/09-i18n.js` "Protein N percent of calculated energy, …" → `من الطاقة المحسوبة: البروتين N٪، الكربوهيدرات N٪، الدهون N٪`; the unit "Prawns" → `حبة روبيان`; in the nutrition PDF "Targets and planned totals are separate. Fibre total: not available for every ingredient." → `الأهداف وإجماليات الخطة منفصلة. إجمالي الألياف: غير متاح لكل المكونات.`, and in the grocery list "… one complete day. Multiply quantities only for the number of days you will repeat this variant." → `يوم كامل واحد. اضرب الكميات فقط في عدد الأيام التي ستكرر فيها هذا اليوم.`
 - The coach's overview (`AR` in `src/js/25-overview.js`, migration 045):
-  - "Your clients" → `عملاؤك`
-  - "All clients" → `كل العملاء`
   - "All" → `الكل`
   - "Not logging" → `لا يسجّل`
   - "Logging, but behind" → `يسجّل لكنه متأخر`
@@ -500,12 +498,6 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "On track" → `على المسار`
   - "New" → `جديد`
   - "Nothing planned" → `لا شيء مخطط`
-  - "Red · 3 days or more in a row without a log" → `أحمر · 3 أيام متتالية أو أكثر بلا تسجيل`
-  - "Red · under 50% over the last 7 days" → `أحمر · أقل من 50% خلال آخر 7 أيام`
-  - "Yellow · 50 to 79%" → `أصفر · من 50 إلى 79%`
-  - "Green · 80% or more" → `أخضر · 80% أو أكثر`
-  - "Grey · the first 7 days, or not started yet" → `رمادي · أول 7 أيام أو لم يبدأ بعد`
-  - "Grey · the plans ask for nothing to log" → `رمادي · الخطط لا تطلب تسجيل شيء`
   - "Has not signed in yet" → `لم يسجّل الدخول بعد`
   - "Still being set up" → `ما زال قيد الإعداد`
   - "Starts on" → `يبدأ في`
@@ -526,21 +518,47 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Check-in to review" → `متابعة تنتظر المراجعة`
   - "Search clients…" → `ابحث عن عميل…`
   - "Search clients" → `البحث عن العملاء`
-  - "Filter by colour" → `التصفية حسب اللون`
   - "No clients match." → `لا يوجد عملاء مطابقون.`
   - "Show all" → `عرض الكل`
-  - "Not shown here" → `غير معروض هنا`
   - "paused" → `موقوف`
   - "archived" → `مؤرشف`
   - "expired" → `منتهي`
-  - "No active clients yet." → `لا يوجد عملاء نشطون بعد.`
-  - "Loading the last 7 days…" → `جار تحميل آخر 7 أيام…`
   - "The overview could not be loaded." → `تعذّر تحميل النظرة العامة.`
   - "Try again" → `إعادة المحاولة`
   - "Could not be refreshed. Shown as of" → `تعذّر التحديث. معروض كما كان في`
   - "Say hello and see how they are doing." → `ألقِ التحية واطمئن عليه.`
   - "Checking who stopped logging…" → `جار التحقق ممن توقف عن التسجيل…`
-  - "Clients who stopped logging" → `عملاء توقفوا عن التسجيل`
+  - "Needs you today" → `يحتاجونك اليوم`
+  - "Nobody needs you today." → `لا أحد يحتاجك اليوم.`
+  - "See all clients" → `عرض كل العملاء`
+  - "Check-in reviews" → `مراجعات المتابعة`
+  - "Waiting for you" → `بانتظارك`
+  - "All reviewed" → `تمت مراجعة الكل`
+  - "More" → `المزيد`
+  - "Health answer to check" → `إجابة صحية تحتاج مراجعة`
+  - "No log for {n} days" → `أيام بلا تسجيل: {n}`
+  - "Behind: {n}% this week" → `متأخر: {n}% هذا الأسبوع`
+  - "Slipping: {n}% this week" → `يتراجع: {n}% هذا الأسبوع`
+  - "On track: {n}% this week" → `على المسار: {n}% هذا الأسبوع`
+  - "Access ends today" → `ينتهي الوصول اليوم`
+  - "Access ends tomorrow" → `ينتهي الوصول غداً`
+  - "Access ends in {n} days" → `أيام حتى انتهاء الوصول: {n}`
+  - "Red" → `أحمر`
+  - "Yellow" → `أصفر`
+  - "Green" → `أخضر`
+  - "Grey" → `رمادي`
+  - "ends" → `تنتهي في`
+  - "ended" → `انتهت في`
+  - "no end date" → `بدون تاريخ انتهاء`
+  - "Active" → `نشط`
+  - "Paused" → `موقوف`
+  - "Archived" → `مؤرشف`
+  - "Checking…" → `جار التحقق…`
+  - "Checking the last 7 days…" → `جار التحقق من آخر 7 أيام…`
+  - "Needs you" → `يحتاجونك`
+  - "Show" → `عرض`
+  - "No clients yet." → `لا يوجد عملاء بعد.`
+  - "The plans ask for nothing to log" → `الخطط لا تطلب تسجيل شيء`
 - The coach's page of one client, and the package on "My profile" (`AR` in `src/js/25-client.js`). On the page of `src/js/26-portal.js`: "Your answers" → `إجاباتك`, "WhatsApp number (optional) · with country code" → `رقم واتساب (اختياري) · مع رمز الدولة` and "Enter the WhatsApp number with its country code, for example +971 50 123 4567." → `أدخل رقم واتساب مع رمز الدولة، مثل +971 50 123 4567.`
   - "Client page" → `صفحة العميل`
   - "Choose a client" → `اختر عميلاً`

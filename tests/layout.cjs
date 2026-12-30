@@ -160,7 +160,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     await page.eval(`[...document.querySelectorAll('#mobile-nav a')].find(a=>a.innerText.trim()===${JSON.stringify(language==='ar'?word[name]:name)}).click()`);await page.until(`PandaPortal.getRoute()==='${route}'`,`the ${name} tab opens ${route}`);}
    // The coloured list, and one client's page with every part open, from a phone to a wide screen.
    const some=[360,390,600,768,900,1024,1290,1440,1920];
-   await page.go('coach',"document.querySelectorAll('[data-overview-client]').length===3");
+   await page.go('coach',"document.querySelectorAll('#main [data-client-row]').length===2");
    for(const width of some){await page.size(width);assert.deepEqual(await page.inspect('body',width<1024?'':'.table-wrap'),[],`overview, ${language}, ${width} px`);}
    for(const n of [1,2]){
     await page.go('client?id='+id(n),`!!document.querySelector('[data-client-page="${id(n)}"]')`);
@@ -178,7 +178,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   }
   pass('In a real browser, English and Arabic: on a phone the coach\'s five tabs open the page they name');
   pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px, and the buttons move to their own line when space is short');
-  pass('In a real browser, English and Arabic: the coloured client list and a client\'s page with all 12 parts open have nothing overlapping or cut off from 360 to 1920 px');
+  pass('In a real browser, English and Arabic: the Overview and a client\'s page with all 12 parts open have nothing overlapping or cut off from 360 to 1920 px');
   pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');
  }finally{await s.close();}
 }

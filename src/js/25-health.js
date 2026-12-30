@@ -204,7 +204,7 @@ async function action(a,el){
 function attentionItems(){
  if(!isCoach()||!on())return [];
  if(board.status==='error')return [{id:'health-log',kind:'action',icon:'health',title:t('Health log could not be loaded'),detail:t('Reports may be waiting. Try again.'),cta:t('Try again'),action:'health-board-retry',data:{id:'board'}}];
- return board.items.filter(i=>i.attention).map(i=>({id:'health-log:'+i.id,kind:'action',icon:'health',title:t(WHY_LONG[i.attention])+' · '+nameOf(i.client_id),detail:summary(i),cta:t('Open the health log'),action:'health-open',data:{id:i.client_id}}));
+ return board.items.filter(i=>i.attention).map(i=>({id:'health-log:'+i.id,kind:'action',icon:'health',title:t(WHY_LONG[i.attention])+' · '+nameOf(i.client_id),detail:summary(i),cta:t('Open the health log'),action:'health-open',data:{id:i.client_id},client:i.client_id,short:t(WHY_LONG[i.attention])}));
 }
 const checking=()=>isCoach()&&on()&&['idle','loading'].includes(board.status);
 // clients: everyone the plan or the dialog affects. 'page' lists each with a button, 'dialog' without one (it would

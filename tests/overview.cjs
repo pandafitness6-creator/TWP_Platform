@@ -183,22 +183,18 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    type:(el,v)=>{el.value=v;el.dispatchEvent(new t.w.Event('input',{bubbles:true}));},send:f=>f.dispatchEvent(new t.w.Event('submit',{bubbles:true,cancelable:true}))});windows.push(t);return t;
  }
  try{
-  const c=await open(COACH,'coach');await until(()=>c.$('[data-overview-client]'),'the list');
-  const order=()=>c.all('[data-overview-client]').map(x=>x.dataset.overviewClient),card=id=>c.$(`[data-overview-client="${id}"]`);
-  assert.deepEqual(order(),[E,P,S,extra.x,extra.y],'red first, paused left out');assert.deepEqual(c.all('[data-overview-group]').map(x=>x.dataset.overviewGroup),['not_logging','behind','slipping','on_track','new']);
-  // Words, an icon and the reason, not colour alone.
-  for(const [id,word,why] of [[E,'Not logging',/Days without a log: 4 · Last log/],[P,'Logging, but behind',/Average: 24% · Days logged: 7 \/ 7/],[S,'Slipping',/Average: 60%/],[extra.x,'On track',/Average: 95%/],[extra.y,'New',/First 7 days/]]){const w=card(id).querySelector('.overview-why');assert(w.textContent.includes(word),word);assert(w.querySelector('.light svg'));assert.match(w.textContent,why);}
-  assert.equal(new Set(c.all('.overview-group-head .light path').map(x=>x.getAttribute('d'))).size,5,'five different icons');assert.match(c.text('.overview-out'),/paused: 1/);
-  assert.match(card(E).querySelector('.light-week').getAttribute('aria-label'),/no log/);assert.equal(card(E).querySelectorAll('.light-day').length,7);
+  const c=await open(COACH,'coach');await until(()=>c.$('[data-client-row]'),'the list');
+  const order=()=>c.all('#main [data-client-row]').map(x=>x.dataset.clientRow),card=id=>c.$(`#main [data-client-row="${id}"]`);
+  assert.deepEqual(order(),[E,P,S],'worst first; who is on track, new or paused is not here');assert.match(c.text('.need-list h2'),/Needs you today · 3$/);
+  // One short reason in words, and an icon with a name: not colour alone.
+  for(const [id,colour,why] of [[E,'Red','No log for 4 days'],[P,'Red','Behind: 24% this week'],[S,'Yellow','Slipping: 60% this week']]){assert.equal(card(id).querySelector('.client-why').textContent,why);const l=card(id).querySelector('.light');assert.equal(l.getAttribute('aria-label'),colour);assert(l.querySelector('svg'));assert.equal(card(id).querySelectorAll('button,a.btn').length,1,'one button');}
+  assert.notEqual(card(E).querySelector('.light path').getAttribute('d'),card(S).querySelector('.light path').getAttribute('d'));
+  assert.equal(card(E).querySelector('a').getAttribute('href'),'#/client?id='+E+'&part=progress');assert.equal(c.$('.need-all').getAttribute('href'),'#/clients');assert.match(c.text('#main .tab-rows'),/On track1 client.*New1 client.*Check-in reviewsAll reviewed/);
   assert.equal(c.asked.filter(x=>/panda_records/.test(x)&&!/kind=neq\.activity/.test(x)).length,0,'the daily activity of all clients is not loaded');assert.equal(c.w.PandaServices.get().activity.length,0);assert.equal(c.calls('panda_overview'),1);
-  // Filters and search.
-  c.$('[data-overview-filter="behind"]').click();assert.deepEqual(order(),[P]);assert.equal(c.$('[data-overview-filter="behind"]').getAttribute('aria-pressed'),'true');c.$('[data-overview-filter=""]').click();
-  c.type(c.$('[data-overview-search]'),'client x');assert.deepEqual(order(),[extra.x]);c.type(c.$('[data-overview-search]'),'nobody');assert.match(c.text('[data-overview-list]'),/No clients match/);c.type(c.$('[data-overview-search]'),'');assert.equal(order().length,5);
   // Buttons: links only.
-  const wa=card(E).querySelector('[data-whatsapp]');assert.equal(wa.getAttribute('href'),'https://wa.me/971501234567');assert.equal(wa.target,'_blank');assert.match(wa.rel,/noopener/);assert(!card(P).querySelector('[data-whatsapp]'));assert.equal(card(E).querySelector('a[href^="#/messages"]').getAttribute('href'),'#/messages?peer='+E);
-  c.$('.notification-btn').click();await until(()=>c.$('#modal [data-attention-list]'),'attention');const item=c.all('.attention-item').find(x=>/Not logging · Client E/.test(x.textContent));assert(item,'on the attention list');assert(item.querySelector('[data-whatsapp]')&&item.querySelector('a[href="#/messages?peer='+E+'"]'));assert(!c.all('.attention-item').some(x=>/Not logging · Client [PSXYZ]/.test(x.textContent)));
+  c.$('.notification-btn').click();await until(()=>c.$('#modal [data-attention-list]'),'attention');const item=c.all('.attention-item').find(x=>/Not logging · Client E/.test(x.textContent));assert(item,'on the attention list');const wa=item.querySelector('[data-whatsapp]');assert.equal(wa.getAttribute('href'),'https://wa.me/971501234567');assert.equal(wa.target,'_blank');assert.match(wa.rel,/noopener/);assert(item.querySelector('a[href="#/messages?peer='+E+'"]'));assert(!c.all('.attention-item').some(x=>/Not logging · Client [PSXYZ]/.test(x.textContent)));
   c.$('#modal [data-action="close"]').click();await tick(300);assert.equal(c.calls('panda_chat_send'),0);
-  pass('Overview: clients in groups, red first, "Not logging" apart from "Logging, but behind", each with a word, an icon, the reason and 7 days; filters and search work; paused clients are left out; the attention list has the quiet client with a message button and a normal WhatsApp link');
+  pass('Overview: only the clients who need the coach today, worst first, each with an icon that has a name, one short reason and one button; who is on track, new or paused is left out; the attention list has the quiet client with a message button and a normal WhatsApp link');
 
   // One client, part by part.
   await c.go('#/client?id='+E,()=>c.$('[data-client-page]'),'client page');assert.equal(c.all('[data-client-part]').length,12);assert(c.all('[data-part-body]').every(x=>!x.innerHTML),'nothing drawn before it is opened');
@@ -241,17 +237,17 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('My profile shows the client their package and what it includes, the end date, the days left and their intake with its date; the coach\'s page, scores and notes never reach their browser');
 
   // Arabic, and the DRAFT list.
-  c.w.PandaExperience.set('language','ar');await c.go('#/coach',()=>/لا يسجّل/.test(c.text('[data-overview]')),'Arabic');
+  c.w.PandaExperience.set('language','ar');await c.go('#/coach',()=>/بلا تسجيل/.test(c.text('[data-overview]')),'Arabic');
   const left_=q=>{const x=c.$(q).cloneNode(true);x.querySelectorAll('[data-no-translate],bdi,svg,[data-whatsapp]').forEach(y=>y.remove());return x.textContent.replace(/%|\d/g,'');};
-  assert.doesNotMatch(left_('.overview-tools')+c.all('.overview-why').map(x=>x.textContent).join(' ').replace(/\d+ [A-Z][a-z]+ \d{4}/g,''),/[A-Za-z]{2,}/,'English left');
+  assert.doesNotMatch(left_('[data-overview]'),/[A-Za-z]{2,}/,'English left');
   const guide=fs.readFileSync(path.join(root,'docs/DEPLOY.md'),'utf8');for(const M of ['PandaOverview','PandaClientPage'])for(const [en,ar] of Object.entries(c.w[M].AR))assert(guide.includes(`"${en}" → \`${ar}\``),'Not on the DRAFT list in DEPLOY.md: '+en);
   pass('The overview and the client page are in Arabic (DRAFT, every string listed in DEPLOY.md)');
 
   // Trouble: no colours are shown for an answer that never came; without 045 the earlier list.
-  const bare=await open(COACH,'coach',/panda_overview$/);await until(()=>bare.$('.overview-client [data-action="client-edit"]'),'the earlier list');assert(!bare.$('[data-overview]'));
-  bare.w.PandaServices;const down=await open(COACH,'coach',/nothing/);await until(()=>down.$('[data-overview-client]'));down.fail(/panda_overview/);await down.w.PandaOverview.load(0);await until(()=>/Could not be refreshed/.test(down.text('[data-overview]')),'said so');assert(down.$('[data-overview-client]'));
+  const bare=await open(COACH,'coach',/panda_overview$/);await until(()=>bare.$('.need-list .page-status'),'what the portal knows by itself');assert(!bare.$('.overview-wait'));
+  bare.w.PandaServices;const down=await open(COACH,'coach',/nothing/);await until(()=>down.$('[data-client-row]'));down.fail(/panda_overview/);await down.w.PandaOverview.load(0);await until(()=>/Could not be refreshed/.test(down.text('[data-overview]')),'said so');assert(down.$('[data-client-row]'));
   for(const x of windows)assert.deepEqual(x.errors||[],[]);
-  pass('Without migration 045 the Overview keeps its earlier list; when the answer cannot be refreshed the page says so');
+  pass('Without migration 045 the Overview shows what the portal knows by itself; when the answer cannot be refreshed the page says so');
  }finally{await tick(250);for(const x of windows)x.close?.();await db.close();}
 }
 module.exports={sql,ui,helpers:{days,old,set}};

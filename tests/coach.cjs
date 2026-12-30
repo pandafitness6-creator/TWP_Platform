@@ -42,6 +42,25 @@ const PARTS={
   rows.push(...hrefs(t,'#modal .menu-rows a'),...tabs,'reviews');await t.shut();
   assert.deepEqual(Object.keys(OLD).filter(x=>!rows.includes(x)),[],'a page without a way in');
   pass('The coach has five tabs on phone and laptop; packages, invoices, contact details and Settings are behind the profile picture; every page the old menu had opens at its old address, shows the way back and still has a way in');
+ },
+ // An unfinished plan is a number on the Plans page, never something the bell asks for.
+ async drafts(t,pass){
+  const s=t.w.PandaServices.get(),n=rows=>rows.filter(p=>p.status==='draft').length,training=n(s.programs.filter(p=>p.plan_type!=='cardio')),food=n(s.nutrition_plans);assert(training&&food,'the seed has drafts');
+  assert(!t.w.PandaAttention.derive(s,s.preferences.today||new Date().toISOString().slice(0,10)).items.some(x=>x.kind==='draft'));
+  await t.go('#/all-plans');const sub=route=>t.text(`#main .tab-row[href="#/${route}"] small`);assert.match(sub('plans'),new RegExp('· '+training+' drafts?$'));assert.match(sub('meal-plans'),new RegExp('· '+food+' drafts?$'));assert.doesNotMatch(sub('cardio-plans'),/draft/);
+  pass('Unfinished plans are a number on the Plans page and are no longer on the coach\'s bell');
+ },
+ // What the portal knows without the daily scores: a check-in to review, access that ends, a health report.
+ async needs(t,pass,{db}){
+  const iso=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10),set=(id,x)=>db.query("update panda_records set data=data||$2::jsonb where kind='clients' and id=$1",[id,JSON.stringify(x)]);
+  const checkin=(id,uid,week)=>db.query("insert into panda_records(kind,id,owner_id,data) values('checkins',$1,$2,$3)",[id,uid,JSON.stringify({id,client_id:uid,date:week,week,weight:80,adherence:80,energy:4,sleep_hours:7,sleep_quality:4,hunger:3,digestion:4,stress:2,training_days:3,training:'',nutrition:'',wins:'',challenges:'',questions:'',status:'submitted',coach_feedback:''})]);
+  await set(S,{access_expires_on:iso(3),timezone:'UTC'});await set(P,{access_expires_on:iso(-2),timezone:'UTC'});await checkin('need_old',E,'2026-11-02');await checkin('need_new',E,'2026-11-09');
+  await t.w.PandaCloud.refresh();await t.go('#/coach',()=>t.all('#main [data-client-row]').length===3);
+  assert.deepEqual(t.all('#main [data-client-row]').map(x=>[x.dataset.clientRow,x.dataset.why]),[[P,'ended'],[E,'review'],[S,'ending']]);assert.match(t.text(`[data-client-row="${S}"] .client-why`),/^Access ends in [34] days$/);
+  // "Review" opens the check-in that waits longest, straight from the Overview.
+  await t.click(`[data-client-row="${E}"] button`,()=>t.$('#modal form')?.dataset.id==='need_old','the review');await t.shut();
+  await set(S,{access_expires_on:null});await set(P,{access_expires_on:null});await db.query("delete from panda_records where kind='checkins' and id like 'need_%'");await db.query("update panda_records set data=data-'access_expires_on' where kind='clients' and id=any($1)",[[S,P]]);await t.w.PandaCloud.refresh();await t.go('#/clients');await t.go('#/coach',()=>/Nobody needs you today/.test(t.text('#main')));
+  pass('Overview: access that has ended comes before a check-in to review, and that before access that ends soon; "Review" opens the check-in that waits longest; with nothing to do it says so');
  }
 };
 

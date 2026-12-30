@@ -317,7 +317,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
 
   // The coach.
   const t=await open(COACH,'coach');windows.push(t);await until(()=>/New health report · Name A/.test(t.w.PandaAttention.derive(t.w.PandaServices.get(),'2026-12-29').items.map(i=>i.title).join()),'attention');
-  await until(()=>t.$('.hero-toolbar [data-action="health-open"]'),'Home follows');t.$('.notification-btn').click();await tick();assert.match(text(t,'#modal'),/New health report · Name B/);assert.match(text(t,'#modal'),/Knee, Left · Pain · Can’t train/);
+  await until(()=>/New health report/.test(text(t,`#main [data-client-row="${B}"]`)),'the Overview follows');t.$('.notification-btn').click();await tick();assert.match(text(t,'#modal'),/New health report · Name B/);assert.match(text(t,'#modal'),/Knee, Left · Pain · Can’t train/);
   t.$(`#modal [data-action="health-open"][data-id="${A}"]`).click();await until(()=>t.$('#modal [data-health-attention]'),'log');
   assert.match(text(t,'#modal'),/Consent given on/);assert(!t.$('#modal [data-action="health-update"]'),'the client\'s own words are not the coach\'s to change');
   const cards=()=>t.all('#modal .health-card'),knee=()=>cards().find(x=>/Knee/.test(x.querySelector('h3').textContent));

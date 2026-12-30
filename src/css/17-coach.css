@@ -1,4 +1,18 @@
 /* The coach's side: the lists under each tab (25-coach.js), who needs the coach today, the client list and the page of one
    client (25-overview.js, 25-client.js). It shares the tabs, rows and page tops of the client's side (16-tabs.css). */
 .coach-view .nav-link { font-size:.875rem; }
-.coach-view:is([data-page=all-plans],[data-page=sources]) #main>* { max-width:900px; margin-inline:0; }
+.coach-view:is([data-page=coach],[data-page=all-plans],[data-page=sources]) #main>* { max-width:900px; margin-inline:0; }
+/* One client in a list: colour, name, one reason, package and end date, and one button. */
+.need-list h2 { margin:0 0 var(--space-3); font-size:1.25rem; }
+.client-rows { padding-block:0; margin-bottom:var(--space-4); }
+.client-row { display:flex; align-items:center; gap:var(--space-3); padding:var(--space-3) 0; border-top:1px solid var(--line); }
+.client-row:first-child { border-top:0; }
+.client-row>a:first-child { flex:1; min-width:0; min-height:56px; display:flex; align-items:center; gap:var(--space-3); color:var(--text); }
+.client-row>a:first-child>span:last-child { flex:1; min-width:0; }
+.client-row strong,.client-why,.client-row small { display:block; line-height:1.4; overflow-wrap:anywhere; }
+.client-row strong { font-size:1.0625rem; }
+.client-why { font-size:1rem; }
+.client-row small { font-size:.875rem; color:var(--muted); }
+.client-row>.btn { flex:none; min-height:48px; min-width:72px; font-size:1rem; }
+.light .icon { width:24px; height:24px; }
+.need-all { margin-top:var(--space-4); }
