@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 45 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 46 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 45 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 46 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -448,6 +448,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to the coach overview (migration 045).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-push` function, which has the two new notification texts). The older app keeps working with the migration in place, and an app deployed before the migration shows the earlier client list. `push:keys` and `push:schedule` do not have to run again. It adds three tables, an index and a trigger on clients records, replaces functions of 039, 041 and 044, adds "Clients who stopped logging" to every coach device that has notifications on, and changes no client's data. It stops with "review migration 045" and changes nothing if 041 or 044 is missing. After any re-run of 039, 040, 041 or 044, re-run 045. Safe to re-run.
 
+**Updating to the intake's own answers (migration 046).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-accounts` function, which now accepts a new client without age, height and weight). Database first: without the migration a client cannot save step 1 of the intake in the new app. The older app keeps working with the migration in place. It changes two functions of 023 (`validate_client_intake`, `guard_client_intake`), adds two, and changes no table and no existing row. It stops with "review migration 046" and changes nothing if 025, 026 or 032 is missing. After any re-run of 023, re-run 025, 026, 032 and then 046. Safe to re-run.
+
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
 - The intake consent statement and note (migration 032 and `src/js/25-intake.js`), plus the coach's consent lines (INTAKE-DESIGN.md §1.10).
@@ -559,6 +561,9 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Show" → `عرض`
   - "No clients yet." → `لا يوجد عملاء بعد.`
   - "The plans ask for nothing to log" → `الخطط لا تطلب تسجيل شيء`
+  - "Intake sent. Set up the plan" → `وصل الاستبيان. جهّز الخطة`
+  - "The intake and the profile differ" → `الاستبيان والملف مختلفان`
+  - "Intake not finished" → `لم يكتمل الاستبيان`
 - The coach's page of one client, and the package on "My profile" (`AR` in `src/js/25-client.js`). On the page of `src/js/26-portal.js`: "Your answers" → `إجاباتك`, "WhatsApp number (optional) · with country code" → `رقم واتساب (اختياري) · مع رمز الدولة` and "Enter the WhatsApp number with its country code, for example +971 50 123 4567." → `أدخل رقم واتساب مع رمز الدولة، مثل +971 50 123 4567.`
   - "Client page" → `صفحة العميل`
   - "Choose a client" → `اختر عميلاً`
@@ -1100,6 +1105,22 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "All done. Go to Today" → `اكتمل كل شيء. انتقل إلى اليوم`
   - "Your coach is preparing your plan." → `مدربك يعدّ خطتك.`
   - "You will see the plan here as soon as it is ready" → `ستظهر خطتك هنا فور جاهزيتها`
+- The intake's answers next to the profile (`AR` in `src/js/25-intake.js`):
+  - "Fill in what is empty and correct what has changed." → `املأ الخانات الفارغة وصحّح ما تغيّر.`
+  - "Your values stay until you choose." → `تبقى قيمك كما هي حتى تختار.`
+  - "On the profile" → `في الملف`
+  - "In the intake" → `في الاستبيان`
+  - "Keep mine" → `إبقاء قيمتي`
+  - "Use the intake" → `استخدام الاستبيان`
+  - "Profile updated from the intake." → `تم تحديث الملف من الاستبيان.`
+  - "Your value stays." → `بقيت قيمتك.`
+  - "What the client answered. The profile may differ: see Profile below." → `ما أجاب به العميل. قد يختلف الملف: انظر الملف أدناه.`
+  - "Gender" → `الجنس`
+  - "Details are missing for this plan" → `تفاصيل ناقصة لهذه الخطة`
+  - "You can still save. Check these before the client follows the plan." → `لا يزال بإمكانك الحفظ. تحقق من هذه قبل أن يتبع العميل الخطة.`
+  - "Missing" → `ناقص`
+  - "Male" → `ذكر`
+  - "Female" → `أنثى`
 - The coach's tabs, lists, client list and short forms (`AR` in `src/js/25-coach.js`):
   - "Overview" → `نظرة عامة`
   - "Plans" → `الخطط`

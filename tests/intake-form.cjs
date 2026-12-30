@@ -39,7 +39,7 @@ const clientRow=async(db,uid)=>(await record(db,'clients',uid)).data;
 async function ui({PGlite,bootstrap,migrations},html,pass){
  const db=await install(PGlite,bootstrap,migrations);
  await coachAccount(db);const full=await plans(db,'coaching');
- await register(db,ids.kai,'kai',full);await register(db,ids.lia,'lia',full);await register(db,ids.max,'max',full,{},true);
+ await register(db,ids.kai,'kai',full,{age:null});await register(db,ids.lia,'lia',full,{goal:''});await register(db,ids.max,'max',full,{},true);
  const windows=[];
  try{
  // 1. First sign-in after the password change: Home opens the intake at step 1, pre-filled.
@@ -51,16 +51,17 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  pass('An onboarding client with no intake lands on the intake (step 1 of 6) after signing in, with the profile fields pre-filled');
 
  // 2. Save draft on step 1: one panda_save batch, clients first, then the intake; the step stays open.
- t.set('neck_cm','36.5');t.set('waist_cm','81');t.set('goal','Run 10 km and get stronger');t.set('weight','72.5');
+ t.set('neck_cm','36.5');t.set('waist_cm','81');t.set('goal','Run 10 km and get stronger');t.set('weight','72.5');t.set('age','31');
  t.click('[data-action="intake-save"]');await until(()=>t.saves.length===1&&t.form()&&!t.form().querySelector('[data-save-state][data-state="dirty"]'),'step 1 draft');
- assert.deepEqual(t.saves[0].map(c=>c.kind),['clients','client_intake']);
+ assert.deepEqual(t.saves[0].map(c=>c.kind),['client_intake'],'a draft leaves the profile alone');
  let x=await intakeRow(db,ids.kai);assert.equal(x.status,'draft');assert.equal(x.personal.neck_cm,36.5);assert.equal(x.personal.waist_cm,81);
- let c=await clientRow(db,ids.kai);assert.equal(c.goal,'Run 10 km and get stronger');assert.equal(c.weight,72.5);
+ assert.equal(x.personal.goal,'Run 10 km and get stronger');assert.equal(x.personal.weight,72.5);let c=await clientRow(db,ids.kai);assert.deepEqual([c.goal,c.weight,c.age],['Strength',70,null]);
+ assert.equal(t.form().elements.namedItem('weight').value,'72.5','the client sees their own answer again');
  assert.deepEqual((await db.query('select distinct label from panda_events where owner_id=$1',[ids.kai])).rows.map(r=>r.label),[LABEL]);
  assert.equal(t.step(),0);
  // Unchanged step: "Save and continue" moves on without another save.
  t.next();await until(()=>t.step()===1,'step 2');assert.equal(t.saves.length,1);
- pass('Save draft on a step sends one atomic batch (clients, then client_intake) with the fixed event label; continuing without changes saves nothing');
+ pass('Save draft on step 1 keeps the answers in the intake, under the fixed event label, and does not touch the profile the coach filled in; continuing without changes saves nothing');
 
  // 3. Step 2 saved with "Save and continue": only the intake changes.
  t.tick('condition.back_pain');t.tick('conditions_confirmed');
@@ -116,25 +117,27 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
 
  // 7. Submit, then read-only.
  t.tick('consent');t.click('[data-action="intake-submit"]');await until(()=>t.d.querySelector('.intake-locked'),'read-only after submit');
- x=await intakeRow(db,ids.kai);assert.equal(x.status,'submitted');assert(x.submitted_at);assert.equal(x.submitted_profile.goal,'Run 10 km and get stronger');assert.equal(x.submitted_profile.weight,72.5);assert.equal(x.consent.health_data,true);assert.equal(x.consent.language,'en');assert.equal(x.consent.wording,t.w.PandaIntake.CONSENT.en);assert.equal(x.consent.given_at,x.submitted_at);assert.equal(x.health_flag,false);
+ x=await intakeRow(db,ids.kai);assert.equal(x.status,'submitted');assert(x.submitted_at);assert.equal(x.submitted_profile.goal,'Run 10 km and get stronger');assert.equal(x.submitted_profile.weight,72.5);
+ // Copied only where the profile was empty: the coach's weight and goal stay.
+ assert.deepEqual(t.saves.at(-1).map(c=>c.kind),['clients','client_intake']);c=await clientRow(db,ids.kai);assert.deepEqual([c.name,c.age,c.weight,c.goal],['Kai Client',31,70,'Strength']);assert.equal(x.consent.health_data,true);assert.equal(x.consent.language,'en');assert.equal(x.consent.wording,t.w.PandaIntake.CONSENT.en);assert.equal(x.consent.given_at,x.submitted_at);assert.equal(x.health_flag,false);
  assert.match(t.d.querySelector('.intake-locked').textContent,/has been submitted.*ask your coach to reopen it/is);
  assert.equal(t.form(),null);assert.equal(t.d.querySelectorAll('.intake-summary').length,6);assert.equal(t.d.querySelector('[data-action="intake-save"]'),null);
  t.w.location.hash='#/dashboard';await tick(80);assert.equal(t.w.location.hash,'#/dashboard');
  t.w.location.hash='#/profile';await until(()=>/Submitted on/.test(t.d.querySelector('#main').textContent),'profile status');
  assert.deepEqual(t.errors,[]);
- pass('Submitting stores the intake as submitted (server-stamped snapshot); the page becomes read-only and explains that the coach can reopen it; Home no longer redirects');
+ pass('Submitting stores the intake as submitted (server-stamped snapshot of the answers) and, in the same save, fills only the empty profile fields; what the coach entered stays; the page becomes read-only and explains that the coach can reopen it; Home no longer redirects');
 
  // 8. Atomic: when the intake part is refused, the profile change in the same batch is rolled back.
  t.close();windows.length=0;
- await save(db,ids.lia,[{kind:'client_intake',id:ids.lia,data:blank(ids.lia),revision:0}],LABEL);
- t=await open(html,db,ids.lia,'client.lia');windows.push(t);await until(()=>t.form()&&t.step()===0,'lia intake');
+ const draft=filled(ids.lia,'draft');Object.assign(draft.personal,{name:'Lia Client',sex:'Female',age:28,height:165,weight:61,goal:'Feel strong'});await save(db,ids.lia,[{kind:'client_intake',id:ids.lia,data:draft,revision:0}],LABEL);
+ t=await open(html,db,ids.lia,'client.lia');windows.push(t);await until(()=>t.form(),'lia intake');t.w.location.hash='#/intake?step=6';await until(()=>t.step()===5,'her last step');
  // Behind the page's back the intake is submitted (same revision), so the client may no longer write it.
  await db.query("update panda_records set data=$1 where kind='client_intake' and id=$2",[JSON.stringify(filled(ids.lia)),ids.lia]);
- t.set('name','Lia Renamed');t.set('neck_cm','34');const sentBefore=t.saves.length;
- t.click('[data-action="intake-save"]');await until(()=>t.error(),'refused batch');
+ t.tick('consent');const sentBefore=t.saves.length;
+ t.click('[data-action="intake-submit"]');await until(()=>t.error(),'refused batch');
  assert.equal(t.saves.length,sentBefore+1);assert.deepEqual(t.saves.at(-1).map(c=>c.kind),['clients','client_intake']);
  assert.match(t.error(),/Your intake has been submitted\. Ask your coach to reopen it\./);
- assert.equal((await clientRow(db,ids.lia)).name,'Lia Client');assert.equal((await intakeRow(db,ids.lia)).status,'submitted');
+ assert.deepEqual((({age,goal,sex})=>[age,goal,sex])(await clientRow(db,ids.lia)),[30,'','Not specified']);assert.equal((await intakeRow(db,ids.lia)).status,'submitted');
  assert.deepEqual(t.errors,[]);
  pass('The profile fields and the intake save atomically: when the database refuses the intake, the profile change in the same batch is not saved either');
 

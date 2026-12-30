@@ -14,6 +14,42 @@ const MUSCLES=['Chest','Back','Shoulders','Biceps','Triceps','Forearms','Core','
 const SEXES=['Male','Female','Not specified'];
 const STEPS=[['about','About you'],['health','Health screening'],['training','Training background'],['goals','Your goals'],['schedule','Your schedule'],['gym','Your gym']];
 const PROFILE=['name','sex','age','height','weight','goal'];
+// ARABIC: a DRAFT awaiting a native speaker's check, listed in docs/DEPLOY.md.
+const AR={
+ 'Fill in what is empty and correct what has changed.':'املأ الخانات الفارغة وصحّح ما تغيّر.',
+ 'The intake and the profile differ':'الاستبيان والملف مختلفان','Your values stay until you choose.':'تبقى قيمك كما هي حتى تختار.','On the profile':'في الملف','In the intake':'في الاستبيان','Keep mine':'إبقاء قيمتي','Use the intake':'استخدام الاستبيان','Profile updated from the intake.':'تم تحديث الملف من الاستبيان.','Your value stays.':'بقيت قيمتك.',
+ 'What the client answered. The profile may differ: see Profile below.':'ما أجاب به العميل. قد يختلف الملف: انظر الملف أدناه.',
+ 'Full name':'الاسم الكامل','Gender':'الجنس','Age':'العمر','Height':'الطول','Weight':'الوزن','Goal':'الهدف','Not set':'غير محدد',
+ 'Intake not finished':'لم يكتمل الاستبيان','Details are missing for this plan':'تفاصيل ناقصة لهذه الخطة','You can still save. Check these before the client follows the plan.':'لا يزال بإمكانك الحفظ. تحقق من هذه قبل أن يتبع العميل الخطة.','Missing':'ناقص','Male':'ذكر','Female':'أنثى'
+};
+const t=en=>tr(en,AR[en]||en);
+const NAME={name:'Full name',sex:'Gender',age:'Age',height:'Height',weight:'Weight',goal:'Goal'},UNIT={height:' cm',weight:' kg'};
+// What the client says about themselves is kept in the intake (migration 046). An intake from before it, or one that has not
+// got past step 1, has no answers of its own: the profile speaks for it.
+const own=x=>!!x?.personal&&Object.hasOwn(x.personal,'age');
+const answers=(x,p)=>Object.fromEntries(PROFILE.map(k=>[k,own(x)?x.personal[k]:p[k]]));
+const none=(k,v)=>v==null||String(v).trim()===''||k==='sex'&&v==='Not specified';
+// The answers that go to the profile with the submission: only where the profile is empty.
+const fill=(x,p)=>Object.fromEntries(PROFILE.filter(k=>own(x)&&none(k,p[k])&&!none(k,x.personal[k])).map(k=>[k,x.personal[k]]));
+// Answers that differ from the profile and about which the coach has not chosen yet, since this submission.
+function differences(x,p){
+ if(x?.status!=='submitted'||!own(x))return [];const kept=p.intake_kept?.at===x.submitted_at?p.intake_kept.fields:[];
+ return PROFILE.filter(k=>!kept.includes(k)&&!none(k,x.personal[k])&&String(x.personal[k]).trim()!==String(p[k]??'').trim());
+}
+// The coach's choice for one answer, on the client's record.
+function choose(x,p,k,use){if(use)p[k]=x.personal[k];else p.intake_kept={at:x.submitted_at,fields:[...(p.intake_kept?.at===x.submitted_at?p.intake_kept.fields:[]),k]};}
+const unfinished=(x,p)=>x?.status==='reopened'||p.status==='onboarding'&&x?.status!=='submitted';
+const shownValue=(k,v)=>none(k,v)?t('Not set'):(k==='sex'?t(v):v)+(UNIT[k]||'');
+function compare(x,p){
+ const list=differences(x,p);if(!list.length)return '';
+ return `<section class="notice intake-compare" data-intake-compare data-no-translate><h3>${e(t('The intake and the profile differ'))}</h3><p>${e(t('Your values stay until you choose.'))}</p>${list.map(k=>`<div class="intake-choice" data-field="${k}"><strong>${e(t(NAME[k]))}</strong><dl><div><dt>${e(t('On the profile'))}</dt><dd><bdi>${e(shownValue(k,p[k]))}</bdi></dd></div><div><dt>${e(t('In the intake'))}</dt><dd><bdi>${e(shownValue(k,x.personal[k]))}</bdi></dd></div></dl><div class="actions">${[['client-intake-keep','Keep mine'],['client-intake-use','Use the intake']].map(([a,label])=>`<button type="button" class="btn" data-action="${a}" data-id="${e(p.id)}" data-field="${k}" aria-label="${e(t(label)+' · '+t(NAME[k]))}">${e(t(label))}</button>`).join('')}</div></div>`).join('')}</section>`;
+}
+// Next to a plan: what the coach does not know yet about the people it is for. It never stops a save.
+const unknown=p=>['age','height','weight','goal'].filter(k=>none(k,p[k]));
+function planWarning(state,ids){
+ const rows=ids.map(id=>state.clients.find(c=>c.id===id)).filter(c=>c&&c.status!=='archived').map(c=>[c,unfinished(find(state,c.id),c),unknown(c)]).filter(([,open,gaps])=>open||gaps.length);
+ return rows.length?`<div class="notice with-icon intake-missing" data-intake-missing data-no-translate>${icon('info')}<div><strong>${e(t('Details are missing for this plan'))}</strong><ul>${rows.map(([c,open,gaps])=>`<li><bdi>${e(c.name)}</bdi>: ${e([open?t('Intake not finished'):'',gaps.length?t('Missing')+': '+gaps.map(k=>t(NAME[k])).join(ar()?'، ':', '):''].filter(Boolean).join(' · '))}</li>`).join('')}</ul><p class="caption">${e(t('You can still save. Check these before the client follows the plan.'))}</p></div></div>`:'';
+}
 const LABEL='Updated intake questionnaire',REOPEN_LABEL='Reopened intake questionnaire';
 const clone=structuredClone,label=(list,key)=>list.find(x=>x[0]===key)?.[1]||key;
 // The consent statement, by language: what the client ticks and what the server records when they
@@ -59,6 +95,7 @@ function attention(state,profile){
 function missing(i,x,p){
  const out=[];
  if(i===0){
+  p=answers(x,p);
   if(!String(p.name||'').trim())out.push('Full name');if(!SEXES.includes(p.sex))out.push('Gender');
   for(const [k,t] of [['age','Age'],['height','Height'],['weight','Weight']])if(typeof p[k]!=='number')out.push(t);
   if(!String(p.goal||'').trim())out.push('Training goals');
@@ -100,18 +137,17 @@ function number(f,name,lo,hi,step,message,required=false){
  const v=Number(raw);if(!Number.isFinite(v)||v<lo||v>hi||!onStep(v,step))throw Error(message);return v;
 }
 function text(f,name,max,message){const v=value(f,name);if(v.length>max)throw Error(message);return v;}
-// Returns the record with this step's answers, and the six profile fields for step 1.
+// Returns the record with this step's answers. Step 1 stays in the intake; the profile gets it at submission (fill).
 function read(f,i,current,p){
  const x=clone(current||blank(p.id));x.status=x.status==='reopened'?'reopened':'draft';
- let profile=null;
  if(i===0){
   const name=text(f,'name',80,'Enter your full name (up to 80 characters).');if(!name)throw Error('Enter your full name (up to 80 characters).');
   const sex=value(f,'sex');if(!SEXES.includes(sex))throw Error('Choose your gender.');
-  profile={name,sex,
+  Object.assign(x.personal,{name,sex,
    age:number(f,'age',16,100,1,'Enter your age as a whole number from 16 to 100.',true),
    height:number(f,'height',100,250,0.1,'Enter a height of 100–250 cm.',true),
    weight:number(f,'weight',20,400,0.1,'Enter a weight of 20–400 kg.',true),
-   goal:text(f,'goal',500,'Keep your training goals to 500 characters.')};
+   goal:text(f,'goal',500,'Keep your training goals to 500 characters.')});
   x.personal.neck_cm=number(f,'neck_cm',20,80,0.1,'Enter a neck measurement of 20–80 cm, to one decimal place.');
   x.personal.waist_cm=number(f,'waist_cm',40,250,0.1,'Enter a waist measurement of 40–250 cm, to one decimal place.');
  }
@@ -149,10 +185,10 @@ function read(f,i,current,p){
   // The language the statement is shown in; the server records that language's wording on submit.
   const agreed=checked(f,'consent');x.consent.health_data=agreed?true:null;x.consent.language=agreed?lang():null;
  }
- return {intake:x,profile};
+ return {intake:x};
 }
 // Local demo only: the database sets these itself and ignores what a browser sends.
-function stampLocal(x,p){x.submitted_at=new Date().toISOString();x.submitted_profile=Object.fromEntries(PROFILE.map(k=>[k,p[k]]));x.health_flag=flag(x);
+function stampLocal(x,p){x.submitted_at=new Date().toISOString();x.submitted_profile=answers(x,p);x.health_flag=flag(x);
  if(x.consent.health_data===true){x.consent.wording=CONSENT[x.consent.language]||null;x.consent.given_at=x.consent.wording?x.submitted_at:null;}}
 
 // --- Form ---------------------------------------------------------------------------------------
@@ -163,7 +199,8 @@ const yesNo=(name,legend,v,hint='')=>`<fieldset class="intake-question"><legend>
 const radios=(name,label,v)=>`<div class="intake-yesno" role="radiogroup" aria-label="${e(label)}">${[['yes','Yes',true],['no','No',false]].map(([val,t,b])=>`<label class="check-label"><input type="radio" name="${e(name)}" value="${val}" ${v===b?'checked':''}>${t}</label>`).join('')}</div>`;
 const box=(name,text,on,extra='')=>`<label class="check-label"><input type="checkbox" name="${e(name)}" ${on?'checked':''} ${extra}>${e(text)}</label>`;
 function stepBody(i,x,p){
- if(i===0)return group('Your details',grid(field('Full name','name',p.name||'','text','required maxlength="80" autocomplete="name"')+select('Gender','sex',SEXES.includes(p.sex)?p.sex:'Not specified',SEXES.map(s=>[s,s]))+field('Age','age',n(p.age),'number','required min="16" max="100" step="1" inputmode="numeric"')+field('Height · cm','height',n(p.height),'number','required min="100" max="250" step="0.1" inputmode="decimal"')+field('Current weight · kg','weight',n(p.weight),'number','required min="20" max="400" step="0.1" inputmode="decimal"')),'Your coach set these up with you. Correct anything that has changed.')
+ if(i===0)p=answers(x,p);
+ if(i===0)return group('Your details',grid(field('Full name','name',p.name||'','text','required maxlength="80" autocomplete="name"')+select('Gender','sex',SEXES.includes(p.sex)?p.sex:'Not specified',SEXES.map(s=>[s,s]))+field('Age','age',n(p.age),'number','required min="16" max="100" step="1" inputmode="numeric"')+field('Height · cm','height',n(p.height),'number','required min="100" max="250" step="0.1" inputmode="decimal"')+field('Current weight · kg','weight',n(p.weight),'number','required min="20" max="400" step="0.1" inputmode="decimal"')),'Fill in what is empty and correct what has changed.')
   +group('Training goals',area('What would you like to achieve?','goal',p.goal||'','maxlength="500"'))
   +group('Measurements',grid(field('Neck · cm','neck_cm',n(x.personal.neck_cm),'number','min="20" max="80" step="0.1" inputmode="decimal"')+field('Waist · cm','waist_cm',n(x.personal.waist_cm),'number','min="40" max="250" step="0.1" inputmode="decimal"')),'Measure the neck just below the Adam’s apple and the waist at the navel, relaxed.');
  if(i===1)return group('Medical conditions',`<div class="intake-choices">${CONDITIONS.map(([k,t])=>box('condition.'+k,t,x.medical.conditions[k]===true)).join('')}</div>`+box('conditions_confirmed','I have read the whole list. Anything I have not ticked does not apply to me.',x.medical.conditions_confirmed===true),'Tick every condition that applies to you now or has applied in the past.')
@@ -205,11 +242,11 @@ function consentView(x){
 // coach: the coach's wording. The profile part is the snapshot taken at submission, labelled
 // "at intake" so it is never read as the client's current values (those are in Manage client).
 function summary(x,p,coach=false){
- const snap=x.submitted_profile||p,ticked=CONDITIONS.filter(([k])=>x.medical.conditions[k]===true).map(([,t])=>t);
- const when=x.submitted_profile?' at intake':' · current profile',about=[['Full name',snap.name],['Gender',snap.sex],['Age',snap.age],['Height',snap.height==null?null:snap.height+' cm'],['Weight',snap.weight==null?null:snap.weight+' kg'],['Training goals',snap.goal]];
+ const mine=own(x),snap=mine?answers(x,p):x.submitted_profile||p,ticked=CONDITIONS.filter(([k])=>x.medical.conditions[k]===true).map(([,t])=>t);
+ const when=mine||x.submitted_profile?' at intake':' · current profile',about=[['Full name',snap.name],['Gender',snap.sex],['Age',snap.age],['Height',snap.height==null?null:snap.height+' cm'],['Weight',snap.weight==null?null:snap.weight+' kg'],['Training goals',snap.goal]];
  const body=[['Neck',x.personal.neck_cm==null?null:x.personal.neck_cm+' cm'],['Waist',x.personal.waist_cm==null?null:x.personal.waist_cm+' cm']];
  if(coach)return [
-  ['About the client',`<p class="caption intake-snapshot-note">${e(x.submitted_profile?'Profile values copied when the client submitted. Current values may differ: see Manage client.':'Not submitted yet. These are the client’s current profile values; a copy is kept when they submit.')}</p>`+rows([...about.map(([a,b])=>[a+when,b]),...body.map(([a,b])=>[a+' at intake',b])])],
+  ['About the client',`<p class="caption intake-snapshot-note">${e(mine||x.submitted_profile?t('What the client answered. The profile may differ: see Profile below.'):'Not submitted yet. These are the client’s current profile values; a copy is kept when they submit.')}</p>`+rows([...about.map(([a,b])=>[a+when,b]),...body.map(([a,b])=>[a+' at intake',b])])],
   ['Health screening',rows([['Medical conditions declared',ticked.length?ticked.map(t=>ar()?translate(t):t).join(ar()?'، ':', '):x.medical.conditions_confirmed?'None of the listed conditions':null],...DISCLOSURES.map(([k,t])=>[t,x.medical[k].present==null?null:yn(x.medical[k].present)+(x.medical[k].details?' · '+x.medical[k].details:'')])])],
   ['Training background',rows([['Years of training experience',x.training.experience_years],...LIFTS.map(([k,t])=>[t,liftText(x.training.lifts[k])])])],
   ['Goals',rows([['Focus muscle groups',x.goals.focus_muscles.join(', ')||'None chosen']])],
@@ -297,7 +334,8 @@ function sync(el){
 }
 const translate=s=>window.PandaI18n?.translate?window.PandaI18n.translate(s):s;
 
-window.PandaIntake={STEPS,CONDITIONS,EQUIPMENT,LIFTS,MUSCLES,LABEL,REOPEN_LABEL,CONSENT,CONSENT_NOTE,LEGACY_CONSENT,blank,find,open,due,attention,missing,complete,problems,problemText,resumeStep,read,stampLocal,form,readOnly,status,sync,flag,flags,flagged,coachState,reopenable,coachView,healthItem};
+window.PandaIntake={STEPS,CONDITIONS,EQUIPMENT,LIFTS,MUSCLES,LABEL,REOPEN_LABEL,CONSENT,CONSENT_NOTE,LEGACY_CONSENT,blank,find,open,due,attention,missing,complete,problems,problemText,resumeStep,read,stampLocal,form,readOnly,status,sync,flag,flags,flagged,coachState,reopenable,coachView,healthItem,AR,t,fill,differences,choose,unfinished,compare,planWarning};
+for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
 
 (dictionary=>{for(const [k,v] of Object.entries(dictionary))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;})({"About you":"معلومات عنك","Health screening":"الفحص الصحي","Training background":"الخلفية التدريبية","Your goals":"أهدافك","Your schedule":"جدولك","Your gym":"صالتك الرياضية","Your details":"بياناتك","Your coach set these up with you. Correct anything that has changed.":"أعدّ مدربك هذه البيانات معك. صحّح أي شيء تغيّر.","Full name":"الاسم الكامل","Gender":"الجنس","Age":"العمر","Height · cm":"الطول · سم","Current weight · kg":"الوزن الحالي · كغ","Training goals":"أهداف التدريب","What would you like to achieve?":"ماذا تريد أن تحقق؟","Measurements":"القياسات","Neck · cm":"الرقبة · سم","Waist · cm":"الخصر · سم","Measure the neck just below the Adam’s apple and the waist at the navel, relaxed.":"قِس الرقبة أسفل تفاحة آدم مباشرة، والخصر عند السرة وأنت مسترخٍ.","Medical conditions":"الحالات الصحية","Tick every condition that applies to you now or has applied in the past.":"ضع علامة على كل حالة تنطبق عليك الآن أو انطبقت عليك سابقاً.","I have read the whole list. Anything I have not ticked does not apply to me.":"قرأت القائمة كاملة. ما لم أضع عليه علامة لا ينطبق عليّ.","If you have chest pain, dizziness or a heart condition, check with your doctor before you start a new training plan.":"إذا كنت تعاني من ألم في الصدر أو دوار أو حالة في القلب، فاستشر طبيبك قبل بدء خطة تدريب جديدة.","Arthritis":"التهاب المفاصل","Back pain":"ألم الظهر","Knee pain":"ألم الركبة","Shin splints":"آلام عظم الساق","Muscle pain":"ألم العضلات","Foot pain":"ألم القدم","Light-headedness or dizziness":"الدوخة أو الدوار","Chest pain":"ألم الصدر","Epilepsy":"الصرع","Diabetes":"السكري","High cholesterol":"ارتفاع الكوليسترول","Smoking":"التدخين","High triglycerides":"ارتفاع الدهون الثلاثية","Asthma, emphysema or bronchitis":"الربو أو انتفاخ الرئة أو التهاب الشعب الهوائية","High blood pressure":"ارتفاع ضغط الدم","Coronary disease":"مرض الشريان التاجي","Heart disease":"أمراض القلب","Stroke":"السكتة الدماغية","Pregnancy":"الحمل","Family history of heart disease before 55":"تاريخ عائلي لأمراض القلب قبل سن 55","Injuries in the past 5 years":"إصابات خلال السنوات الخمس الماضية","Include injuries that have healed.":"اذكر الإصابات التي شُفيت أيضاً.","Ongoing aches or pains":"آلام أو أوجاع مستمرة","Anything that bothers you regularly, during or outside training.":"أي شيء يزعجك بانتظام أثناء التدريب أو خارجه.","Exercise restrictions from a doctor":"قيود على التمارين من الطبيب","Has a doctor or physiotherapist told you to avoid any exercise or movement?":"هل نصحك طبيب أو أخصائي علاج طبيعي بتجنب أي تمرين أو حركة؟","Regular medication":"الأدوية المنتظمة","Medication that may affect training, such as for blood pressure or blood sugar.":"الأدوية التي قد تؤثر في التدريب، مثل أدوية ضغط الدم أو سكر الدم.","Details · required if yes":"التفاصيل · مطلوبة عند الإجابة بنعم","Experience":"الخبرة","Years of training experience":"سنوات الخبرة في التدريب","Count the years you have trained regularly, in half years. Enter 0 if you are new to training.":"احسب السنوات التي تدربت فيها بانتظام، بأنصاف السنوات. أدخل 0 إذا كنت جديداً على التدريب.","Squat":"السكوات","Bench press":"ضغط البنش","Deadlift":"الرفعة الميتة","What is this weight?":"ما هذا الوزن؟","I don’t know":"لا أعرف","One-rep max":"أقصى وزن لتكرار واحد","Recent working set":"مجموعة عمل حديثة","Weight":"الوزن","Unit":"الوحدة","Reps":"التكرارات","This is an estimate":"هذا تقدير","A one-rep max is the most you can lift once. A working set is a recent heavy set: enter the weight and the reps.":"أقصى وزن لتكرار واحد هو أثقل وزن يمكنك رفعه مرة واحدة. مجموعة العمل هي مجموعة ثقيلة حديثة: أدخل الوزن والتكرارات.","Focus muscle groups":"المجموعات العضلية المستهدفة","Choose up to 3 muscle groups you would most like to develop. This step is optional.":"اختر حتى 3 مجموعات عضلية تود تطويرها أكثر. هذه الخطوة اختيارية.","Your availability":"أوقاتك المتاحة","Training days per week":"أيام التدريب أسبوعياً","Minutes per session":"الدقائق في كل جلسة","Choose":"اختر","How often and how long you can realistically train. Your coach sets your plan from this.":"كم مرة وكم من الوقت يمكنك التدريب فعلياً. يبني مدربك خطتك على ذلك.","Equipment":"المعدات","Tell your coach what you can use where you train. Add details such as “dumbbells up to 30 kg”.":"أخبر مدربك بما يمكنك استخدامه حيث تتدرب. أضف تفاصيل مثل «دمبل حتى 30 كغ».","Details · optional":"التفاصيل · اختياري","Barbells":"البار الحديدي","Dumbbells":"الدمبل","Squat racks":"حوامل السكوات","Benches":"المقاعد","Cable machines":"أجهزة الكابل","Smith machine":"جهاز سميث","Leg press":"جهاز دفع الأرجل","Glute-ham raise":"جهاز رفع الألوية والخلفية","45° back raise":"جهاز تمديد الظهر 45°","Cardio equipment":"أجهزة الكارديو","Notes":"ملاحظات","Where you train and anything not listed":"مكان تدريبك وأي شيء غير مذكور","Anything else your coach should know":"أي شيء آخر يجب أن يعرفه مدربك","Consent":"الموافقة","Previous step":"الخطوة السابقة","Skip for now":"تخطَّ الآن","Save draft":"حفظ المسودة","Save and continue":"حفظ ومتابعة","Submit intake":"إرسال الاستبيان","Optional for now":"اختياري حالياً","Optional until you submit":"اختياري حتى الإرسال","Your saved answers are shown.":"تظهر إجاباتك المحفوظة.","Your answers are kept when you save a step.":"تُحفظ إجاباتك عند حفظ كل خطوة.","Your coach reopened your intake. Save each step, then submit again.":"أعاد مدربك فتح الاستبيان. احفظ كل خطوة ثم أرسله مجدداً.","This list shows your saved answers. Save this step to update it.":"تعرض هذه القائمة إجاباتك المحفوظة. احفظ هذه الخطوة لتحديثها.","Everything required is answered. Submit when you are ready.":"تمت الإجابة عن كل ما هو مطلوب. أرسل عندما تكون جاهزاً.","Your intake questionnaire":"استبيان البداية","Intake questionnaire":"استبيان البداية","Tell your coach about your health, training and routine. Save each step as you go.":"أخبر مدربك عن صحتك وتدريبك وروتينك. احفظ كل خطوة أثناء تقدمك.","Not answered":"لم تتم الإجابة","Not known":"غير معروف","None of the listed conditions":"لا شيء من الحالات المذكورة","None chosen":"لم يتم الاختيار","Agreed":"تمت الموافقة","Anything else":"أي شيء آخر","Neck":"الرقبة","Waist":"الخصر","Preview only. The client fills in the intake questionnaire from their own account.":"معاينة فقط. يملأ العميل استبيان البداية من حسابه.","Your intake questionnaire is not open. Ask your coach to reopen it if you need to add or change answers.":"استبيان البداية غير مفتوح. اطلب من مدربك إعادة فتحه إذا احتجت إلى إضافة إجابات أو تغييرها.","Not started":"لم يبدأ","Not requested":"غير مطلوب","Draft saved":"تم حفظ المسودة","Reopened by your coach":"أعاد مدربك فتحه","Update your intake questionnaire":"حدّث استبيان البداية","Your coach reopened it for changes.":"أعاد مدربك فتحه لإجراء تغييرات.","Open intake":"فتح الاستبيان","Finish your intake questionnaire":"أكمل استبيان البداية","Complete your intake questionnaire":"املأ استبيان البداية","Your coach uses it to plan your training safely.":"يستخدمه مدربك لتخطيط تدريبك بأمان.","Continue intake":"متابعة الاستبيان","Start intake":"بدء الاستبيان","Open intake questionnaire":"فتح استبيان البداية","View your answers":"عرض إجاباتك","Open a client view":"افتح عرض العميل","Clients fill in the intake questionnaire from their own account.":"يملأ العملاء استبيان البداية من حساباتهم.","Your intake is not open. Ask your coach to reopen it.":"الاستبيان غير مفتوح. اطلب من مدربك إعادة فتحه.","Previous step":"الخطوة السابقة","Draft saved.":"تم حفظ المسودة.","No new changes to save.":"لا توجد تغييرات جديدة للحفظ.","Intake submitted. Your coach will review it.":"تم إرسال الاستبيان. سيراجعه مدربك.","Medical conditions list":"قائمة الحالات الصحية","Confirm the medical conditions list":"أكّد قائمة الحالات الصحية","Neck measurement":"قياس الرقبة","Waist measurement":"قياس الخصر","Equipment you can use":"المعدات التي يمكنك استخدامها","Health information consent":"الموافقة على المعلومات الصحية","Enter your full name (up to 80 characters).":"أدخل اسمك الكامل (حتى 80 حرفاً).","Choose your gender.":"اختر جنسك.","Enter your age as a whole number from 16 to 100.":"أدخل عمرك رقماً صحيحاً من 16 إلى 100.","Enter a height of 100–250 cm.":"أدخل طولاً بين 100 و250 سم.","Enter a weight of 20–400 kg.":"أدخل وزناً بين 20 و400 كغ.","Keep your training goals to 500 characters.":"اجعل أهداف تدريبك في حدود 500 حرف.","Enter a neck measurement of 20–80 cm, to one decimal place.":"أدخل قياس الرقبة بين 20 و80 سم بمنزلة عشرية واحدة.","Enter a waist measurement of 40–250 cm, to one decimal place.":"أدخل قياس الخصر بين 40 و250 سم بمنزلة عشرية واحدة.","Enter your training experience as 0–80 years, in half years.":"أدخل خبرتك التدريبية من 0 إلى 80 سنة، بأنصاف السنوات.","Choose up to 3 focus muscle groups.":"اختر حتى 3 مجموعات عضلية مستهدفة.","Choose 1–7 training days per week.":"اختر من 1 إلى 7 أيام تدريب أسبوعياً.","Enter 10–240 minutes per session, in whole minutes.":"أدخل من 10 إلى 240 دقيقة لكل جلسة، بدقائق كاملة.","Keep your gym notes to 2,000 characters.":"اجعل ملاحظات صالتك في حدود 2,000 حرف.","Keep your other notes to 4,000 characters.":"اجعل ملاحظاتك الأخرى في حدود 4,000 حرف.","Submit your intake questionnaire? You can’t change it afterwards unless your coach reopens it.":"هل تريد إرسال استبيان البداية؟ لا يمكنك تغييره بعد ذلك إلا إذا أعاد مدربك فتحه.","Leave this step without saving? Choose Cancel, then Save draft to keep your answers.":"هل تريد مغادرة هذه الخطوة دون حفظ؟ اختر إلغاء، ثم حفظ المسودة للاحتفاظ بإجاباتك."});
 // Consent statement and note (migration 032). ARABIC: a DRAFT awaiting a native speaker's check

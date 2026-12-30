@@ -57,10 +57,10 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  // 1. Intake state on the Clients page, one per client.
  await t.go('#/clients',()=>t.$$('[data-client-row]').length===6,'clients page');
  const state=()=>t.$('.client-status [data-intake-state]'),view=async(x,key)=>{await clientPage(x.w,ids[key]);await until(()=>x.$('[data-intake-coach]'),'the intake of '+key);return x.$('#main');};
- const expected={ana:['none','Intake: not started'],ben:['draft','Intake: draft'],cara:['submitted','Intake: submitted'],dev:['submitted','Intake: submitted'],eli:['reopened','Intake: reopened'],fay:['none','Intake: not started']};
+ const expected={ana:['none','Intake not finished'],ben:['draft','Intake not finished'],cara:['submitted','Intake: submitted'],dev:['submitted','Intake: submitted'],eli:['reopened','Intake not finished'],fay:['none','Intake: not started']};
  for(const [key,[k,text]] of Object.entries(expected)){await view(t,key);assert.equal(state().dataset.intakeState,k,key);assert.equal(state().querySelector('.tag').textContent.trim(),text,key);}
  const ar=t.w.PandaI18n.dictionary;for(const text of ['Intake: not started','Intake: draft','Intake: submitted','Intake: reopened','Health flag','Health screening flag','Reopen intake','About the client','Gym and equipment','Weight at intake','Review health flag','Consent'])assert(ar[text],'Arabic for '+text);
- pass('The page of each client shows the state of the intake (not started, draft, submitted, reopened), with Arabic labels for every new coach string');
+ pass('The page of each client shows the state of the intake ("Intake not finished" while the client still has to send it), with Arabic labels for every new coach string');
 
  // 2. The coach reads any client's intake, read-only, in coach wording, with the at-intake snapshot.
  const sent=t.saves.length;

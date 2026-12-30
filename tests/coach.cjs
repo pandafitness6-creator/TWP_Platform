@@ -3,7 +3,7 @@
 // coach (or a client) against PGlite with every migration. Called from verify.cjs; each check reports through pass().
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
-const {helpers:{install}}=require('./client-intake.cjs');
+const {helpers:{install,filled,save,record,one,as,plans,profile,definition,coachAccount}}=require('./client-intake.cjs');
 const {backend}=require('./intake-restore.cjs');
 const {helpers:{setup,S,P,E,COACH}}=require('./today.cjs');
 
@@ -110,8 +110,54 @@ const PARTS={
   g.elements.namedItem('location').value='Dubai';g.elements.namedItem('country_search').value='';g.elements.namedItem('goal_weight').value='80';t.send(g);await until(()=>!t.$('#modal').open,'saved');const c=await one(NEW.slice(0,-1)+'2');assert.deepEqual([c.location,c.goal_weight,c.age],['Dubai',80,null]);
   t.answer(null);
   pass('"Add client" asks for name, username, package and end date, and offers email and phone with the reason; the start password is made and shown once; the rest starts empty and stays editable on the client page');
+ },
+ // The intake's answers next to what the coach entered, and what is still unknown when a plan is made.
+ async intake(t,pass,{db}){
+  const A='00000000-0000-4000-9520-000000000001',base=(await one(db,"select data from panda_records where kind='clients' and id=$1",[E])).data,mine={name:'Ina Answers',sex:'Female',age:33,height:168,weight:64,goal:'Run 5 km'};
+  await db.query('insert into auth.users(id) values($1)',[A]);await db.query('select panda_register_client($1,$2,$3)',[A,'client.ina',JSON.stringify({...base,id:A,name:'Ina Answers',status:'onboarding',age:null,height:null,weight:70,goal:'',goal_weight:null,sex:'Not specified',supplements:[]})]);await db.query('update panda_accounts set must_change_password=false where user_id=$1',[A]);
+  const refresh=async()=>{await until(()=>!t.w.PandaCloud.busy);await t.w.PandaCloud.refresh();await t.go('#/plans');},line=()=>t.text(`[data-client-row="${A}"] .client-why`),row=async()=>(await record(db,'clients',A)).data;
+  await refresh();await t.go('#/clients',()=>t.$(`[data-client-row="${A}"]`));assert.equal(line(),'Intake not finished');await clientPage(t.w,A);assert.match(t.text('.client-reasons'),/Intake not finished/);assert.match(t.text('.client-status'),/Intake not finished/);
+  // Making a plan now: told what is missing, never stopped.
+  await t.click('#main [data-action="client-plans"]',()=>t.$('#modal [data-intake-missing]'));assert.match(t.text('#modal [data-intake-missing]'),/Ina Answers: Intake not finished · Missing: Age, Height, Goal/);assert(t.$('#modal [type="submit"]'));await t.shut();
+  await t.click('#main [data-action="plan-edit"]',()=>t.w.PandaPortal.getRoute()==='editor');assert.match(t.text('#main [data-intake-missing]'),/Ina Answers/);t.w.PandaPortal.resetView(false);
+  // The client sends it: the empty fields are filled in the same save, the coach's weight stays.
+  const d={...filled(A),personal:{neck_cm:35,waist_cm:80,...mine}},p=await record(db,'clients',A);assert.deepEqual({...t.w.PandaIntake.fill(d,p.data)},{sex:'Female',age:33,height:168,goal:'Run 5 km'});
+  await save(db,A,[{kind:'clients',id:A,data:{...p.data,...t.w.PandaIntake.fill(d,p.data)},revision:p.revision},{kind:'client_intake',id:A,data:d,revision:0}],'Updated intake questionnaire');
+  await refresh();await t.go('#/coach',()=>t.$(`[data-client-row="${A}"]`));assert.equal(line(),'Intake sent. Set up the plan');await clientPage(t.w,A);
+  assert.deepEqual(t.all('[data-intake-compare] [data-field].intake-choice').map(x=>x.dataset.field),['weight']);assert.match(t.text('[data-intake-compare]'),/On the profile70 kgIn the intake64 kg/);
+  await t.click('#main [data-action="client-plans"]',()=>t.$('#modal form'));assert(!t.$('#modal [data-intake-missing]'),'nothing is missing');await t.shut();
+  // Keep mine: remembered, nothing else changes. After the next submission the question is asked again.
+  await t.click('[data-action="client-intake-keep"]',()=>!t.$('[data-intake-compare]'),'kept');let c=await row();assert.equal(c.weight,70);assert.deepEqual(c.intake_kept.fields,['weight']);
+  await refresh();await clientPage(t.w,A);assert(!t.$('[data-intake-compare]'));await db.query("update panda_records set data=jsonb_set(data,'{intake_kept,at}','\"2026-01-01\"'),revision=revision+1 where kind='clients' and id=$1",[A]);
+  await refresh();await clientPage(t.w,A);await t.click('[data-action="client-intake-use"]',()=>!t.$('[data-intake-compare]'),'used');c=await row();assert.equal(c.weight,64);assert.equal(c.name,'Ina Answers');
+  await refresh();
+  pass('The intake fills only empty profile fields; where the coach entered something else, both values are shown and the coach keeps one; "Intake not finished" is in the list and on the client page; a plan made with details missing says which, and can still be saved');
  }
 };
+
+// Migration 046: the intake holds the client's own answers about themselves.
+async function sql({PGlite,bootstrap,migrations},pass){
+ const FILE='202612310046_intake_answers.sql',text=migrations.find(([f])=>f===FILE)[1],before=migrations.filter(([f])=>f<FILE),FNS=['panda_private.validate_client_intake(jsonb,boolean)','panda_private.guard_client_intake()'],defs=async db=>Promise.all(FNS.map(f=>definition(db,f)));
+ {const db=await install(PGlite,bootstrap,before.filter(([f])=>f<'202612170032')),was=await defs(db);await assert.rejects(()=>db.exec(text),/Migration 032 .* review migration 046/);await db.exec('rollback');assert.deepEqual(await defs(db),was);await db.close();}
+ const db=await install(PGlite,bootstrap,before),ids=[1,2,3].map(n=>'00000000-0000-4000-9510-'+String(n).padStart(12,'0')),[A,B,D]=ids,LABEL='Updated intake questionnaire';
+ try{
+  await coachAccount(db);const p=await plans(db,'coaching');for(const [i,uid] of ids.entries()){await db.query('insert into auth.users(id) values($1)',[uid]);await db.query('select panda_register_client($1,$2,$3)',[uid,'client.'+i,JSON.stringify(profile(uid,p,{status:'onboarding',...(uid===D?{age:null}:{})}))]);await db.query('update panda_accounts set must_change_password=false where user_id=$1',[uid]);}
+  const put=async(uid,data)=>save(db,uid,[{kind:'client_intake',id:uid,data,revision:(await record(db,'client_intake',uid))?.revision||0}],LABEL);
+  await put(A,filled(A));const old=await record(db,'client_intake',A);await db.exec(text);const now=await defs(db);await db.exec(text);assert.deepEqual(await defs(db),now);assert.deepEqual(await record(db,'client_intake',A),old,'an earlier intake is not touched');
+  for(const f of ['panda_private.validate_intake_personal(jsonb,boolean)','panda_private.intake_snapshot(jsonb,jsonb)'])for(const role of ['anon','authenticated'])assert.equal((await one(db,'select has_function_privilege($1,$2,$3) ok',[role,f,'execute'])).ok,false);
+  // The older portal's intake: the snapshot is still the profile.
+  await put(B,filled(B,'draft'));const mine={name:'Bo B',sex:'Female',age:41,height:171.5,weight:66,goal:'Run again'},x=filled(B,'draft');
+  for(const [bad,why] of [[{age:41},/Invalid personal details/],[{...mine,age:12},/age as a whole number from 16 to 100/],[{...mine,height:20},/height of 100/],[{...mine,weight:null},/weight of 20/],[{...mine,name:' '},/full name/],[{...mine,sex:'x'},/gender/],[{...mine,more:1},/Invalid personal details/]]){await assert.rejects(()=>put(B,{...x,personal:{...x.personal,...bad}}),err=>why.test(err.message)&&!/41|Run again/.test(err.message));}
+  await put(B,{...x,personal:{...x.personal,...mine,goal:''}});await assert.rejects(()=>put(B,{...x,status:'submitted',personal:{...x.personal,...mine,goal:''}}),/training goals/);
+  await put(B,{...x,status:'submitted',submitted_profile:{name:'Forged'},personal:{...x.personal,...mine}});const b=await record(db,'client_intake',B),c=(await record(db,'clients',B)).data;assert.deepEqual(b.data.submitted_profile,mine);assert.deepEqual([c.age,c.weight,c.goal],[30,70,'Strength'],'the database never writes the profile');
+  // 026 stays: without the copy into the empty field, nothing is accepted; with it, both are saved together.
+  const d={...filled(D),personal:{neck_cm:35,waist_cm:80,...mine}};await assert.rejects(()=>put(D,d));const r=await record(db,'clients',D);await save(db,D,[{kind:'clients',id:D,data:{...r.data,age:41},revision:r.revision},{kind:'client_intake',id:D,data:d,revision:0}],LABEL);assert.equal((await record(db,'clients',D)).data.age,41);
+  // The coach's choice is theirs: a client can neither add nor change it, nor may the coach change an answer.
+  const row=await record(db,'clients',B),kept={at:b.data.submitted_at,fields:['weight']};await assert.rejects(()=>save(db,B,[{kind:'clients',id:B,data:{...row.data,intake_kept:kept},revision:row.revision}]));await save(db,'00000000-0000-4000-9000-000000000001',[{kind:'clients',id:B,data:{...row.data,intake_kept:kept},revision:row.revision}]);assert.deepEqual((await record(db,'clients',B)).data.intake_kept,kept);
+  await assert.rejects(()=>save(db,'00000000-0000-4000-9000-000000000001',[{kind:'client_intake',id:B,data:{...b.data,status:'reopened',personal:{...b.data.personal,weight:60}},revision:b.revision}]),/cannot change intake answers/);
+  pass('Migration 046: the intake keeps the six answers of step 1 itself, checks them, and the snapshot is what the client said; the older form, earlier intakes and the rules of 025, 026 and 032 stay; it stops without 032, and a re-run changes nothing');
+ }finally{await db.close();}
+}
 
 async function ui({PGlite,bootstrap,migrations,root},html,pass,only=Object.keys(PARTS)){
  const db=await install(PGlite,bootstrap,migrations);await db.exec("set timezone='UTC'");await setup(db);const windows=[];
@@ -124,4 +170,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass,only=Object.keys(
   pass('Every Arabic text of the coach\'s new pages is on the DRAFT list in DEPLOY.md');
  }finally{await tick(250);for(const x of windows)x.close?.();await db.close();}
 }
-module.exports={ui};
+module.exports={sql,ui};

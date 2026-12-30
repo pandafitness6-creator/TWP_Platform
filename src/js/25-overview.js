@@ -9,7 +9,7 @@ const C=PandaCloud,U=PandaUI,{esc:e,icon,btn,date}=U;
 const AR={
  'Overview':'نظرة عامة','Needs you today':'يحتاجونك اليوم','Nobody needs you today.':'لا أحد يحتاجك اليوم.','See all clients':'عرض كل العملاء','Check-in reviews':'مراجعات المتابعة','Waiting for you':'بانتظارك','All reviewed':'تمت مراجعة الكل','More':'المزيد','Clients':'العملاء',
  'Health answer to check':'إجابة صحية تحتاج مراجعة','No log for {n} days':'أيام بلا تسجيل: {n}','Behind: {n}% this week':'متأخر: {n}% هذا الأسبوع','Slipping: {n}% this week':'يتراجع: {n}% هذا الأسبوع','On track: {n}% this week':'على المسار: {n}% هذا الأسبوع','Check-in to review':'متابعة تنتظر المراجعة','Access has ended':'انتهى الوصول','Access ends today':'ينتهي الوصول اليوم','Access ends tomorrow':'ينتهي الوصول غداً','Access ends in {n} days':'أيام حتى انتهاء الوصول: {n}',
- 'Red':'أحمر','Yellow':'أصفر','Green':'أخضر','Grey':'رمادي','ends':'تنتهي في','ended':'انتهت في','no end date':'بدون تاريخ انتهاء','Review':'مراجعة','Active':'نشط','Paused':'موقوف','Archived':'مؤرشف','Checking…':'جار التحقق…','Checking the last 7 days…':'جار التحقق من آخر 7 أيام…',
+ 'Red':'أحمر','Yellow':'أصفر','Green':'أخضر','Grey':'رمادي','ends':'تنتهي في','ended':'انتهت في','no end date':'بدون تاريخ انتهاء','Review':'مراجعة','Active':'نشط','Paused':'موقوف','Archived':'مؤرشف','Checking…':'جار التحقق…','Intake sent. Set up the plan':'وصل الاستبيان. جهّز الخطة','The intake and the profile differ':'الاستبيان والملف مختلفان','Intake not finished':'لم يكتمل الاستبيان','Checking the last 7 days…':'جار التحقق من آخر 7 أيام…',
  'All':'الكل','Needs you':'يحتاجونك','Show':'عرض','No clients yet.':'لا يوجد عملاء بعد.',
  'Not logging':'لا يسجّل','Logging, but behind':'يسجّل لكنه متأخر','Slipping':'يتراجع','On track':'على المسار','New':'جديد','Nothing planned':'لا شيء مخطط','The plans ask for nothing to log':'الخطط لا تطلب تسجيل شيء',
  'Has not signed in yet':'لم يسجّل الدخول بعد','Still being set up':'ما زال قيد الإعداد','Starts on':'يبدأ في','First 7 days':'أول 7 أيام','No log yet':'لا يوجد تسجيل بعد',
@@ -86,7 +86,7 @@ const message=(c,primary=false)=>`<a class="btn ${primary?'primary':''}" href="#
 const fill=(text,n)=>t(text).replace('{n}',n);
 const coached=c=>['active','onboarding'].includes(c.status),daysLeft=c=>window.PandaClientPage.daysLeft(c);
 // The reasons, worst first: health before anything else, then who is lost, then what waits for the coach.
-const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,slipping:7,ending:8};
+const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,intake:7,slipping:8,ending:9};
 function facts(){
  const s=last.state(),health=new Map(),review=new Map();
  for(const x of PandaHealth.attentionItems())if(x.client&&!health.has(x.client))health.set(x.client,x.short);
@@ -104,6 +104,9 @@ function entry(c,f){
   else if(l?.why==='behind')add('behind','red',fill('Behind: {n}% this week',l.average),{part:'progress'});
   else if(l?.why==='slipping')add('slipping','yellow',fill('Slipping: {n}% this week',l.average),{part:'progress'});
   if(f.review.has(c.id))add('review','yellow',t('Check-in to review'),{review:f.review.get(c.id).id});
+  // The answers are in: the coach sets the plan and makes the client active, or chooses between two values.
+  if(x?.status==='submitted'&&c.status==='onboarding')add('intake','yellow',t('Intake sent. Set up the plan'),{part:'health'});
+  else if(PandaIntake.differences(x,c).length)add('intake','yellow',t('The intake and the profile differ'),{part:'health'});
   if(c.access_expires_on&&d<0)add('ended','red',t('Access has ended'),{part:'access'});
   else if(c.access_expires_on&&d<=7)add('ending','yellow',d===0?t('Access ends today'):d===1?t('Access ends tomorrow'):fill('Access ends in {n} days',d),{part:'access'});
  }
@@ -111,13 +114,15 @@ function entry(c,f){
  if(out.length)return {c,l,all:out,...out[0]};
  const rest=(tone,text,group='')=>({c,l,key:'',group,tone,text});
  if(!coached(c))return rest('none',t(c.status==='archived'?'Archived':'Paused'),c.status);
+ const open=PandaIntake.unfinished(PandaIntake.find(f.s,c.id),c);
+ if(open&&(!l||l.why!=='on_track'))return rest('new',t('Intake not finished'),l?.colour==='new'?'new':'');
  if(!l)return rest('none',board.status==='ready'||board.status==='missing'||!isCoach()?t(c.status==='onboarding'?'Still being set up':'Active'):t('Checking…'));
  if(l.colour==='new')return rest('new',reason(l,c).split(' · ')[0],'new');
  if(l.why==='on_track')return rest('green',fill('On track: {n}% this week',l.average),'on_track');
  return rest('none',t('Nothing planned'));
 }
 function entries(){
- const f=facts(),worst=(a,b)=>(RANK[a.key]||9)-(RANK[b.key]||9)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
+ const f=facts(),worst=(a,b)=>(RANK[a.key]||10)-(RANK[b.key]||10)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
  return f.s.clients.map(c=>entry(c,f)).sort(worst);
 }
 // Everything about one client that asks for the coach, or else the one line that the list shows.
