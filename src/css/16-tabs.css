@@ -121,7 +121,10 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .eat-meal .today-piece:not(:empty) { margin-top:var(--space-3); }
 .tab-photo .guide-mark~*,.eat-photo .guide-mark~* { display:none; }
 @media (min-width:640px) { .moved-note .btn { width:auto; } }
+/* The short message after saving: above the tabs, and never in the way of a finger. */
+.toast.show:not(:has(button)) { pointer-events:none; }
 @media (max-width:768px) {
+ .toast { left:12px; right:12px; bottom:calc(84px + env(safe-area-inset-bottom)); max-width:none; }
  /* The conversation fills what is left of the screen: the box to write in is in sight, above the tabs. */
  body:not(.coach-view)[data-page=messages] .one-contact .chat-pane { max-height:none; min-height:360px; height:calc(100dvh - 340px - env(safe-area-inset-bottom)); }
  body:not(.coach-view)[data-page=messages] .one-contact .chat-log { height:auto; min-height:120px; flex:1; }
