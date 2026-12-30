@@ -19,7 +19,7 @@ const AR={
  'Meals':'الوجبات','Meal':'وجبة','Followed':'التزمت','Swapped':'استبدلت','Missed':'لم أتناولها','Not logged':'غير مسجلة','Menu':'القائمة','Swapped counts fully.':'الاستبدال يُحتسب كاملاً.',
  'Steps':'الخطوات','Water':'الماء','L':'لتر','+1,000 steps':'+1,000 خطوة','+500 ml':'+500 مل','Type the number':'اكتب الرقم','Total steps':'إجمالي الخطوات','Total water · litres':'إجمالي الماء · لتر','Save':'حفظ','Cancel':'إلغاء',
  'Enter steps from 0 to 100,000.':'أدخل عدد خطوات من 0 إلى 100,000.','Enter water from 0 to 15 litres.':'أدخل كمية ماء من 0 إلى 15 لتراً.',
- 'Workout':'التمرين','Done':'تم','Mark done':'أنجزته','All followed':'التزمت بالكل','Add':'إضافة','Sleep, cardio and notes':'النوم والكارديو والملاحظات','h':'س','min':'د','Optional on a Busy Day':'اختياري في اليوم المزدحم',
+ 'Workout':'التمرين','Done':'تم','Mark done':'أنجزته','All followed':'التزمت بالكل','Mark workout done':'أنجزت التمرين','Use this menu today':'استخدم هذه القائمة اليوم','meals logged today':'وجبات مسجلة اليوم','Add':'إضافة','Sleep, cardio and notes':'النوم والكارديو والملاحظات','h':'س','min':'د','Optional on a Busy Day':'اختياري في اليوم المزدحم',
  'Undo':'تراجع','Saving…':'جارٍ الحفظ…','Saved':'تم الحفظ','No connection. Your taps are kept on this device and saved when you are back online.':'لا يوجد اتصال. ضغطاتك محفوظة على هذا الجهاز وستُحفظ عند عودة الاتصال.',
  'Loading your day…':'جارٍ تحميل يومك…','Your day could not be loaded.':'تعذر تحميل يومك.','Try again':'حاول مرة أخرى','You are viewing the client’s day. Only the client can log it.':'أنت تعرض يوم العميل. العميل وحده يمكنه تسجيله.',
  'That day is closed now. You can log today and yesterday.':'أُغلق ذلك اليوم. يمكنك تسجيل اليوم وأمس.','Your plan has changed. The card now shows the new plan.':'تغيرت خطتك. تعرض البطاقة الآن الخطة الجديدة.','Something could not be saved. Please check your day.':'تعذر حفظ شيء ما. يرجى مراجعة يومك.',
@@ -51,9 +51,9 @@ function score(s){
 // --- Names, from the plans the portal already has ---------------------------------------------------------------------------
 // The keys of a list, as panda_private.day_keys makes them.
 function keyed(list){const seen={};return (Array.isArray(list)?list:[]).map(x=>{const k=(x.id||'n:'+(x.name||'')).slice(0,100);seen[k]=(seen[k]||0)+1;return [k+(seen[k]>1?'#'+seen[k]:''),x];});}
-const own=(type,field)=>window.PandaServices.read(s=>{const c=s?.clients.find(x=>x.id===base?.client);return c&&s[type]?.find(x=>x.id===c[field]);});
+const own=(type,field,client=base?.client)=>window.PandaServices.read(s=>{const c=s?.clients.find(x=>x.id===client);return c&&s[type]?.find(x=>x.id===c[field]);});
 const words=(x,k='name')=>arabic()?x?.[k+'_ar']||window.PandaI18n.translate(x?.[k]||''):x?.[k]||'';
-const menus=()=>keyed(own('nutrition_plans','nutrition_id')?.variants),menuMeals=k=>keyed(menus().find(([x])=>x===k)?.[1]?.meals);
+const menus=client=>keyed(own('nutrition_plans','nutrition_id',client)?.variants),menuMeals=k=>keyed(menus().find(([x])=>x===k)?.[1]?.meals);
 const supplementOf=k=>keyed(window.PandaServices.read(s=>s?.clients.find(x=>x.id===base?.client)?.supplements)).find(([x])=>x===k)?.[1];
 
 // --- What the server said, and the taps it has not answered yet ------------------------------------------------------------
@@ -176,6 +176,30 @@ function parts(){
  return {s,out};
 }
 const choice=(k,name,state)=>`<div class="today-choice" role="group" aria-label="${e(name)}">${Object.keys(MEAL).map(v=>button('meal',e(t(MEAL[v])),{on:state===v,key:k,value:v,cls:'is-'+v})).join('')}</div>`;
+// Pieces of today on other pages: the workout's own page and Eat log the same day, through the same taps.
+//  workout {key: the session's id}, meals {variant}, meal {variant,key}, foot (saved, and Undo).
+const PIECES={
+ workout:(s,x)=>!s.plan.workout?.includes(x.key)?'':button('workout',s.workout?done():e(t('Mark workout done')),{on:s.workout,cls:'btn page-main '+(s.workout?'is-done':'primary')}),
+ meals:(s,x)=>{const p=s.plan;if(!p.meals)return '';const open=p.meals.filter(k=>!s.meals[k]).length,count=`${n(p.meals.filter(k=>s.meals[k]).length)}/${n(p.meals.length)}`;
+  if(p.variant!==x.variant)return p.variants?.includes(x.variant)?button('variant',e(t('Use this menu today')),{value:x.variant,cls:'btn primary page-main'}):'';
+  return button('meals-all',`<span><strong>${open?e(t('All followed')):icon('check')+e(t('Done'))}</strong><small>${count} ${e(t('meals logged today'))}</small></span>${open?icon('check'):''}`,{off:!open,cls:'btn page-main '+(open?'primary':'is-done')});},
+ meal:(s,x)=>s.plan.variant===x.variant&&s.plan.meals?.includes(x.key)?choice(x.key,words(new Map(menuMeals(x.variant)).get(x.key))||t('Meal'),s.meals[x.key]):'',
+ foot:()=>parts().out.foot};
+const pieceHTML=(client,kind,x)=>base&&base.client===client&&!missing?PIECES[kind](days().today,x):'';
+function piece(client,kind,x={}){
+ if(!usable())return '';me();
+ if(base?.client!==client&&!mine()){base=null;problem=false;setTimeout(()=>refresh(client),0);}
+ else if(stale||problem||(base&&localDay()!==loadedOn))setTimeout(()=>refresh(client),0);
+ if(kind==='foot')view='today';
+ return `<div class="${kind==='foot'?'today-foot today-piece-foot':'today-piece'}" data-today-piece="${kind}" data-client="${e(client)}" data-variant="${e(x.variant||'')}" data-key="${e(x.key||'')}" data-no-translate>${pieceHTML(client,kind,x)}</div>`;
+}
+function paintPieces(){
+ for(const el of document.querySelectorAll('#main [data-today-piece]')){
+  const next=document.createElement('div');next.innerHTML=pieceHTML(el.dataset.client,el.dataset.todayPiece,{variant:el.dataset.variant,key:el.dataset.key});if(next.innerHTML===el.innerHTML)continue;
+  const at=el.contains(document.activeElement)?document.activeElement.dataset:null;el.innerHTML=next.innerHTML;
+  if(at?.today)[...el.querySelectorAll('[data-today]')].find(x=>x.dataset.today===at.today&&x.dataset.value===at.value)?.focus({preventScroll:true});
+ }
+}
 function ringOf(v){const x=v??0;return `<div class="ring today-ring" ${v===null?'hidden':''} role="img" aria-label="${e(t('Daily score'))}: ${x}%"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="50"/><circle class="value" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="${314.16*(1-x/100)}"/></svg><div class="ring-label" aria-hidden="true"><strong>${x}%</strong><small>${e(t('Daily score'))}</small></div></div>`;}
 const PARTS=['workout','meals','supplements','steps','water','busy','extra','offer','foot'];
 function inside(){
@@ -194,9 +218,9 @@ function card(client,options={}){
 }
 // Only what changed is redrawn, so the ring moves, focus stays and a number being typed is left alone.
 function paint(){
+ if(usable()){paintPieces();window.dispatchEvent(new CustomEvent('panda:today'));}
  const root=document.querySelector('#main [data-today-root]');if(!root)return;
  if(!usable()){root.remove();window.PandaPortal?.render();return;}
- window.dispatchEvent(new CustomEvent('panda:today'));
  if(!base||base.client!==shownClient||!root.querySelector('[data-part]')){root.innerHTML=inside();return;}
  const {s,out}=parts(),ring=root.querySelector('.today-ring'),v=s.score??0;
  ring.hidden=s.score===null;ring.setAttribute('aria-label',t('Daily score')+': '+v+'%');ring.querySelector('.value').setAttribute('stroke-dashoffset',314.16*(1-v/100));ring.querySelector('strong').textContent=v+'%';ring.querySelector('small').textContent=t('Daily score');
@@ -218,6 +242,7 @@ function show(tries=100){
 // --- Taps -------------------------------------------------------------------------------------------------------------------------
 function act(el){
  const a=el.dataset.today,key=el.dataset.key;
+ if(el.closest('[data-today-piece]'))view='today';
  if(a==='retry'){problem=false;paint();refresh(shownClient);return;}
  if(!base)return;
  if(a==='view'){view=key;typing='';paint();return;}
@@ -226,6 +251,7 @@ function act(el){
  const s=days()[view],p=s.plan,label=x=>()=>x();
  if(a==='pill'){const on=!s.supplements[key];tap(s.day,[{item:'supplement',key,value:on}],[{item:'supplement',key,value:!on}],label(()=>words(supplementOf(key))||t('Supplement')));}
  else if(a==='all'){const left=p.supplements.filter(x=>!s.supplements[x.k]).map(x=>x.k);if(left.length)tap(s.day,left.map(k=>({item:'supplement',key:k,value:true})),left.map(k=>({item:'supplement',key:k,value:false})),label(()=>t('All taken')));}
+ else if(a==='variant'){if(p.variants?.includes(el.dataset.value))tap(s.day,[{item:'variant',value:el.dataset.value}],[{item:'variant',value:p.variant}],label(()=>t('Menu')));}
  else if(a==='meals-all'){const left=p.meals.filter(k=>!s.meals[k]);if(left.length)tap(s.day,left.map(k=>({item:'meal',key:k,value:'followed'})),left.map(k=>({item:'meal',key:k,value:null})),label(()=>t('All followed')));}
  else if(a==='meal'){const was=s.meals[key]||null,v=el.dataset.value,next=was===v?null:v;tap(s.day,[{item:'meal',key,value:next}],[{item:'meal',key,value:was}],label(()=>words(new Map(menuMeals(p.variant)).get(key))||t('Meal')));}
  else if(a==='workout'||a==='busy')tap(s.day,[{item:a,value:!s[a]}],[{item:a,value:s[a]}],label(()=>t(a==='busy'?'Busy Day':'Workout')));
@@ -234,7 +260,7 @@ function act(el){
  else if(a==='type-close'){typing='';paint();}
  else if(a==='undo'){const last=undo[s.day]?.pop();if(last)tap(s.day,last.taps);}
 }
-document.addEventListener('click',event=>{const el=event.target.closest?.('[data-today-root] [data-today]');if(!el||el.disabled)return;event.preventDefault();act(el);});
+document.addEventListener('click',event=>{const el=event.target.closest?.('[data-today-root] [data-today],[data-today-piece] [data-today]');if(!el||el.disabled)return;event.preventDefault();act(el);});
 document.addEventListener('change',event=>{
  const el=event.target;if(!el.matches?.('[data-today-menu]')||!base)return;
  const s=days()[view];tap(s.day,[{item:'variant',value:el.value}],[{item:'variant',value:s.plan.variant}],()=>t('Menu'));
@@ -249,11 +275,13 @@ document.addEventListener('submit',event=>{
 // --- When to send and when to look again ----------------------------------------------------------------------------------------------
 const away=()=>document.visibilityState==='hidden';
 document.addEventListener('visibilitychange',()=>{if(me()&&queue.length)flush();if(!away()&&base&&localDay()!==loadedOn)refresh();});
+// Undo belongs to the page the tap was made on.
+window.addEventListener('hashchange',()=>{undo={};savedOnce=false;});
 window.addEventListener('pagehide',()=>{if(me()&&queue.length)flush();});
 window.addEventListener('online',()=>{if(me()&&queue.length){fails=0;flush();}});
 window.addEventListener('storage',event=>{if(who&&event.key===box()){queue=stored()||[];paint();}});
 setInterval(()=>{if(base&&!away()&&localDay()!==loadedOn)refresh();},60000);
-window.addEventListener('panda:experience',()=>{const root=document.querySelector('#main [data-today-root]');if(root&&usable())root.innerHTML=inside();});
+window.addEventListener('panda:experience',()=>{const root=document.querySelector('#main [data-today-root]');if(root&&usable())root.innerHTML=inside();if(usable())paintPieces();});
 window.addEventListener('panda:cloud-status',event=>{
  if(['signed-out','password-required','setup','demo'].includes(event.detail))reset();
  // Another page may have changed the steps, the water or (the coach) a plan.
@@ -272,6 +300,9 @@ function busyRead(c,d){
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
 return {AR,t,card,show,
  // Today with the taps that are still on their way, for the button above the card. Null until it is loaded.
+ piece,
+ // A menu of the client's plan by its place in the list: its key and the keys of its meals.
+ menu:(client,i)=>{const [key,v]=menus(client)[i]||[];return key===undefined?null:{key,meals:keyed(v?.meals).map(([k])=>k)};},
  day:client=>base&&base.client===client&&!missing?days().today:null,
  offered(){if(base){base.data.remind=false;paint();}},refresh,settle,score,slotOptions,busyFields,busyRead,asksMeals:client=>!missing&&base?.client===client&&!!base.data.today.plan.meals,get waiting(){return queue.length;}};
 })();

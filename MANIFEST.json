@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 119542,
-      "sha256": "456b8000fdf490f7134a76994294174d9eb44cd991ff674738561d4f2d28d226"
+      "bytes": 119959,
+      "sha256": "20633658e4b473ad051af9d00304426e3d1faab1d1a40fae2d12f0bfcdf9763d"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -338,8 +338,8 @@
     },
     {
       "path": "src/css/13-today.css",
-      "bytes": 8060,
-      "sha256": "0a87c4ff7cd43e8d2431bb968a4aa9fdf8582242ad347d6c506cec2c381727aa"
+      "bytes": 8131,
+      "sha256": "30104314c0fa370bfe8312b881d6094c18c4e45317fd560e665137502a56eec1"
     },
     {
       "path": "src/css/14-reminders.css",
@@ -353,8 +353,8 @@
     },
     {
       "path": "src/css/16-tabs.css",
-      "bytes": 5914,
-      "sha256": "1fdf9a8be89d8c50029c244d7f949ca1f78bafc4327a30ce01086fb027ace432"
+      "bytes": 10279,
+      "sha256": "ee6da93c227926590f3c16b1c1e49feb7b7b172c6777b14d02ffc8727fe6aac2"
     },
     {
       "path": "src/css/manifest.json",
@@ -648,18 +648,18 @@
     },
     {
       "path": "src/js/25-tabs.js",
-      "bytes": 9527,
-      "sha256": "85486a49fd47e19352f0d347f0c688d03727e20000afabd7bf36980498e69888"
+      "bytes": 9772,
+      "sha256": "b6c81089213b05419024d68b278e21cffbb72de465566cd8406d5dc75ff79d85"
     },
     {
       "path": "src/js/25-today.js",
-      "bytes": 32138,
-      "sha256": "35a0e559f37b407409284c2d8039b6ac0031f033b35f8e85adf081dc1a1c7df4"
+      "bytes": 35389,
+      "sha256": "99e060ff4fc3cd58bff338cf1a45058eae89fef2d6d59d4a023d47324ed1deb1"
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 372130,
-      "sha256": "a51935b541d99413fc9f99baba060ab275bdb847cd596c0b35e3ff2b2f421f0b"
+      "bytes": 371784,
+      "sha256": "bf54812131a30cdf9de7647ea5146089e32871b934cb6d1dae69edaf57a572d8"
     },
     {
       "path": "src/js/manifest.json",
@@ -13603,13 +13603,13 @@
     },
     {
       "path": "tests/phone.cjs",
-      "bytes": 19189,
-      "sha256": "d6e7956e15412ead119373d8a8cb365161650f836038ddd989ed4a4d0caa3287"
+      "bytes": 24668,
+      "sha256": "8d4778e4922883e6923c5a1c528c9be3e0256b8da147a8a3f43104ec6962c8c8"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
       "bytes": 41947,
-      "sha256": "e20ed14c29f9945a4a668a27496e4b207cf0724e71ddd9fcd33c93df185b6387"
+      "sha256": "e7f0132564867635d4d7d364174794ba5f98d94c459de45b0a139fa488261ca3"
     },
     {
       "path": "tests/push.cjs",

@@ -116,6 +116,34 @@ async function day(page,name,language,at,kept){
  if(language==='ar'){const text=await page.eval("(()=>{const c=document.querySelector('.today-page').cloneNode(true);c.querySelectorAll('bdi').forEach(x=>x.remove());return c.textContent;})()");assert.doesNotMatch(text,/[A-Za-z]{2,}/);}
 }
 
+// Train and Eat: the plan first, and the same day as on Home. What is logged here is what Home shows, and the other way round.
+async function plans(page,name,at,kept){
+ const size=async where=>assert.deepEqual(await page.eval(`(${small})('#main')`),[],at(where)),fits=async where=>assert.deepEqual((await page.inspect('#main')).filter(x=>!x.startsWith('icon without a tooltip')),[],at(where));
+ const both=async where=>{for(const width of [360,390]){await page.size(width,844);await size(`${where} at ${width}`);await fits(`${where} at ${width}`);}},saved=()=>page.until("!PandaToday.waiting",at('saved'));
+ const main=()=>page.eval("[...document.querySelectorAll('#main .btn.primary')].filter(x=>x.checkVisibility()).length"),ring=async()=>{await page.go('dashboard');return page.eval("document.querySelector('.today-ring strong').textContent");};
+ await page.go('training');await page.until("!!document.querySelector('#main .page-main')",at('Train'));await both('Train');assert.equal(await main(),1,at('one green button on Train'));
+ assert.equal(await page.eval("document.querySelectorAll('[data-train-sessions] .tab-row').length"),7,at('every session is listed'));assert.equal(await page.eval("document.querySelectorAll('[data-train-sessions] .tab-mark').length"),1,at('today is marked'));
+ await page.eval("document.querySelectorAll('#main details').forEach(x=>x.open=true)");assert.equal(await wide(page),'',at('Train, unfolded'));
+ await tap(page,'#main .page-main');await page.until("!!document.querySelector('#selected-training-day')",at('the workout'));await page.until("!!document.querySelector('.page-sticky [data-today=workout]')",at('it can be marked'));await both('the workout');assert.equal(await main(),1,at('one green button on the workout'));
+ assert(await page.eval("(()=>{const r=document.querySelector('.page-sticky .page-main').getBoundingClientRect(),b=document.querySelector('#mobile-nav').getBoundingClientRect();return r.bottom<=b.top+1&&r.top>0;})()"),at('the button stays above the tabs'));
+ await tap(page,'.page-sticky [data-today=workout]');await saved();assert.equal((await kept()).workout,true,at('the workout is saved'));assert.equal(await main(),0,at('done: nothing green is left'));
+ await tap(page,'.tab-back a');await page.until("/Today’s workout is done|أنجزت تمرين اليوم/.test(document.querySelector('#main').innerText)",at('Train says so'));await size('Train, done');
+ // Another day's workout cannot be marked for today.
+ const now=await page.eval("Number(document.querySelector('[data-train-sessions] .tab-row:has(.tab-mark)').dataset.index)");await page.go('training?day='+(now+1)%7);assert.equal(await page.eval("document.querySelectorAll('.page-sticky [data-today]').length"),0,at('not today'));
+ if(name==='starter')return;
+ await page.go('nutrition');await page.until("!!document.querySelector('[data-today=meals-all]')",at('Eat'));await both('Eat');assert.equal(await main(),1,at('one green button on Eat'));
+ assert.equal(await page.eval("document.querySelectorAll('.eat-meal').length"),4);assert.equal(await page.eval("document.querySelector('.page-top [data-action=grocery]').classList.contains('primary')"),false,at('the grocery list is a small button'));
+ await tap(page,'.eat-meal:nth-child(2) [data-value=missed]');await tap(page,'.page-main[data-today=meals-all]');await saved();assert.deepEqual(Object.values((await kept()).meals).sort(),['followed','followed','followed','missed'],at('Eat saves the same day'));await both('Eat, logged');
+ await tap(page,'[data-today=undo]');await saved();assert.deepEqual(Object.values((await kept()).meals),['missed'],at('undo on Eat'));
+ // Another menu: looking at it changes nothing; "Use this menu today" does, on Home too.
+ const menu=(await kept()).plan.variant;await tap(page,'.meal-day-tabs .tab:nth-child(2)');assert.equal(await page.eval("document.querySelectorAll('.eat-meal [data-today]').length"),0,at('only looking'));assert.equal((await kept()).plan.variant,menu);await both('another menu');
+ await tap(page,'.page-main[data-today=variant]');await saved();assert.notEqual((await kept()).plan.variant,menu,at('the other menu counts'));assert.equal(await page.eval("document.querySelectorAll('.eat-meal').length>0&&document.querySelectorAll('.eat-meal [data-today]').length===3*document.querySelectorAll('.eat-meal').length"),true,at('and can be logged'));
+ await tap(page,'.meal-day-tabs .tab:nth-child(1)');await tap(page,'.page-main[data-today=variant]');await saved();assert.equal((await kept()).plan.variant,menu,at('and back'));
+ await page.eval("document.querySelectorAll('#main details').forEach(x=>x.open=true)");assert.equal(await wide(page),'',at('Eat, unfolded'));
+ await tap(page,'[data-action=grocery]');await page.until("!!document.querySelector('#modal[open]')",at('the grocery list'));await tap(page,'#modal [data-action=close]');
+ await tap(page,'.page-main[data-today=meals-all]');await saved();assert.notEqual(await ring(),'0%',at('Home shows it'));await page.go('nutrition');assert.equal(await main(),0,at('all logged: nothing green is left'));
+}
+
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const s=await stage({PGlite,bootstrap,migrations,root},html,{data,route});
  assert(s,'The phone check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
@@ -124,9 +152,10 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    const page=await s.open(language,phone(uid)),at=x=>`${x}, ${name}, ${language}`;
    await menu(page,name,language,at);
    // Between the pages' own requests, one at a time.
-   await s.run(async()=>{await s.db.query('delete from panda_days where client_id=$1',[uid]);await s.db.query("delete from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]);});
-   await page.eval('PandaCloud.refresh().then(()=>{PandaPortal.render();return PandaToday.refresh();}).then(()=>true)');
-   await day(page,name,language,at,()=>s.run(async()=>({...(await today(s.db,uid)).today,record:(await one(s.db,"select data from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]))?.data})));
+   const clear=async()=>{await s.run(async()=>{await s.db.query('delete from panda_days where client_id=$1',[uid]);await s.db.query("delete from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]);});
+   await page.eval('PandaCloud.refresh().then(()=>{PandaPortal.render();return PandaToday.refresh();}).then(()=>true)');};await clear();
+   const kept=()=>s.run(async()=>({...(await today(s.db,uid)).today,record:(await one(s.db,"select data from panda_records where kind='activity' and owner_id=$1 and data->>'date'=current_date::text",[uid]))?.data}));
+   await day(page,name,language,at,kept);await clear();await plans(page,name,at,kept);
    for(const address of ADDRESSES){
     const want=address.split('?')[0]||'dashboard';await page.go(address||'dashboard');
     assert.equal(await page.eval('PandaPortal.getRoute()'),want,at(address));
@@ -151,6 +180,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   {const page=await s.open('en',phone(E)),AR=await page.eval('PandaTabs.AR'),guide=fs.readFileSync(path.join(root,'docs/DEPLOY.md'),'utf8');for(const [en,ar] of Object.entries(AR))assert(guide.includes(`"${en}" → \`${ar}\``),'Not on the DRAFT list in DEPLOY.md: '+en);await page.close();}
   pass('On a phone the client has one tab for each part of the package (no Eat for Starter); every other page is a row on its tab with a way back, or behind the profile picture; all are at least 48 px high, in English and Arabic (DRAFT, every string listed in DEPLOY.md)');
   pass('Home on a phone is one green button that follows the day and one line for each thing: a whole day is logged with single taps, "All followed" fills only unanswered meals and Undo takes it back, and sleep, cardio, habits and notes are saved without touching steps or water');
+  pass('Train and Eat on a phone: the plan first and one green button; a workout is marked done under its exercises, the meals of today are logged on Eat with the same answers as on Home, another menu is only used when the client says so, and the grocery list is a small button');
   pass('In a real browser on a phone (360 and 390 px, English and Arabic): every address the portal ever had still opens for Starter, Pro and Elite, and no page is wider than the screen');
   pass('In a real browser on a phone: a tap on every kind of notification opens its page, with the portal open or closed');
  }finally{await s.close();}

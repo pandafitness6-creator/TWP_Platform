@@ -737,6 +737,9 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "Add" → `إضافة`
   - "h" → `س`
   - "min" → `د`
+  - "Mark workout done" → `أنجزت التمرين`
+  - "Use this menu today" → `استخدم هذه القائمة اليوم`
+  - "meals logged today" → `وجبات مسجلة اليوم`
 - Forgot password and recovery email (`src/js/24-account-ui.js`, migration 037):
   - "Forgot password?" → `هل نسيت كلمة المرور؟`
   - "Set a new password." → `عيّن كلمة مرور جديدة.`
@@ -993,6 +996,10 @@ Each run copies files that are new or whose size changed, under `progress-photos
   - "The day changed. Open it again." → `تغيّر اليوم. افتحه من جديد.`
   - "Enter sleep from 0 to 24 hours." → `أدخل ساعات نوم من 0 إلى 24.`
   - "Enter cardio from 0 to 1,440 minutes." → `أدخل دقائق كارديو من 0 إلى 1,440.`
+  - "Your sessions" → `جلساتك`
+  - "No workout today." → `لا تمرين اليوم.`
+  - "Today’s workout is done." → `أنجزت تمرين اليوم.`
+  - "Grocery list" → `قائمة التسوق`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

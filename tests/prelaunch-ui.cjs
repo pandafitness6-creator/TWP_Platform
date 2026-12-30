@@ -308,13 +308,13 @@ const PARTS={
 
   await pack(ALL);const arrow=w.PandaUI.icon('down');let seen=0;
   const summaries=where=>{for(const s of all(where+' summary')){seen++;assert(!s.innerHTML.includes(arrow),'second arrow: '+s.textContent);assert(s.querySelectorAll('.summary-symbol').length<=1);}};
-  for(const [r,label] of [['progress','Your full measurement history'],['nutrition','Planned meal totals'],['training','Exercise prescriptions'],['cardio'],['checkins'],['supplements']]){await go(r);if(label){const s=all('#main summary').find(x=>x.textContent.includes(label));assert(s,label);assert.equal(s.querySelectorAll('svg').length,1,label+': one symbol, and the arrow from the stylesheet');}summaries('#main');}
+  for(const [r,label] of [['progress','Your full measurement history'],['nutrition','Daily targets and water'],['training','Your programme'],['cardio'],['checkins'],['supplements']]){await go(r);if(label){const s=all('#main summary').find(x=>x.textContent.includes(label));assert(s,label);assert.equal(s.querySelectorAll('svg').length,1,label+': one symbol, and the arrow from the stylesheet');}summaries('#main');}
   await go('nutrition');assert.equal(all('#main summary').find(x=>x.textContent.includes('Your complete nutrition strategy')).querySelectorAll('svg').length,1);
   const move=state().programs.find(p=>p.id===state().clients.find(c=>c.id===state().preferences.client_id).program_id).sessions[0].exercises[0].exercise_id;
   const b=w.document.createElement('button');b.dataset.action='exercise';b.dataset.id=move;$('#main').append(b);b.click();await until(()=>$('#modal .exercise-more'),'exercise');summaries('#modal');b.remove();
   $('#modal [data-action="close"]')?.click();await tick(200);
   assert(seen>8,'folding sections seen: '+seen);
-  pass('"Planned meal totals", "Your full measurement history" and every other folding section show one arrow');
+  pass('"Daily targets and water", "Your full measurement history" and every other folding section show one arrow');
  },
 
  // Round 2, 5. Meal details in Arabic: nothing in English is left in the meal and food windows.

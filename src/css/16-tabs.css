@@ -48,9 +48,59 @@ button.nav-link { width:100%; border:0; background:none; font-family:inherit; cu
 .page-main strong { font-size:1.125rem; }
 .page-main small,.btn.primary.page-main small { font-size:.9375rem; font-weight:600; color:#0c2f06; }
 .page-main .icon { flex:none; width:24px; height:24px; }
+.page-main.is-done { background:var(--surface-2); border-color:var(--green); color:var(--text); }
+.page-main.is-done small { color:var(--muted); }
+.page-main.is-done strong .icon { display:inline-block; vertical-align:-5px; margin-inline-end:var(--space-2); color:var(--green); }
+.page-main:disabled { opacity:1; cursor:default; }
 .today-page,.moved-note { max-width:760px; }
+body:not(.coach-view)[data-page=training] #main>*,body:not(.coach-view)[data-page=nutrition] #main>* { max-width:900px; margin-inline:0; }
+.page-status { display:flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-3); font-size:1rem; font-weight:650; }
+.page-status .icon { flex:none; width:22px; height:22px; color:var(--green); }
+.page-label { margin:var(--space-5) 0 var(--space-3); font-size:1.125rem; }
+.page-fold { margin-bottom:var(--space-3); }
+.page-fold>summary { min-height:56px; font-size:1rem; }
+.page-tools { flex-wrap:wrap; margin-top:var(--space-5); }
+.page-tools .btn { min-height:48px; font-size:1rem; }
+button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit; color:var(--text); text-align:start; cursor:pointer; }
+.tab-row .tab-photo { flex:none; width:56px; height:56px; border-radius:var(--radius-small); object-fit:cover; overflow:hidden; }
+.tab-mark.is-done { background:rgba(57,255,20,.12); color:var(--green); }
+.page-sticky { position:sticky; bottom:0; z-index:5; padding:var(--space-3) 0; background:var(--bg); }
+.page-sticky:not(:has(button)) { display:none; }
+.page-sticky .page-main { margin:0; justify-content:center; font-size:1.125rem; }
+.page-sticky .today-foot { position:static; min-height:0; padding:0 0 var(--space-2); border:0; background:none; }
+.eat-meals { padding-block:0; margin-bottom:var(--space-5); }
+.meal-day-tabs .tab-mark { margin-inline-start:var(--space-2); }
+.session-breadcrumb { padding:0; }
+.eat-meal { padding-block:var(--space-3); border-top:1px solid var(--line); }
+.eat-meal:first-child { border-top:0; }
+.eat-open { display:flex; align-items:center; gap:var(--space-4); width:100%; min-height:72px; padding:0; border:0; background:none; color:var(--text); font:inherit; text-align:start; cursor:pointer; }
+.eat-open .eat-photo { flex:none; width:72px; height:72px; border-radius:var(--radius-small); object-fit:cover; overflow:hidden; }
+.eat-open>span { flex:1; min-width:0; }
+.eat-open strong,.eat-open small { display:block; line-height:1.4; overflow-wrap:anywhere; }
+.eat-open strong { font-size:1.0625rem; }
+.eat-open small { font-size:.9375rem; color:var(--muted); }
+.eat-open>.icon { flex:none; width:20px; height:20px; color:var(--muted); }
+[dir=rtl] .eat-open>.icon { transform:scaleX(-1); }
+.eat-meal .today-piece:not(:empty) { margin-top:var(--space-3); }
+.tab-photo .guide-mark~*,.eat-photo .guide-mark~* { display:none; }
 @media (min-width:640px) { .moved-note .btn { width:auto; } }
 @media (max-width:768px) {
+ /* An exercise: small photo, name and numbers together, so that a workout is not five screens long. */
+ body:not(.coach-view) #selected-training-day { padding-block:0; }
+ body:not(.coach-view) .exercise-row { grid-template-columns:96px minmax(0,1fr); gap:var(--space-2) var(--space-4); padding:var(--space-4) 0; }
+ body:not(.coach-view) .exercise-row>.icon-btn,body:not(.coach-view) .exercise-row>.exercise-number { display:none; }
+ body:not(.coach-view) .exercise-row>.exercise-preview { grid-column:1; grid-row:1; width:96px; min-height:64px; }
+ body:not(.coach-view) .exercise-row>.exercise-name { grid-column:2; grid-row:1; }
+ body:not(.coach-view) .exercise-row>.exercise-metrics { grid-column:1/-1; grid-row:2; border:0; padding:0; }
+ body:not(.coach-view) .exercise-row>.prescription-note { grid-column:1/-1; grid-row:3; }
+ body:not(.coach-view) .exercise-name { min-height:48px; padding:0; }
+ body:not(.coach-view) .exercise-name h3 { font-size:1.0625rem; }
+ body:not(.coach-view) .exercise-name .caption,body:not(.coach-view) .exercise-metrics small,body:not(.coach-view) .prescription-note,body:not(.coach-view) .prescription-note small { font-size:.875rem; }
+ body:not(.coach-view) .exercise-metrics strong { font-size:1.0625rem; }
+ body:not(.coach-view) .effort-help { min-height:48px; font-size:.9375rem; text-align:start; }
+ body:not(.coach-view) .phase-block .caption,body:not(.coach-view) .phase-block small { font-size:.875rem; }
+ .page-sticky { bottom:calc(68px + env(safe-area-inset-bottom)); }
+ body:not(.coach-view) .meal-day-tabs .tab { min-height:48px; font-size:1rem; }
  /* Forms: 48px high, and 16px text, below which an iPhone zooms the page in on a tap. */
  body:not(.coach-view) .field input:not([type=checkbox],[type=radio]),body:not(.coach-view) .field select,body:not(.coach-view) .field textarea,body:not(.coach-view) .select-trigger { min-height:48px; font-size:1rem; }
  body:not(.coach-view) .field>span:first-child,body:not(.coach-view) .check-label { font-size:1rem; }
