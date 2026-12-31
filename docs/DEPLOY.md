@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 50 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 51 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 50 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 51 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -400,7 +400,8 @@ On production the owner runs `renewals:on:prod` and `refunds:on:prod`: portal fi
 | Paused | The days are added, the client stays paused, the coach gets an email |
 | Has not chosen a first password yet | The days follow the first order and start with the password |
 | Deleted earlier | A new client, like anyone else. This works without a switch |
-| Another package, archived, no end date, an email that several clients share, or an email that is only the contact email | Nothing changes until the coach decides |
+| Another package | Nothing changes until the coach decides, unless "credit" is on: section 4n |
+| Archived, no end date, an email that several clients share, or an email that is only the contact email | Nothing changes until the coach decides |
 
 A client is recognised by the email they bought with before or by their recovery email. Clients added by hand need a recovery email for this. The contact email is never enough by itself, because clients can change it.
 
@@ -423,7 +424,38 @@ A client is recognised by the email they bought with before or by their recovery
 
 **What the website sends and gets.** `create_client` may have `"renewals":true`; without it the answers are the old ones. New answers: `renewed` (200: `days`, `access_expires_on`, `paused`, `setup_completed`), `order_waiting` (202: ask again later), `order_closed` (200) and `order_refunded` (409). `{"action":"refund_order","order_ref":"WEB-1001","kind":"refund","refunded":150,"total":499,"currency":"AED"}` tells about money that went back: `kind` is `refund` or `dispute`, `refunded` is everything refunded so far. Answers: `refund_applied`, `refund_waiting` (202), `refund_noted`, `refund_closed` and `refunds_off` (409). `panda-signup` refuses fields it does not know, so the portal is always released before the website.
 
-Not built yet: credit for a change of package, emails before access ends, and the 14-day rule for buyers who never set a password.
+## 4n. An order for another package
+
+Migration 051. One switch in the portal, **off** after the migration. It needs renewals on. The website has no switch for it.
+
+```sh
+npm run credit:on:dev     # or credit:off:dev; the owner runs credit:on:prod
+```
+
+Off: an order for another package waits for the coach, as before. On:
+
+| Order | What happens |
+|---|---|
+| A dearer package | It starts today. The money paid for the unused days becomes days of the new package |
+| A cheaper package | It starts when the dearer days end. The coach can use "Switch now" on the client's page |
+| Days that nobody paid for (free, test, added by hand), another currency, or an open refund | It waits. The coach types what was paid, 0 for free days, and sees the result before saving |
+| Two packages where neither has everything of the other | It waits for the coach |
+
+**How it is counted.** Credit = what was paid, less refunds, x unused days / days bought. Extra days = credit / the price of one day of the new order, rounded up once. Today counts as unused. Examples in AED:
+
+| Has | Buys | Result |
+|---|---|---|
+| Starter 3 months (1,495), 60 of 90 days left | Elite 1 month (1,500) | Credit 996.67 = 20 days. Elite for 50 days |
+| Starter 12 months (4,380), bought today | Elite 1 month (1,500) | Credit 4,380 = 88 days. Elite for 118 days |
+| Elite 3 months (4,050), 40 of 90 days left | Starter 3 months (1,495) | Elite for 40 days, then Starter for 90. "Switch now": credit 1,800 = 109 days, Starter for 199 days |
+
+- Dearer and cheaper come from the features on the Packages page: a package with everything of the other, and more, is the dearer one.
+- A refund of the new order takes back only its own days. The days from the credit stay, in the new package.
+- "Undo the last change" also puts the package back.
+- The package that waits begins by itself: a pg_cron job (`panda-access`, every 15 minutes) made by `credit:on`. A new order of the same client does it too. The client sees "Next package" and its first day under their package.
+- A client keeps their plans when the package changes. The new package decides what they can open. The coach sees each change on the client's page and checks the plans.
+
+To stop: `credit:off`. Packages that already wait still begin on their day.
 
 ## 5. Create the initial coach
 
@@ -559,6 +591,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 **Updating to the log of "View as client" (migration 049).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. Database first: without the migration "View as client" does not open in the new app. The older app keeps working with the migration in place, but does not write the log. It adds one table (`panda_private.client_views`) and two functions, and changes nothing that exists. Safe to re-run.
 
 **Updating to orders of returning clients and refunds (migration 050).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-signup` function), then the website. Database first: the new function calls the new database functions. The older app and function keep working with the migration in place. Both switches are off after it (section 4m). It adds four tables without API access, triggers on client records, accounts and signups, and patches `panda_signup_begin` of 026 so that a deleted client can buy again. The history starts empty: earlier changes are not in it, and no access changes. After any re-run of 026, re-run 050. Safe to re-run.
+
+**Updating to credit for another package (migration 051).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (page and `panda-signup`), then the website. The switch is off after it (section 4n). It adds columns to the tables of 050 and works out, for each line in the history of access, which order pays for which days. No access and no package changes. It patches `panda_access_status()`: after any re-run of 022, 041 or 050, re-run 051. Safe to re-run.
 
 **Updating to the time zone from the client's device (migration 047).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration asks nothing. It adds two columns to `panda_accounts` and one function, patches `sync_client_access()` of 022, and changes no existing row. It stops with "review migration 047" and changes nothing if 022 is missing. After any re-run of 022, re-run 047. Safe to re-run.
 
@@ -848,6 +882,33 @@ How it works from then on:
   - "undone" → `تم التراجع`
   - "Order added" → `إضافة طلب`
   - "Refund: days taken back" → `استرداد: أيام مسترجعة`
+  - "Some days that are left have no recorded payment." → `بعض الأيام المتبقية ليس لها دفعة مسجلة.`
+  - "The days that are left were paid in another currency." → `الأيام المتبقية دُفعت بعملة أخرى.`
+  - "This order has no price." → `ليس لهذا الطلب سعر.`
+  - "A refund of this client waits for you. Decide about it first." → `استرداد لهذا العميل بانتظارك. قرّر بشأنه أولاً.`
+  - "That is more than ten years. Check the amount." → `هذا أكثر من عشر سنوات. تحقق من المبلغ.`
+  - "How should it start?" → `كيف يجب أن تبدأ؟`
+  - "Start today with credit" → `البدء اليوم مع رصيد`
+  - "What was paid for the days that are left becomes days of the new package." → `ما دُفع مقابل الأيام المتبقية يصبح أياماً في الباقة الجديدة.`
+  - "Start after the days that are left" → `البدء بعد الأيام المتبقية`
+  - "Only add the days" → `إضافة الأيام فقط`
+  - "The package does not change." → `لا تتغير الباقة.`
+  - "Paid for the days that are left" → `المدفوع مقابل الأيام المتبقية`
+  - "Type 0 for free or test days." → `اكتب 0 للأيام المجانية أو التجريبية.`
+  - "Days that are left" → `الأيام المتبقية`
+  - "Credit" → `الرصيد`
+  - "Days for the credit" → `أيام مقابل الرصيد`
+  - "First day" → `اليوم الأول`
+  - "Package after this" → `الباقة بعد ذلك`
+  - "Type what the client paid for the days that are left." → `اكتب ما دفعه العميل مقابل الأيام المتبقية.`
+  - "This could not be counted. Close this window and try again." → `تعذر الحساب. أغلق هذه النافذة وحاول مرة أخرى.`
+  - "Next package" → `الباقة التالية`
+  - "Switch now" → `التبديل الآن`
+  - "The next package starts today. What was paid for the days before it becomes days of that package." → `تبدأ الباقة التالية اليوم. ما دُفع مقابل الأيام التي قبلها يصبح أياماً في تلك الباقة.`
+  - "Switched to the next package" → `التبديل إلى الباقة التالية`
+  - "The next package began" → `بدأت الباقة التالية`
+  - "credit" → `رصيد`
+  - "Automatic" → `تلقائي`
   - "Days added by you" → `أيام أضفتها`
   - "Last day changed" → `تغيير آخر يوم`
   - "Change undone" → `تم التراجع عن تغيير`
@@ -870,6 +931,8 @@ How it works from then on:
   - "Another order of this client has not begun yet. Move that order first." → `هناك طلب آخر لهذا العميل لم يبدأ بعد. انقل ذلك الطلب أولاً.`
   - "Another order of this client has not begun yet. Take back fewer days, or move that order first." → `هناك طلب آخر لهذا العميل لم يبدأ بعد. استرجع أياماً أقل أو انقل ذلك الطلب أولاً.`
 - The coach's page of one client, and the package on "My profile" (`AR` in `src/js/25-client.js`). On the page of `src/js/26-portal.js`: "Your answers" → `إجاباتك`, "WhatsApp number (optional) · with country code" → `رقم واتساب (اختياري) · مع رمز الدولة` and "Enter the WhatsApp number with its country code, for example +971 50 123 4567." → `أدخل رقم واتساب مع رمز الدولة، مثل +971 50 123 4567.`
+  - "Next package" → `الباقة التالية` (migration 051)
+  - "Starts on" → `يبدأ في` (migration 051)
   - "Client page" → `صفحة العميل`
   - "Choose a client" → `اختر عميلاً`
   - "Open a client from the Overview or the Clients page." → `افتح عميلاً من النظرة العامة أو صفحة العملاء.`

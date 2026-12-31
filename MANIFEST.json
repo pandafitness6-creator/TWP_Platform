@@ -58,18 +58,18 @@
     },
     {
       "path": "database/FRESH-INSTALL.sql",
-      "bytes": 1309990,
-      "sha256": "72ad4ef73ffa2e2ebfb80ba05aaeee4702505e81b06740172065cf7f1f2fc9a9"
+      "bytes": 1369813,
+      "sha256": "36ee31f0d8efd6ab3b7e920880152d85aacd45ea2977b89c3a982755f86db4fb"
     },
     {
       "path": "database/MIGRATION-ORDER.txt",
-      "bytes": 1686,
-      "sha256": "aac35b2b3daba8856d2b3576d35abbf525368a72b034777fb45168272c471a72"
+      "bytes": 1718,
+      "sha256": "eb60476550978d34e47b10ae3b6b37d8b5d4bb456c243f2bb3e301c54438b7a9"
     },
     {
       "path": "database/README.md",
-      "bytes": 29428,
-      "sha256": "6ba34207e97e036084d4060fef9ac7c23761b44320baba23ff3c60b8b0e27b51"
+      "bytes": 30180,
+      "sha256": "5875333bb66212762f691a835917fd8e6eb6a0b9dfe328ee00498d3095121e0e"
     },
     {
       "path": "docs/ACCEPTANCE.md",
@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 166659,
-      "sha256": "6685025407c86cdcf6496531b8c93030f36f5cbcf35c8200dfc830a9a8ebe82e"
+      "bytes": 172011,
+      "sha256": "2a74b758c02cb51823c20506a38a7018a075230e839e1b15d78b7dcb39768379"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -98,8 +98,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 69520,
-      "sha256": "4a64f477fc269d341eaba397effcf7d845ddbfd791ed7ce5c698cc00a5586521"
+      "bytes": 72095,
+      "sha256": "e5019305ce6e12ae71f5d8045e1584c49aca0663c1cefe7a59c9b96fddce35e2"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -133,8 +133,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 4660,
-      "sha256": "23cef5fc344eb1f2d8badf3cdcfea3b14ad7dc66e872de8ec3830d10427bd7b4"
+      "bytes": 5026,
+      "sha256": "b410d43856dffdd9ce777e447d1606f40ec9a4eeb114c4de4c9ce1a8b8b4d39c"
     },
     {
       "path": "PLAN.md",
@@ -268,8 +268,8 @@
     },
     {
       "path": "scripts/target.mjs",
-      "bytes": 29679,
-      "sha256": "9c485a7b696647106cd4fbfbe29e98b5a05cd3881d4b199d6c0962d95fb3f6b4"
+      "bytes": 30228,
+      "sha256": "085e7b70af6bad08e0bc731aa50e214d7d28f2dea085ad7105b755730063a7b2"
     },
     {
       "path": "SIGNUP-DESIGN.md",
@@ -348,8 +348,8 @@
     },
     {
       "path": "src/css/15-overview.css",
-      "bytes": 7247,
-      "sha256": "3dd2957075e851c68d05b9242d9cc51315287c802815fe33a05f14437e5ccabc"
+      "bytes": 7593,
+      "sha256": "fb1b1484df4890230779ba8ab08f73c57a0ed77d434761af74080bce23b51928"
     },
     {
       "path": "src/css/16-tabs.css",
@@ -573,8 +573,8 @@
     },
     {
       "path": "src/js/16-cloud.js",
-      "bytes": 53652,
-      "sha256": "38d2cbac11aee4b2c7cbd1b55ac67a55675f99e686ff6aa180cfcbbd4d92362b"
+      "bytes": 53686,
+      "sha256": "4342c28ff073a42e9195da9b5d28d6bfc40c1c60fdd8161eb12e3c907b56b6c6"
     },
     {
       "path": "src/js/16-media.js",
@@ -628,8 +628,8 @@
     },
     {
       "path": "src/js/25-access.js",
-      "bytes": 19413,
-      "sha256": "4d64d82aa4283b167ab57ef75e3da5aa6f1970fed8fb23cc881b52de5fd61695"
+      "bytes": 28988,
+      "sha256": "570dc30acca212415bccee0ffb06e39d38b962531113c6ed93e3a7f78a19dcc1"
     },
     {
       "path": "src/js/25-calories.js",
@@ -643,8 +643,8 @@
     },
     {
       "path": "src/js/25-client.js",
-      "bytes": 28745,
-      "sha256": "11cd75c1ff14f24014ce43500ee7a98bea74698371a64be9ad2e9d624e762738"
+      "bytes": 28818,
+      "sha256": "b1df54b49a283126f953f12b19435b3c8f408b02b60b02439560db5e473b519c"
     },
     {
       "path": "src/js/25-coach.js",
@@ -683,8 +683,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 360698,
-      "sha256": "8004e60c642b4d255ab7c8c4cb52595271e15d8e9b4d2242210aa7a99911d5d6"
+      "bytes": 360843,
+      "sha256": "ed6bf6d4f7eef643c59b2f8fb2219814d648aaa50e47218fefc8b6cd97dfc013"
     },
     {
       "path": "src/js/manifest.json",
@@ -693,8 +693,8 @@
     },
     {
       "path": "src/js/README.md",
-      "bytes": 7960,
-      "sha256": "5603f04a755e1283de95174886fec6865b975ae9a9a4bd8652d7aa6d760f1420"
+      "bytes": 8044,
+      "sha256": "87b4636497f66f9cf17c868bca69efa11ae4d2d3083907212dd6e693ba03636e"
     },
     {
       "path": "src/media/manifest.json",
@@ -13243,8 +13243,8 @@
     },
     {
       "path": "supabase/functions/panda-signup/handler.js",
-      "bytes": 25970,
-      "sha256": "960bfe9df25d2139c3c44ddb75ab1505b47adc0aff304dcbd338077e6e59cfeb"
+      "bytes": 26111,
+      "sha256": "2b32eed64b88ff25acd5a33c0b8b6caa354b1c85a30a770426f57b97627946ac"
     },
     {
       "path": "supabase/functions/panda-signup/index.ts",
@@ -13502,14 +13502,19 @@
       "sha256": "fdc37daf193dc55cc333d1d8ebbafe4fbc872c6f5cf8ee9e85b2581bf3657743"
     },
     {
+      "path": "supabase/migrations/202612310051_package_credit.sql",
+      "bytes": 59777,
+      "sha256": "6781696e7c99f0db60c598e79693203cbd0d757405a95ebb99cf6e5f72d11a24"
+    },
+    {
       "path": "tests/access-expiry.cjs",
       "bytes": 38206,
       "sha256": "50d8f844be94787d1217bbf67669a6ddd81a2873d03b50dee3215278a1168153"
     },
     {
       "path": "tests/access-renewals.cjs",
-      "bytes": 38011,
-      "sha256": "4e78ee673d0b2a0c32d786f6a2fb13af88d1c518f0864209163deacdc4ca1f42"
+      "bytes": 38020,
+      "sha256": "f2bd3831897cdf14903a4c6ca66bc42d26ba7305f2ceb58bd4f9f2516e03ab4e"
     },
     {
       "path": "tests/bootstrap-coach.cjs",
@@ -13667,6 +13672,11 @@
       "sha256": "e0b4f35f79b5a1d70104dc145add5d2b224d21db0c90fdad3d0b02725008f7c0"
     },
     {
+      "path": "tests/package-credit.cjs",
+      "bytes": 31607,
+      "sha256": "34d211a394af75a934af4bf6d745d2a6cfad984f11b2ff0e056a72bb8fc18ea0"
+    },
+    {
       "path": "tests/package-defaults.cjs",
       "bytes": 10901,
       "sha256": "8c48be8b8dce9c93b377c36fae672064f8d3107bd8ae8d00f7a339ed6e9edf28"
@@ -13703,8 +13713,8 @@
     },
     {
       "path": "tests/release-guard.cjs",
-      "bytes": 13577,
-      "sha256": "d228a7f7765796d02deab5814583a6a39d30d1747a79a0e1aeac783c0c31f8e5"
+      "bytes": 13620,
+      "sha256": "14b7073a1063a2178b179a65b49ae9c393ae1033dc36d9e17db605b9c0a5e1e4"
     },
     {
       "path": "tests/reminders.cjs",
@@ -13738,8 +13748,8 @@
     },
     {
       "path": "tests/verify.cjs",
-      "bytes": 10433,
-      "sha256": "89bb57d0669e2f42e8ffac157a078cf2ef75fdede1bba9525307fb319e3725bb"
+      "bytes": 10624,
+      "sha256": "82703760a3899fd8c0c952cd10176117b340a869ea49644da7ff56a097cf6682"
     },
     {
       "path": "tests/view-client.cjs",

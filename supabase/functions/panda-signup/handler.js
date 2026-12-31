@@ -178,7 +178,9 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   const request_hash=await sha256(JSON.stringify([email,name,slug]));
 
   const begin=await rpc('panda_order_begin',{p_order_ref:order_ref,p_email:email,p_name:name,p_slug:slug,p_request_hash:request_hash,p_paid_at:new Date(paid).toISOString(),p_amount:body.amount??null,p_currency:body.currency??null,p_max_per_hour:maxPerHour,p_renewals:body.renewals===true});
-  if(begin.code==='renewed')return {code:'renewed',order_ref,username:begin.username,package_id:begin.package_id,days:begin.days,access_expires_on:begin.access_expires_on,paused:begin.paused,setup_completed:begin.setup_completed};
+  if(begin.code==='renewed')return {code:'renewed',order_ref,username:begin.username,package_id:begin.package_id,days:begin.days,access_expires_on:begin.access_expires_on,paused:begin.paused,setup_completed:begin.setup_completed,
+   // Another package (migration 051): now, with the credit, or after the days that are left.
+   ...(begin.change?{change:begin.change}:{})};
   if(begin.code==='order_waiting'||begin.code==='order_closed')return {code:begin.code,order_ref};
   if(begin.code==='already_created'){
    const live=begin.token_id?await token(begin.token_id):null;

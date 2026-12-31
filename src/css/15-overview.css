@@ -76,9 +76,13 @@
 .access-choice { display:flex; align-items:flex-start; gap:var(--space-3); min-height:48px; padding:var(--space-3) var(--space-4); border:1px solid var(--line); border-radius:var(--radius-small); cursor:pointer; }
 .access-choice input { flex:none; width:20px; height:20px; margin:2px 0 0; }
 .access-choice small { display:block; margin-top:2px; font-size:.875rem; color:var(--muted); }
-.access-choices [hidden] { display:none; }
+.access-choices [hidden],[data-access-add][hidden] { display:none; }
+.access-how { display:grid; gap:var(--space-3); padding:0 var(--space-4); }
+.access-how .field,.access-how .info-grid { margin:0; }
+[data-access-outcome]>.access-choices { margin-top:var(--space-4); }
 .access-order { flex-wrap:wrap; gap:var(--space-3); }
 .access-order>div { flex:1 1 220px; min-width:0; }
 #modal-content p+.info-grid,#modal [data-form^=access-] .form-grid+.caption { margin-top:var(--space-4); }
 .client-part-body .is-undone { color:var(--muted); }
 .client-part-body [data-client-section=history] small { font-size:.875rem; color:var(--muted); }
+[data-form="access-switch"]>.info-grid,[data-form="access-switch"]>[data-access-result] { margin-top:var(--space-4); }

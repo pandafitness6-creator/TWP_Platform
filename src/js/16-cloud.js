@@ -550,8 +550,8 @@ async function overviewRPC(command,args={}){
  if(!connected||account?.role!=='coach'||!['overview','client_scores','client_plans','client_views'].includes(command))throw Error('Coach access required.');
  return api('/rest/v1/rpc/panda_'+command,{method:'POST',body:args});
 }
-// Orders, refunds and the history of a client's access (migration 050, 25-access.js). The coach only.
-const accessCommands=new Set(['history','waiting','order','refund','days','date','undo','move']);
+// Orders, refunds, credit and the history of a client's access (migrations 050 and 051, 25-access.js). The coach only.
+const accessCommands=new Set(['history','waiting','order','refund','days','date','undo','move','quote','switch']);
 async function accessRPC(command,args={}){
  if(!connected||account?.role!=='coach'||!accessCommands.has(command))throw Error('Coach access required.');
  if(!['history','waiting'].includes(command))notViewing();
