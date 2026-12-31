@@ -97,6 +97,11 @@
       "sha256": "7f71b920815d8505788de6cfe1128bf13fcd524f949abb5d9295c0fed74d12ba"
     },
     {
+      "path": "docs/handbook/content/2-flows.md",
+      "bytes": 15861,
+      "sha256": "011ceede03401c4ff9c1042d7301d3138d0d8428f3fd6b4f6c97cad3401f73cc"
+    },
+    {
       "path": "docs/handbook/content/coverage.txt",
       "bytes": 7983,
       "sha256": "a6b381bceb23d58362db4cce4389169eca77d8183d6678e3f49588d39407ca84"
@@ -255,6 +260,491 @@
       "path": "docs/handbook/scripts/websign.mjs",
       "bytes": 3705,
       "sha256": "a91b2ee48e1a3885a7596614008369a7dc9f1165837fe820e0fd84f0b6598ea1"
+    },
+    {
+      "path": "docs/handbook/shots/a-agree.jpg",
+      "bytes": 39909,
+      "sha256": "5f0fb8e6539c639270ecfbee18310290295a994ce1292a8cf00f86a66ec5fdd8"
+    },
+    {
+      "path": "docs/handbook/shots/a-coach-client.jpg",
+      "bytes": 73959,
+      "sha256": "b368eb97f24041909f9a943fd84b083bbcdcc7e9ee2163d51024dd7b2d415b9b"
+    },
+    {
+      "path": "docs/handbook/shots/a-coach-new.jpg",
+      "bytes": 65571,
+      "sha256": "8b262599d483801cf95bd64aeb407b4f02e92166bbd1f2e46ac585fb9ce273b8"
+    },
+    {
+      "path": "docs/handbook/shots/a-details.jpg",
+      "bytes": 60416,
+      "sha256": "dfb8534115764e3d095957e20656d4b61530721261fb578917bcbf637f73cb2f"
+    },
+    {
+      "path": "docs/handbook/shots/a-inside.jpg",
+      "bytes": 61813,
+      "sha256": "acfb2c2049569b588cbd4b2e2dbbe9e9d50f830807ec9b3b24111fabcea4eb7c"
+    },
+    {
+      "path": "docs/handbook/shots/a-language.jpg",
+      "bytes": 71646,
+      "sha256": "17dc61a37bb22fbe269de96186768e2dd0e0b8e0e44128c5f9e583c2b75b6528"
+    },
+    {
+      "path": "docs/handbook/shots/a-mail-receipt.jpg",
+      "bytes": 52813,
+      "sha256": "1d2579d3c211926ba2226740933099481e7f0b9ae1ded6050d3c3ad8005d63bc"
+    },
+    {
+      "path": "docs/handbook/shots/a-mail-sale.jpg",
+      "bytes": 53248,
+      "sha256": "abd31a9ca9495bfd37689fd08a0b6cfbec732bd3c9289e6afdcfdd107634c3f4"
+    },
+    {
+      "path": "docs/handbook/shots/a-mail-setup.jpg",
+      "bytes": 88313,
+      "sha256": "a7cbb0ba34d56c4abca7feaa64ded7cf652f88b25d3e1d8395f514ec3d353dbb"
+    },
+    {
+      "path": "docs/handbook/shots/a-package.jpg",
+      "bytes": 29457,
+      "sha256": "aa42df4aa673afaa3bc2938d22c8d4dd50cac8de2cb2213fa6c0f2605b43ff2f"
+    },
+    {
+      "path": "docs/handbook/shots/a-password.jpg",
+      "bytes": 81406,
+      "sha256": "c79bfa57a65f9c980fefeb11ce6583cf6e04130ff43d3a5bbe03c345eec0e1b8"
+    },
+    {
+      "path": "docs/handbook/shots/a-place.jpg",
+      "bytes": 46588,
+      "sha256": "9e705386cb4ec70c04b04ffe989a6462f8ef1c251301e4037b5deda7698c5d0b"
+    },
+    {
+      "path": "docs/handbook/shots/a-stripe.jpg",
+      "bytes": 47099,
+      "sha256": "1bc17c6d2740bfe5d68636d6bd33df8dd34fee846513197d96c0247dc73add77"
+    },
+    {
+      "path": "docs/handbook/shots/a-thanks.jpg",
+      "bytes": 69334,
+      "sha256": "a912dd3d251a589100b712e4a627225fbc0153081e8a1aeed6667fe43fd7f2f0"
+    },
+    {
+      "path": "docs/handbook/shots/b-clients.jpg",
+      "bytes": 75700,
+      "sha256": "36d9c9be4fcb2db7fffbe919331c3d81c8e1ec8b573566e870664917e3e4e336"
+    },
+    {
+      "path": "docs/handbook/shots/b-details.jpg",
+      "bytes": 58688,
+      "sha256": "0b376e019a04bc172377a3f23e17f8379aed454ab54d20204fd8c226becda6b3"
+    },
+    {
+      "path": "docs/handbook/shots/b-form1.jpg",
+      "bytes": 66815,
+      "sha256": "3d2a97902a4771b2108992ce9adceb02a3cc533891e4de1532c95189deb01d6d"
+    },
+    {
+      "path": "docs/handbook/shots/b-form2.jpg",
+      "bytes": 89280,
+      "sha256": "e71e62705d36e4fde2cbd81ceb324e8e1878717c51ad5087d0cd34cd87e57ccd"
+    },
+    {
+      "path": "docs/handbook/shots/b-form3.jpg",
+      "bytes": 77667,
+      "sha256": "cbe1fc34ba1afb3fc3e498e44bae61d020ec2f9d9c48bf3f21aaa65153bcaa80"
+    },
+    {
+      "path": "docs/handbook/shots/b-inside.jpg",
+      "bytes": 62557,
+      "sha256": "e8ac1540955bad920d8f21e739a4e2533e55204ef09486968b049c86f9e7c832"
+    },
+    {
+      "path": "docs/handbook/shots/b-own-password.jpg",
+      "bytes": 81534,
+      "sha256": "087996962ac9bb4b4ceaa5d88a6066d51b807bd59d5a21d21b43a705679d132f"
+    },
+    {
+      "path": "docs/handbook/shots/b-signin.jpg",
+      "bytes": 74803,
+      "sha256": "61951c8e37ac926cee9891e54f5d36dec1837c1b4ec825e8f82b5cafdb271aac"
+    },
+    {
+      "path": "docs/handbook/shots/c-answers.jpg",
+      "bytes": 50957,
+      "sha256": "ef50d412ab4680000017ff44efb0106682027411d36dbdea4f52d840f000cfc2"
+    },
+    {
+      "path": "docs/handbook/shots/c-change.jpg",
+      "bytes": 57640,
+      "sha256": "44730cceb86261f5918769f966b35746f09f8df9c6bcc0ee6517a46a1cdd4b2d"
+    },
+    {
+      "path": "docs/handbook/shots/c-chat.jpg",
+      "bytes": 56218,
+      "sha256": "50db8c71bb94379131cef9d7ec1a04680c8f2f7df68ae59da9f081c0e440cb83"
+    },
+    {
+      "path": "docs/handbook/shots/c-choose.jpg",
+      "bytes": 69140,
+      "sha256": "09d8836fcd5b72036950058f1ce17443e5576f7813c4e24c86da481cb00e9ad9"
+    },
+    {
+      "path": "docs/handbook/shots/c-health.jpg",
+      "bytes": 73185,
+      "sha256": "2a476f3c1da5883eb602d48920a573c23c6e6aa056f8e99c0a7bcedff393983e"
+    },
+    {
+      "path": "docs/handbook/shots/c-intake1.jpg",
+      "bytes": 47353,
+      "sha256": "d252910b29fc52dfada4410057cb555cabd6e2fdbb774f78410cd13d856dc896"
+    },
+    {
+      "path": "docs/handbook/shots/c-intake2.jpg",
+      "bytes": 42943,
+      "sha256": "0001eaf99ea12d63a888a3df962c4c6117dcdf1d56a71f509a6be6eddd551b2b"
+    },
+    {
+      "path": "docs/handbook/shots/c-intake3.jpg",
+      "bytes": 51853,
+      "sha256": "5f11ebf13bf7c340a0daf82f22e0adc4bbd1cb9ebb700576ab418b01bb68a42b"
+    },
+    {
+      "path": "docs/handbook/shots/c-intake4.jpg",
+      "bytes": 45040,
+      "sha256": "7c5fa398f43e12576c09be6e0099967cd560dc12747762492086d03ab36b7269"
+    },
+    {
+      "path": "docs/handbook/shots/c-intake5.jpg",
+      "bytes": 47482,
+      "sha256": "d618e2f05d82fce11d26369bffa660e7c0f04602d56acec508e49697c3be4605"
+    },
+    {
+      "path": "docs/handbook/shots/c-intake6.jpg",
+      "bytes": 47736,
+      "sha256": "a1ab346774ce26b593343e1b3d4589eca30be2580116388413917cf7fb81197e"
+    },
+    {
+      "path": "docs/handbook/shots/c-message.jpg",
+      "bytes": 57227,
+      "sha256": "45077ecd39a9ee449b0ae2428e0e63cac5fe8d1d5fc0045f906be6a747a98886"
+    },
+    {
+      "path": "docs/handbook/shots/c-overview.jpg",
+      "bytes": 85392,
+      "sha256": "6217a12a675543f1c3110a902638d73159e5eaead391c9bbfdf63d42d5254697"
+    },
+    {
+      "path": "docs/handbook/shots/c-save.jpg",
+      "bytes": 49303,
+      "sha256": "0360d8115bedf42b00d3c2ca48090d6be0506c6b5522b70b2e1b7dce48b174f2"
+    },
+    {
+      "path": "docs/handbook/shots/c-send.jpg",
+      "bytes": 52766,
+      "sha256": "d953fed7c112aafb7cfec1f36fc56e5cc06f7e739510a74625f33a2714de46e1"
+    },
+    {
+      "path": "docs/handbook/shots/c-status.jpg",
+      "bytes": 48496,
+      "sha256": "68585e4f5b3ee54665bc53f0936f12da1066b27234c9dd514e20821bb6319198"
+    },
+    {
+      "path": "docs/handbook/shots/c-submit.jpg",
+      "bytes": 62532,
+      "sha256": "d8a9654e1e9549167361d8e701cc7db944fe4057969fdb26efe7bee4dafbe4d8"
+    },
+    {
+      "path": "docs/handbook/shots/c-submitted.jpg",
+      "bytes": 65749,
+      "sha256": "6963a601b05d3ccf229ae658a79959c279077884e0a875d31273a7185acf4b0f"
+    },
+    {
+      "path": "docs/handbook/shots/c-targets.jpg",
+      "bytes": 42170,
+      "sha256": "ea4bbcd0d300c4be7b630a98e958e69d558cfb02b41ea27691e0f54bd6b957fd"
+    },
+    {
+      "path": "docs/handbook/shots/c-targets2.jpg",
+      "bytes": 49667,
+      "sha256": "340cbaadc273d9b23c7a2678177de912b4c6145e6a000be5719b8ffa447acb80"
+    },
+    {
+      "path": "docs/handbook/shots/c-today.jpg",
+      "bytes": 65689,
+      "sha256": "6d077cebec2fbe7f8764fe60677a941de87340b8873f61bfddad0f6ac668f804"
+    },
+    {
+      "path": "docs/handbook/shots/c-train.jpg",
+      "bytes": 78830,
+      "sha256": "637be3ca0295b8c9b7ef93d68d7a1295cc197db248b2ea09d92f933902d955bf"
+    },
+    {
+      "path": "docs/handbook/shots/d-answer.jpg",
+      "bytes": 71476,
+      "sha256": "d8b2794c0be649a05d9bbeb8d2d077e83009968337b7203bdd1e91548b625d89"
+    },
+    {
+      "path": "docs/handbook/shots/d-bell.jpg",
+      "bytes": 64806,
+      "sha256": "006a0f942d9a07aa46077975de0ab367ac859dc09972304dd75c03a2602f7c82"
+    },
+    {
+      "path": "docs/handbook/shots/d-list.jpg",
+      "bytes": 73009,
+      "sha256": "823884d4b319203144fb2bb38caa25e7447f37147032166bf6b43b16fb5cf149"
+    },
+    {
+      "path": "docs/handbook/shots/d-messages.jpg",
+      "bytes": 73603,
+      "sha256": "f20294022ed995f73ff676b0f358e049e6ba989a6feb98c3bee592aa559918d0"
+    },
+    {
+      "path": "docs/handbook/shots/d-overview.jpg",
+      "bytes": 84479,
+      "sha256": "e1886152337b77b5d219883437827e120b154fd4d1239e92b065494ac6e8bc18"
+    },
+    {
+      "path": "docs/handbook/shots/d-reviews.jpg",
+      "bytes": 90663,
+      "sha256": "1497e1d28f6d6731ad8bf2bbe83eb69c5b1ad5cb6d7629f78d54b1196c5ade63"
+    },
+    {
+      "path": "docs/handbook/shots/d-steps.jpg",
+      "bytes": 67366,
+      "sha256": "ce0dd6e8756f7ed834f603e12a0b564e836a717a98c2106a59332bf5490a3bcf"
+    },
+    {
+      "path": "docs/handbook/shots/d-today.jpg",
+      "bytes": 69234,
+      "sha256": "41cbd49a908a29e465a04c88d86eea7b133d413e1c5c27d97ccf10363a9dedb8"
+    },
+    {
+      "path": "docs/handbook/shots/e-answer.jpg",
+      "bytes": 68105,
+      "sha256": "940f6d321aeec60aa58a11618661ad79ce01438e172165cf32f6f653a3b46df1"
+    },
+    {
+      "path": "docs/handbook/shots/e-coach-tab.jpg",
+      "bytes": 66481,
+      "sha256": "5c1457a558d3e4e14c5a8e53cd5d09b95e34b0904a73570ccd9bcb6dbbc631b9"
+    },
+    {
+      "path": "docs/handbook/shots/e-feeling.jpg",
+      "bytes": 69989,
+      "sha256": "0c98baa16ced7f2f2cbc51f50486d9fa5f2b271a843120b0b0286fcf274968d2"
+    },
+    {
+      "path": "docs/handbook/shots/e-list.jpg",
+      "bytes": 63427,
+      "sha256": "d11ce2f33b59f09664aaad6ada46c1df1e502739467c685984ca7b27fe936b09"
+    },
+    {
+      "path": "docs/handbook/shots/e-overview.jpg",
+      "bytes": 65100,
+      "sha256": "a05b8ac36c3fa2ac8761f46f5ef45e0286587c50ac4c7d54b8b55bbe7b3ccb31"
+    },
+    {
+      "path": "docs/handbook/shots/e-photos.jpg",
+      "bytes": 67134,
+      "sha256": "ed5893b9407607604fa9b35e5411d4f12e79a635647809a9764546b63096c728"
+    },
+    {
+      "path": "docs/handbook/shots/e-reply.jpg",
+      "bytes": 76787,
+      "sha256": "4418624bae2ef3b501a7055c1e89578cf5932b5b8e09196abfee9df628d30af7"
+    },
+    {
+      "path": "docs/handbook/shots/e-review.jpg",
+      "bytes": 63741,
+      "sha256": "970738705126df9cf266c114e58761b0810777af2ebde73c30b4337d11da548c"
+    },
+    {
+      "path": "docs/handbook/shots/e-review2.jpg",
+      "bytes": 38721,
+      "sha256": "da41fa81971bf2bfc59339fd4ad49dfdc113c01dc6a2670ecb111d06b5bf118c"
+    },
+    {
+      "path": "docs/handbook/shots/e-send.jpg",
+      "bytes": 76600,
+      "sha256": "014e7661bbf4334f49ff71c4a1fd44437b2b4493c3b45d96562f1d602b1d7054"
+    },
+    {
+      "path": "docs/handbook/shots/e-sent.jpg",
+      "bytes": 61759,
+      "sha256": "455c0af2f3e4d4d2ea10bac25d0decbdfa3e7e8462e79da3d2d86edd07f36dfc"
+    },
+    {
+      "path": "docs/handbook/shots/e-today.jpg",
+      "bytes": 65316,
+      "sha256": "f10a8c0bd5d1a67c566065f7f0bc07453a5ac7f4091d47e40b561d1cf03bd09e"
+    },
+    {
+      "path": "docs/handbook/shots/e-week.jpg",
+      "bytes": 59026,
+      "sha256": "613211bea0efce40ee14da27db95bd0823cc6d791c27a97129baef509beae541"
+    },
+    {
+      "path": "docs/handbook/shots/f-changed.jpg",
+      "bytes": 60077,
+      "sha256": "e50ea1ae06c44b4b95c410e3e88e0da565ceb20339bc70a23ec1b07de65e6dd0"
+    },
+    {
+      "path": "docs/handbook/shots/f-decide-how.jpg",
+      "bytes": 82116,
+      "sha256": "6e524f0a75b08ce3f0b7c4d975f2e0d81d0dd9203efab3ef0cf92cf1b61aedc6"
+    },
+    {
+      "path": "docs/handbook/shots/f-decide.jpg",
+      "bytes": 57872,
+      "sha256": "302e992eca52234fdc7035fc46355d4df1541e5c56ce4bd521328a75fbec09e1"
+    },
+    {
+      "path": "docs/handbook/shots/f-decided.jpg",
+      "bytes": 61884,
+      "sha256": "f20562cbbf36b597dce9c01a14c08da34f971f2e8d3154db66ed09b24d6a5897"
+    },
+    {
+      "path": "docs/handbook/shots/f-duration.jpg",
+      "bytes": 48528,
+      "sha256": "67e4a1c1a22cbec1ff78e87e1cd57e8d7a98af8da06917e3715baf246f20281a"
+    },
+    {
+      "path": "docs/handbook/shots/f-history.jpg",
+      "bytes": 60628,
+      "sha256": "9769dc2b04421ea6e3e6c662081ed9e7a5a51d3534b6917cf06b3d09cfa2ef9f"
+    },
+    {
+      "path": "docs/handbook/shots/f-mail-changed.jpg",
+      "bytes": 59545,
+      "sha256": "d2e74ad9491227d938bb6a795cb92bebc3bc7404880acaab0af8ba920a305e18"
+    },
+    {
+      "path": "docs/handbook/shots/f-mail-later.jpg",
+      "bytes": 67942,
+      "sha256": "4a2844468aab7e9afdcdda8fec32d58e6b1507d3ab086aa495131fdc35eae25a"
+    },
+    {
+      "path": "docs/handbook/shots/f-mail-refunded.jpg",
+      "bytes": 63311,
+      "sha256": "6d8c23b5f4a73f7e54218447dfad5a631ea320e1bd7aa4fc1184627241a32bcc"
+    },
+    {
+      "path": "docs/handbook/shots/f-mail-renewed.jpg",
+      "bytes": 64689,
+      "sha256": "501a0156e564d3cda3966ccf210fa182f4835d8a23de0eb12944d4f6a919ba2b"
+    },
+    {
+      "path": "docs/handbook/shots/f-next.jpg",
+      "bytes": 64567,
+      "sha256": "63a3c6d0a78c6fb4649157b961eba272722f3a90527c6f0683a100b9a06fbf76"
+    },
+    {
+      "path": "docs/handbook/shots/f-overview.jpg",
+      "bytes": 77743,
+      "sha256": "b538fb4402a1166c294b0dfa1e041632692cee3aaf7e59ae49e67162b2e93e5a"
+    },
+    {
+      "path": "docs/handbook/shots/f-place.jpg",
+      "bytes": 47634,
+      "sha256": "d474b124a1a1e9a7c9db87f49d0c86cd66ee4dab7b221dc4317c0d2177885e80"
+    },
+    {
+      "path": "docs/handbook/shots/f-refund-decide.jpg",
+      "bytes": 52117,
+      "sha256": "0c90d38a04909bc0d00aa4b88643837823fbdcf4411c9c29b393ab87e003c3d2"
+    },
+    {
+      "path": "docs/handbook/shots/f-refund-take.jpg",
+      "bytes": 58276,
+      "sha256": "49840d6ca2d0d9b5d3b1adc7c81fa886e2b5bb0a61312b642684a935ee7f05df"
+    },
+    {
+      "path": "docs/handbook/shots/f-refund-waiting.jpg",
+      "bytes": 79881,
+      "sha256": "8bb343d8b38285dfc272b461864a4fb0e492efc73ad1c5c71968a44c01561081"
+    },
+    {
+      "path": "docs/handbook/shots/f-refunded.jpg",
+      "bytes": 61256,
+      "sha256": "14f2672922803e77f4ad2c245b36b06d1626159e9bcf2d7a55bfe1f16599d3e7"
+    },
+    {
+      "path": "docs/handbook/shots/f-switch.jpg",
+      "bytes": 55793,
+      "sha256": "74590fbcc39eab3c265ac3c36cf2e7079e905bf3c24b47e562472778c890f0ea"
+    },
+    {
+      "path": "docs/handbook/shots/f-thanks.jpg",
+      "bytes": 69001,
+      "sha256": "516a01c58d9ebcb83181153ca60beb6c4a23533749e6c9b460b2dc127ea35310"
+    },
+    {
+      "path": "docs/handbook/shots/f-waiting.jpg",
+      "bytes": 78630,
+      "sha256": "f80f6226a2e9229cbae18cefa47f0cf97377d6dde139437dd13357a3b7a88c58"
+    },
+    {
+      "path": "docs/handbook/shots/g-mail-ending.jpg",
+      "bytes": 71877,
+      "sha256": "a92913d016a1840cba1c003880bd0a3826d9b082ce9cd77140683985917c42df"
+    },
+    {
+      "path": "docs/handbook/shots/g-mail-setup.jpg",
+      "bytes": 80815,
+      "sha256": "452bfb93f4a668b37d8bb4f5123390efd1a274ee8ff1a7f4aef8541b8dc000d2"
+    },
+    {
+      "path": "docs/handbook/shots/g-mail-started.jpg",
+      "bytes": 65292,
+      "sha256": "1ad1defa8bc6d3bfa79a0fc707524e2ceaa147651959cc76c22ae133d400db40"
+    },
+    {
+      "path": "docs/handbook/shots/g-starts.jpg",
+      "bytes": 62019,
+      "sha256": "df523d0519039c17c8ab6ecbdace138d666e4a881145787d97ec127a76e1c440"
+    },
+    {
+      "path": "docs/handbook/shots/h-delete.jpg",
+      "bytes": 85543,
+      "sha256": "6b2dd77b9a58d36ddf17e60e2d67a7120a7248e94e851312e3d981f71b8c46cc"
+    },
+    {
+      "path": "docs/handbook/shots/h-edit.jpg",
+      "bytes": 56512,
+      "sha256": "4ca76ae46324b09ffa511f11ca9a9b4291d17dca1ccd91d63ee4ae812f021f74"
+    },
+    {
+      "path": "docs/handbook/shots/h-gone.jpg",
+      "bytes": 76896,
+      "sha256": "16c9c0ca160a82e5a43dfc40dbca1d749b716a30b272800832bd09cdbf9e73be"
+    },
+    {
+      "path": "docs/handbook/shots/h-login.jpg",
+      "bytes": 64933,
+      "sha256": "4c7f92aa28451b47bbffad067da09f109477dd19d1bbec270ba314ec6ea02678"
+    },
+    {
+      "path": "docs/handbook/shots/h-pause-save.jpg",
+      "bytes": 63079,
+      "sha256": "e76a67144b4da2325f5df6c198f237e24da542c4f3d6f028f3ee876d39d95fe0"
+    },
+    {
+      "path": "docs/handbook/shots/h-pause.jpg",
+      "bytes": 48310,
+      "sha256": "6e0efcb7fca430831e32fa86466915edd5203371b31ad2d6699d696b3837c61d"
+    },
+    {
+      "path": "docs/handbook/shots/h-paused-list.jpg",
+      "bytes": 60404,
+      "sha256": "b348ee52ff4f62e5e685c93168e4b67b0f04bb5c7c333658b2ac49efd5aed615"
+    },
+    {
+      "path": "docs/handbook/shots/h-paused.jpg",
+      "bytes": 68456,
+      "sha256": "a54923acddeeda798fe23ccea9b9e50da3259c90e264f1f0a3afc7df3db0cad2"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
