@@ -1,5 +1,5 @@
 // Release check in scripts/target.mjs: every :prod command that writes to production or publishes
-// (db:push, deploy, preview, bootstrap:coach, media:schedule, push:keys, push:schedule, health:on, health:off, renewals, refunds, credit and expiry on or off) refuses unless the checkout is on main, the working tree is
+// (db:push, deploy, preview, bootstrap:coach, media:schedule, push:keys, push:schedule, health:on, health:off, renewals, refunds, credit, expiry and startrule on or off) refuses unless the checkout is on main, the working tree is
 // clean and main is the same commit as origin/main. configure:prod (local file only) and dev commands are
 // not affected. Runs the real script in a throwaway repository with a local bare "origin"; nothing reaches
 // Supabase or Cloudflare (the sandbox has no CLI installed, and the production prompt gets no input).
@@ -44,7 +44,7 @@ function fakeTools(s){
  // Returns the calls made since the last read.
  return ()=>{if(!fs.existsSync(calls))return [];const out=fs.readFileSync(calls,'utf8').trim().split('\n').map(l=>JSON.parse(l));fs.rmSync(calls);return out;};
 }
-const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','coach-reset prod','media-schedule prod','push-keys prod','push-schedule prod','health-on prod','health-off prod','renewals-on prod','renewals-off prod','refunds-on prod','refunds-off prod','credit-on prod','credit-off prod','expiry-on prod','expiry-off prod','media-backup prod'];
+const PROD=['db-push prod','deploy prod','preview prod','bootstrap-coach prod','coach-reset prod','media-schedule prod','push-keys prod','push-schedule prod','health-on prod','health-off prod','renewals-on prod','renewals-off prod','refunds-on prod','refunds-off prod','credit-on prod','credit-off prod','expiry-on prod','expiry-off prod','startrule-on prod','startrule-off prod','media-backup prod'];
 
 async function run_({root},pass){
  // Every :prod npm script must be one of the checked commands (or configure:prod, which writes only a local file).

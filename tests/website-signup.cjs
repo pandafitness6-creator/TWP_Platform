@@ -43,6 +43,8 @@ function supabase(db,run){
    if(fn==='panda_order_begin'&&!(await run(()=>one(db,"select to_regprocedure('panda_private.order_answer(text)') f"))).f){fn='panda_signup_begin';delete body.p_renewals;}
    // Before 052 an order knows no Renew link.
    if('p_renew_ref' in body&&!(await run(()=>one(db,"select to_regclass('panda_private.access_notices') f"))).f)delete body.p_renew_ref;
+   // Before 053 there is no 14-day rule.
+   if(('p_start_rule' in body||fn==='panda_signup_starts_on')&&!(await run(()=>one(db,"select to_regprocedure('public.panda_signup_starts_on(text)') f"))).f){if(fn==='panda_signup_starts_on')return json(200,null);delete body.p_start_rule;}
    const names=Object.keys(body);
    try{return json(200,await run(async()=>{await db.exec('set role service_role');try{return (await db.query(`select public.${fn}(${names.map((k,i)=>`${k}=>$${i+1}`).join(',')}) r`,names.map(k=>body[k]))).rows[0].r;}finally{await db.exec('reset role');}}));}
    catch(e){return json(400,{code:e.code,message:e.message});}

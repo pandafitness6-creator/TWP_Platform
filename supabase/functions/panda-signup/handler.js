@@ -5,7 +5,7 @@
 //  - The website's server (no Origin header), with an HMAC-signed request: create_client, resend_setup,
 //    request_reset ("Forgot password", migration 037), coach_summary (three counts, migration 038),
 //    refund_order (money that went back, migration 050), and access_due and claim_notice (emails before
-//    the access ends, migration 052).
+//    the access ends, migration 052; reminders to choose a password, migration 053).
 //  - The portal page in a browser (Origin in PANDA_ALLOWED_ORIGINS), with a setup or reset token:
 //    check_setup / check_reset (read-only) and complete_setup / complete_reset (set the password). Tokens are
 //    only ever used by POST.
@@ -167,7 +167,7 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
  const orderRef=v=>{if(typeof v!=='string'||!/^[A-Za-z0-9._:-]{1,100}$/.test(v))throw new Fail('invalid_request',{field:'order_ref'});return v;};
 
  async function createClient(body){
-  only(body,['action','order_ref','email','name','slug','paid_at','amount','currency','renewals','renew_ref']);
+  only(body,['action','order_ref','email','name','slug','paid_at','amount','currency','renewals','renew_ref','start_rule']);
   const order_ref=orderRef(body.order_ref);
   const email=typeof body.email==='string'?body.email.trim().toLowerCase():'';
   if(email.length>160||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Fail('invalid_request',{field:'email'});
@@ -182,9 +182,11 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   if(body.renewals!==undefined&&typeof body.renewals!=='boolean')throw new Fail('invalid_request',{field:'renewals'});
   // The Renew link of an email (migration 052): the order belongs to the client who got it, also with another email.
   const renew_ref=body.renew_ref===undefined?null:uuid(body.renew_ref,'renew_ref');
+  // The buyer could read before paying that the access begins by itself after 14 days (migration 053).
+  if(body.start_rule!==undefined&&typeof body.start_rule!=='boolean')throw new Fail('invalid_request',{field:'start_rule'});
   const request_hash=await sha256(JSON.stringify([email,name,slug]));
 
-  const begin=await rpc('panda_order_begin',{p_order_ref:order_ref,p_email:email,p_name:name,p_slug:slug,p_request_hash:request_hash,p_paid_at:new Date(paid).toISOString(),p_amount:body.amount??null,p_currency:body.currency??null,p_max_per_hour:maxPerHour,p_renewals:body.renewals===true,p_renew_ref:renew_ref});
+  const begin=await rpc('panda_order_begin',{p_order_ref:order_ref,p_email:email,p_name:name,p_slug:slug,p_request_hash:request_hash,p_paid_at:new Date(paid).toISOString(),p_amount:body.amount??null,p_currency:body.currency??null,p_max_per_hour:maxPerHour,p_renewals:body.renewals===true,p_renew_ref:renew_ref,p_start_rule:body.start_rule===true});
   if(begin.code==='renewed')return {code:'renewed',order_ref,username:begin.username,package_id:begin.package_id,days:begin.days,access_expires_on:begin.access_expires_on,paused:begin.paused,setup_completed:begin.setup_completed,
    // Another package (migration 051): now, with the credit, or after the days that are left.
    ...(begin.change?{change:begin.change}:{})};
@@ -192,7 +194,7 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   if(begin.code==='already_created'){
    const live=begin.token_id?await token(begin.token_id):null;
    return {code:'already_created',order_ref,username:begin.username,package_id:begin.package_id,setup_url:live?link(live):null,
-    setup_expires_at:live?begin.token_expires_at:null,setup_completed:!!begin.completed,setup_expired:!begin.completed&&!live};
+    setup_expires_at:live?begin.token_expires_at:null,setup_completed:!!begin.completed,setup_expired:!begin.completed&&!live,...startsOn(begin.starts_on)};
   }
   if(begin.code==='portal_configuration')throw new Fail('portal_configuration',{reason:begin.reason});
   if(begin.code!=='proceed')throw new Fail(begin.code);
@@ -220,8 +222,10 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
    if(result.code==='unknown_package')throw new Fail('unknown_package');
    log('panda-signup register failed',result.reason);throw new Fail('internal');
   }
-  return {code:'created',order_ref,username:result.username,package_id:result.package_id,setup_url:link(t.token),setup_expires_at:result.token_expires_at};
+  return {code:'created',order_ref,username:result.username,package_id:result.package_id,setup_url:link(t.token),setup_expires_at:result.token_expires_at,...startsOn(begin.starts_on)};
  }
+ // Only for orders under the 14-day rule: the day the access begins if the client has not chosen a password.
+ const startsOn=day=>day?{starts_on:day}:{};
  async function removeUser(uid){const r=await call('/auth/v1/admin/users/'+uid,{method:'DELETE'}).catch(()=>null);if(!r?.ok&&r?.status!==404)log('panda-signup: an Auth user may need removal',uid);}
 
  async function resendSetup(body){
@@ -229,7 +233,7 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   const order_ref=orderRef(body.order_ref),t=await issue();
   const r=await rpc('panda_signup_resend',{p_order_ref:order_ref,p_token_id:t.id,p_token_hash:t.hash});
   if(r.code!=='resent')throw new Fail(r.code);
-  return {code:'resent',order_ref,username:r.username,setup_url:link(t.token),setup_expires_at:r.token_expires_at};
+  return {code:'resent',order_ref,username:r.username,setup_url:link(t.token),setup_expires_at:r.token_expires_at,...startsOn(await rpc('panda_signup_starts_on',{p_order_ref:order_ref}))};
  }
 
  // Money that went back. refunded is everything refunded on the order so far; the same amount again changes nothing.
@@ -250,8 +254,9 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
  async function claimNotice(body){
   only(body,['action','notice','claim']);
   const id=uuid(body.notice,'notice'),claim=uuid(body.claim,'claim');
-  const {code,...r}=await rpc('panda_notice_claim',{p_id:id,p_claim:claim,p_token_hash:await sha256(await token(id))});
-  return {code,notice:id,...r};
+  // The setup link of a reminder has the number of its notice (migration 053).
+  const t=await token(id),{code,setup,...r}=await rpc('panda_notice_claim',{p_id:id,p_claim:claim,p_token_hash:await sha256(t)});
+  return {code,notice:id,...r,...(setup?{setup_url:link(t)}:{})};
  }
 
  // "Forgot password": the website always tells the visitor the same thing; only it learns the kind of email
