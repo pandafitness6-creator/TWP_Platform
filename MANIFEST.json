@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 177767,
-      "sha256": "c4b6fa6cde50d49963e57e5028b6f2441a0bddb8f7ee87a84069e4b1def88a21"
+      "bytes": 178011,
+      "sha256": "749f42e8ef0676750f5aba58bcc5554295e71c7af2715dac9d9dba091013c2fa"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -268,8 +268,8 @@
     },
     {
       "path": "scripts/target.mjs",
-      "bytes": 30899,
-      "sha256": "af1237950cf481023299933c3de417319f52de6b1b2cc3c665bde58b926e18c0"
+      "bytes": 33214,
+      "sha256": "3f7459079f22cb59b3785b7f16fddcc748f7325d58ae0c52b398cf160132fb03"
     },
     {
       "path": "SIGNUP-DESIGN.md",
@@ -13728,8 +13728,8 @@
     },
     {
       "path": "tests/release-guard.cjs",
-      "bytes": 13715,
-      "sha256": "a83113e52da48f67fa1a303d69a8fd9ddbe1ab42c88942931210acafc8d404be"
+      "bytes": 19032,
+      "sha256": "9da219f4b3363ac2a0d72232b84e6c76d83e6fabc0bf0932bcabd136e226bdcf"
     },
     {
       "path": "tests/reminders.cjs",

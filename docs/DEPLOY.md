@@ -17,7 +17,7 @@ Every script that writes to a Supabase project or to Cloudflare goes through `sc
 - the two files name the same Supabase project or the same Pages project (it reads only those two values from the other file);
 - `PANDA_CLOUDFLARE_ACCOUNT_ID` is set but is not a 32-character account id, or (for `deploy:prod` and `preview:prod`) is empty.
 
-The plain scripts (`npm run deploy`, `preview`, `configure`, `bootstrap:coach`, `db:push`, `media:schedule`) have no environment and only say which ones to use. Production steps that write show the project and ask you to type the production project ref; anything else, or no answer, stops.
+The plain scripts (`npm run deploy`, `preview`, `configure`, `bootstrap:coach`, `db:push`, `media:schedule`) have no environment and only say which ones to use. Production steps that write show the project and ask you to type the production project ref. Nothing skips that question. What you typed before it (an Enter while the earlier steps ran, or a second pasted command) is thrown away. An empty answer is asked again, three questions in all; a wrong answer stops. `db:push` with nothing to apply says so and ends without asking.
 
 Every production command that writes to production or publishes (`db:push:prod`, `deploy:prod`, `preview:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`, `health:on:prod`, `health:off:prod`, `renewals:on:prod`, `renewals:off:prod`, `refunds:on:prod`, `refunds:off:prod`), and `media:backup:prod`, also stops, before asking anything, unless production gets exactly what is on GitHub:
 

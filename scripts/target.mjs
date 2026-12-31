@@ -11,7 +11,7 @@
 // templates are .env.example and .env.production.example). Only that file is loaded. The other
 // environment's file is read for two values only (PANDA_PROJECT_REF and PANDA_PAGES_PROJECT) to make sure
 // the two environments never point at the same project. Production steps that write ask you to type the
-// project ref first. The Supabase CLI and Wrangler are the project's pinned copies in node_modules.
+// project ref first; nothing skips that question. The Supabase CLI and Wrangler are the project's pinned copies in node_modules.
 //
 // Wrangler works in the Cloudflare account named by PANDA_CLOUDFLARE_ACCOUNT_ID (passed to it as
 // CLOUDFLARE_ACCOUNT_ID, replacing any value in the shell), not whichever account the login defaults to.
@@ -26,7 +26,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import readline from 'node:readline/promises';
+import readline from 'node:readline';
 import {parseEnv} from 'node:util';
 import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
@@ -89,6 +89,17 @@ function supabase(args,label){
  if(!fs.existsSync(SUPABASE))stop('The project\'s Supabase CLI is not installed. Run npm ci.');
  run(process.execPath,[SUPABASE,...args],{label});
 }
+// The same, for a step whose words are needed: shown when it ends, and returned.
+function supabaseText(args,label){
+ if(!fs.existsSync(SUPABASE))stop('The project\'s Supabase CLI is not installed. Run npm ci.');
+ say(label);const r=spawnSync(process.execPath,[SUPABASE,...args],{cwd:root,encoding:'utf8',stdio:['inherit','pipe','pipe'],env:childEnv()});
+ process.stderr.write(r.stderr||'');process.stdout.write(r.stdout||'');
+ if(r.error)stop(`${label} could not start: ${r.error.message}`);
+ if(r.status!==0)stop(`${label} failed (exit ${r.status}). Stopped here; later steps were not run.`);
+ return (r.stdout||'')+(r.stderr||'');
+}
+// The CLI's own words when there is no new migration. Anything else counts as something to apply, so the question is asked.
+const upToDate=text=>/\bRemote database is up to date\b/i.test(text)&&!/\bWould\b/.test(text);
 function wrangler(t,args,label){
  if(!fs.existsSync(WRANGLER))stop('The project\'s Wrangler is not installed. Run npm ci.');
  run(process.execPath,[WRANGLER,...args],{label,env:childEnv(t.account?{CLOUDFLARE_ACCOUNT_ID:t.account}:{})});
@@ -99,16 +110,36 @@ function requireAccount(t){
 }
 const node=(script,env,label)=>run(process.execPath,[path.join(root,script)],{env:childEnv(env),label});
 
+// What was typed before the question must not answer it. While the steps before it run, nothing reads the keyboard, so an
+// Enter pressed in that time waits in the console (Windows keeps it across the programs in between) and the question took it
+// as an empty answer. Only a real terminal has such input: a pipe holds the answer itself.
+function clearWaitingInput(){
+ const input=process.stdin;if(!input.isTTY)return Promise.resolve();
+ return new Promise((resolve,reject)=>{
+  let timer;const quiet=()=>{clearTimeout(timer);timer=setTimeout(()=>end(resolve),150);};
+  const end=(then,value)=>{clearTimeout(timer);input.off('data',seen);input.setRawMode(false);input.pause();then(value);};
+  const seen=data=>{if(Buffer.from(data).includes(3))end(reject,new Stop('Cancelled with Ctrl+C. Nothing was done.'));else quiet();};
+  input.setRawMode(true);input.on('data',seen);input.resume();quiet();
+ });
+}
+// The project ref has to be typed, every time; no option or setting skips it. An empty answer is asked again, up to three
+// questions in all. A wrong one stops at once, and so does the end of input (no terminal, Ctrl+C, Ctrl+D).
+const TRIES=3;
 async function confirmProduction(t,what){
  if(t.target!=='prod')return;
  console.log(`\n  PRODUCTION: ${what}\n  Project ${t.url}  ·  Pages project ${t.pages}${t.account?'  ·  Cloudflare account '+t.account:''}\n`);
- // End of input (no terminal, Ctrl+D) counts as not confirmed: without this the process would just exit 0.
+ await clearWaitingInput();
  const typed=await new Promise(resolve=>{
   const rl=readline.createInterface({input:process.stdin,output:process.stdout});let done=false;
-  const finish=value=>{if(done)return;done=true;rl.close();resolve(String(value||'').trim());};
-  rl.on('close',()=>finish(''));
-  rl.question('  Type the production project ref to continue: ').then(finish,()=>finish(''));
+  const finish=value=>{if(done)return;done=true;rl.close();resolve(value);};
+  rl.on('close',()=>finish(null));
+  const ask=n=>rl.question('  Type the production project ref to continue: ',answer=>{
+   answer=answer.trim();if(answer||n===TRIES)return finish(answer);
+   console.log(`  Nothing was typed. Asking again (${n+1} of ${TRIES}).`);ask(n+1);
+  });
+  ask(1);
  });
+ if(typed==='')stop(`The project ref was not typed: ${TRIES} empty answers. Nothing was done.`);
  if(typed!==t.ref)stop('The project ref was not typed correctly. Nothing was done.');
 }
 
@@ -156,7 +187,7 @@ async function dbPush(t){
  try{
   link(t);
   supabase(['migration','list','--linked'],'Migrations: local and remote');
-  supabase(['db','push','--linked','--dry-run'],'Dry run: what would be applied');
+  if(upToDate(supabaseText(['db','push','--linked','--dry-run'],'Dry run: what would be applied'))){say(`Nothing to apply: the database on ${t.target} already has every migration. Nothing was done.`);return;}
   await confirmProduction(t,'apply the migrations listed above');
   supabase(['db','push','--linked','--yes'],`Applying migrations to ${t.target} (${t.ref})`);
   say(`Database up to date on ${t.target}.`);

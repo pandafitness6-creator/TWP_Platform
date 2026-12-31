@@ -5,7 +5,7 @@
 // Supabase or Cloudflare (the sandbox has no CLI installed, and the production prompt gets no input).
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
-const {spawnSync}=require('node:child_process');
+const {spawnSync}=require('node:child_process'),{pathToFileURL}=require('node:url');
 
 const ACCOUNT='0123456789abcdef0123456789abcdef';
 const ENV_PROD=['PANDA_ENV=prod','PANDA_PROJECT_REF=abcdefghijklmnopqrst','PANDA_PAGES_PROJECT=panda-prod','PANDA_PUBLIC_SUPABASE_URL=https://abcdefghijklmnopqrst.supabase.co','PANDA_PUBLIC_SUPABASE_KEY=sb_publishable_test','PANDA_CLOUDFLARE_ACCOUNT_ID='+ACCOUNT].join('\n')+'\n';
@@ -18,7 +18,7 @@ function sandbox(root){
  const dir=fs.mkdtempSync(path.join(os.tmpdir(),'panda-guard-')),work=path.join(dir,'work'),origin=path.join(dir,'origin.git');
  fs.mkdirSync(path.join(work,'scripts'),{recursive:true});
  fs.copyFileSync(path.join(root,'scripts/target.mjs'),path.join(work,'scripts/target.mjs'));
- fs.writeFileSync(path.join(work,'.gitignore'),'.env\n.env.*\n!.env.example\nnode_modules/\npublic/\n');
+ fs.writeFileSync(path.join(work,'.gitignore'),'.env\n.env.*\n!.env.example\nnode_modules/\npublic/\nsupabase/.temp/\n');
  fs.writeFileSync(path.join(work,'.env.production'),ENV_PROD);fs.writeFileSync(path.join(work,'.env.local'),ENV_DEV);
  fs.writeFileSync(path.join(work,'README.md'),'sandbox\n');
  git(dir,'init','--quiet','--bare','-b','main',origin);
@@ -26,9 +26,9 @@ function sandbox(root){
  git(work,'remote','add','origin',origin);git(work,'push','--quiet','-u','origin','main');
  return {dir,work,origin};
 }
-function run(work,script,{input='',env={}}={}){
+function run(work,script,{input='',env={},node=[]}={}){
  const [action,target]=script.split(' ');
- const r=spawnSync(process.execPath,[path.join(work,'scripts/target.mjs'),action,target],{cwd:work,encoding:'utf8',input,env:{...gitEnv,...env},timeout:60000});
+ const r=spawnSync(process.execPath,[...node,path.join(work,'scripts/target.mjs'),action,target],{cwd:work,encoding:'utf8',input,env:{...gitEnv,...env},timeout:60000});
  return {status:r.status,out:(r.stdout||'')+(r.stderr||'')};
 }
 // Stand-ins for the build scripts, the Supabase CLI and Wrangler: each records its arguments and the
@@ -37,7 +37,8 @@ function fakeTools(s){
  const calls=path.join(s.dir,'calls.jsonl'),record=`require('fs').appendFileSync(${JSON.stringify(calls)},JSON.stringify({tool:TOOL,args:process.argv.slice(2),account:process.env.CLOUDFLARE_ACCOUNT_ID??null})+'\\n');`;
  const write=(file,text)=>{fs.mkdirSync(path.dirname(path.join(s.work,file)),{recursive:true});fs.writeFileSync(path.join(s.work,file),text);};
  write('node_modules/wrangler/bin/wrangler.js',`const TOOL='wrangler';${record}`);
- write('node_modules/supabase/dist/supabase.js',`const TOOL='supabase';${record}`);
+ // "link" leaves the file the script reads back; the dry run says what STANDIN_DRY_RUN holds.
+ write('node_modules/supabase/dist/supabase.js',`const TOOL='supabase';${record}const a=process.argv.slice(2),fs=require('fs');if(a[0]==='link'){fs.mkdirSync('supabase/.temp',{recursive:true});fs.writeFileSync('supabase/.temp/project-ref',a[2]);}if(a.includes('--dry-run'))console.log(process.env.STANDIN_DRY_RUN||'');`);
  for(const f of ['configure-portal','assemble','check'])write(`scripts/${f}.mjs`,'');
  write('scripts/build.mjs',`import fs from 'node:fs';fs.mkdirSync('public',{recursive:true});fs.writeFileSync('public/index.html','<script>window.PANDA_CONFIG = {"supabaseUrl":"https://abcdefghijklmnopqrst.supabase.co","publishableKey":"sb_publishable_test"};</script>');`);
  git(s.work,'add','scripts');git(s.work,'commit','--quiet','-m','build stand-ins');git(s.work,'push','--quiet','origin','main');
@@ -129,6 +130,50 @@ async function run_({root},pass){
   r=run(c.work,'deploy prod',{input:REF});assert.equal(r.status,1);assert.match(r.out,/PANDA_CLOUDFLARE_ACCOUNT_ID must be the 32-character Cloudflare account id/);assert.deepEqual(calls(),[]);
   pass('Without PANDA_CLOUDFLARE_ACCOUNT_ID, deploy:prod and preview:prod stop before asking anything and call nothing, so production is never published to the login\'s default account; a malformed account id stops every command');
  }finally{fs.rmSync(c.dir,{recursive:true,force:true});}
+ await prompt({root},pass);
 }
 
-module.exports={run:run_};
+// The question for the project ref. A keyboard stands in for the terminal: "waiting" was pressed before the question, and
+// each question gets the next of "answers". (Checked by hand as well, in PowerShell and cmd windows on Windows.)
+const KEYBOARD=`import {PassThrough} from 'node:stream';
+const {waiting,answers}=JSON.parse(process.env.STANDIN_KEYS),keys=new PassThrough(),write=process.stdout.write.bind(process.stdout);
+keys.isTTY=true;keys.setRawMode=()=>keys;Object.defineProperty(process,'stdin',{value:keys});if(waiting)keys.write(waiting);
+process.stdout.write=(text,...rest)=>{const r=write(text,...rest);if(/to continue: $/.test(text)&&answers.length)setTimeout(()=>keys.write(answers.shift()),20);return r;};`;
+const NEW='Would push these migrations:\n - 999_new.sql',NONE='Remote database is up to date.',REF='abcdefghijklmnopqrst';
+async function prompt({root},pass){
+ const s=sandbox(root);
+ try{
+  const calls=fakeTools(s),keyboard=path.join(s.dir,'keyboard.mjs');fs.writeFileSync(keyboard,KEYBOARD);
+  const typed=(waiting,answers,dry=NEW)=>{const r=run(s.work,'db-push prod',{node:['--import',pathToFileURL(keyboard).href],env:{STANDIN_KEYS:JSON.stringify({waiting,answers}),STANDIN_DRY_RUN:dry}}),made=calls().map(x=>x.args.join(' '));
+   assert(made.includes('unlink'),'unlinked at the end');return {...r,asked:r.out.split('Type the production project ref').length-1,again:/Nothing was typed/.test(r.out),applied:made.includes('db push --linked --yes')};};
+  // Pressed too early: Enter, a pasted second command, even the right ref. None of it answers the question.
+  for(const early of ['\r','\r\r\r','npm run deploy:prod\r\n','abcdefghijklmnopqrst\r']){
+   const r=typed(early,[REF+'\r']);assert.equal(r.status,0,r.out);assert.deepEqual([r.asked,r.again,r.applied],[1,false,true],JSON.stringify(early)+r.out);
+   const no=typed(early,['no\r']);assert.deepEqual([no.status,no.asked,no.applied],[1,1,false],no.out);
+  }
+  // An empty answer is asked again, three questions in all; a wrong one stops at once, whenever it comes.
+  let r=typed('',['\r','  \r',REF+'\r']);assert.deepEqual([r.status,r.asked,r.applied],[0,3,true],r.out);
+  r=typed('',['\r','\r','\r',REF+'\r']);assert.deepEqual([r.status,r.asked,r.applied],[1,3,false],r.out);assert.match(r.out,/was not typed: 3 empty answers\. Nothing was done/);
+  for(const answers of [['wrong\r',REF+'\r'],['\r',REF.slice(1)+'\r',REF+'\r'],['y\r'],['yes\r'],[REF.toUpperCase()+'\r',REF+'\r']]){r=typed('',answers);assert.deepEqual([r.status,r.asked,r.applied],[1,answers[0]==='\r'?2:1,false],JSON.stringify(answers)+r.out);assert.match(r.out,/not typed correctly\. Nothing was done/);}
+  // Ctrl+C, before the question and with no terminal at all.
+  r=typed('\x03',[REF+'\r']);assert.deepEqual([r.status,r.asked,r.applied],[1,0,false],r.out);assert.match(r.out,/Cancelled with Ctrl\+C\. Nothing was done/);
+  r=run(s.work,'db-push prod',{env:{STANDIN_DRY_RUN:NEW}});assert.equal(r.status,1);assert.match(r.out,/not typed correctly/);assert(!calls().some(x=>x.args.includes('--yes')));
+  pass('The production question is not answered by what was typed before it (Enter, a pasted command, even the right ref); an empty answer is asked again, three questions in all; a wrong answer, Ctrl+C and a missing terminal stop, and nothing is applied');
+
+  // Nothing to apply: said, and the end. Words the script does not know still lead to the question.
+  for(const target of ['prod','dev']){
+   r=run(s.work,'db-push '+target,{env:{STANDIN_DRY_RUN:NONE}});assert.equal(r.status,0,r.out);assert.match(r.out,new RegExp('Nothing to apply: the database on '+target+' already has every migration'));
+   assert.doesNotMatch(r.out,/Type the production/);assert(!calls().some(x=>x.args.includes('--yes')),'nothing applied');
+  }
+  r=typed('',['no\r'],'Something new in the CLI');assert.deepEqual([r.status,r.asked,r.applied],[1,1,false]);
+  r=typed('',['no\r'],NEW+'\n'+NONE);assert.deepEqual([r.status,r.asked,r.applied],[1,1,false]);
+  r=run(s.work,'db-push dev',{env:{STANDIN_DRY_RUN:NEW}});assert.equal(r.status,0,r.out);assert(calls().some(x=>x.args.join(' ')==='db push --linked --yes'));
+  pass('db:push with nothing to apply says so and ends without asking, on dev and production; any other answer of the dry run goes on, on production to the question');
+  // No way around the question.
+  const source=fs.readFileSync(path.join(root,'scripts/target.mjs'),'utf8'),at=source.indexOf('async function confirmProduction'),body=source.slice(at,source.indexOf('\n}\n',at));
+  assert.doesNotMatch(body,/process\.(env|argv)|t\.env/);r=run(s.work,'db-push prod',{input:'',env:{CI:'1',YES:'1',FORCE:'1',npm_config_yes:'true'}});assert.equal(r.status,1);assert.match(r.out,/not typed correctly/);
+  pass('No option, setting or variable skips the typed project ref');
+ }finally{fs.rmSync(s.dir,{recursive:true,force:true});}
+}
+
+module.exports={run:run_,prompt};
