@@ -183,8 +183,8 @@
     },
     {
       "path": "docs/handbook/scripts/lib.mjs",
-      "bytes": 6902,
-      "sha256": "c0ed2994ac2d3dec224b09fdf8f0be221d72164ac45b57062231cfaca8c0440a"
+      "bytes": 8312,
+      "sha256": "8f08f194610cb98b40fceb3860709e270e7627cb1a303d6bac2307913ed54184"
     },
     {
       "path": "docs/handbook/scripts/look.mjs",

@@ -56,7 +56,15 @@ export async function clear(t,api,say){
  const base=baseline(t),names=new Set(Object.values(MADE)),rows=(await api.all('panda_records?select=id,kind,data&owner_id=is.null')).filter(r=>!base.has(r.kind+'/'+r.id)&&r.kind!=='settings'),drop=rows.filter(r=>[r.data?.name,r.data?.title,r.data?.number].some(x=>names.has(String(x||'').replace(/ (copy|· copy)$/i,'')))||r.id.startsWith('recipe_food_')),gone=new Set(drop.map(r=>r.id));
  for(const r of rows)if(r.kind==='plan_history'&&[...gone].some(id=>r.id.endsWith(':'+id)))drop.push(r);
  for(const r of drop)await api.rest(`panda_records?kind=eq.${r.kind}&id=eq.${encodeURIComponent(r.id)}`,{method:'DELETE'});
- for(const r of rows)if(!drop.includes(r))say(`New in the library and left alone: ${r.kind} ${r.id} ${r.data?.name||''}`);
+ // Deleting a plan writes one more line of its history, and a recipe leaves the record of its picture.
+ for(const r of drop)if(['programs','nutrition_plans'].includes(r.kind))drop.push(...await api.rest(`panda_records?kind=eq.plan_history&id=eq.${encodeURIComponent(r.kind+':'+r.id)}`,{method:'DELETE',headers:{Prefer:'return=representation'}})||[]);
+ const pics=new Set(drop.filter(r=>r.kind==='recipes').flatMap(r=>JSON.stringify(r.data).match(/upload_[0-9a-f-]{36}/g)||[]));
+ for(const p of pics)drop.push(...await api.rest(`panda_records?kind=eq.recipe_images&id=eq.${encodeURIComponent('recipe-image:'+p)}`,{method:'DELETE',headers:{Prefer:'return=representation'}})||[]);
+ // Their picture files: those named in the deleted records, and the photos of the deleted accounts.
+ const files=new Set(drop.flatMap(r=>JSON.stringify(r.data||{}).match(/(recipes|exercises|articles)\/[0-9a-f-]{36}\.jpg/g)||[])),q=l=>[...l].map(x=>`'${x}'`).join(',')||"''";
+ const old=sql(t,`select bucket_id b,name n from storage.objects where (bucket_id='coach-media' and replace(name,'.thumb.jpg','.jpg') in (${q(files)})) or (bucket_id='progress-photos' and split_part(name,'/',1) in (${q(ids)}))`);
+ for(const b of ['coach-media','progress-photos']){const prefixes=old.filter(o=>o.b===b).map(o=>o.n);if(prefixes.length)await api.request('/storage/v1/object/'+b,{method:'DELETE',body:{prefixes}});}
+ for(const r of rows)if(!drop.some(d=>d.kind===r.kind&&d.id===r.id))say(`New in the library and left alone: ${r.kind} ${r.id} ${r.data?.name||''}`);
  // Own exercises and hidden ones are kept in one settings record.
  const edits=(await api.rest('panda_records?select=data&kind=eq.settings&id=eq.exercise_edits'))[0]?.data||{},mineOnly=Object.entries(edits).filter(([,x])=>names.has(x.name)||Object.keys(x).every(k=>['exercise_id','hidden'].includes(k))).map(([k])=>k);
  if(mineOnly.length)sql(t,`update public.panda_records set data=data${mineOnly.map(k=>`-'${k.replace(/[^\w-]/g,'')}'`).join('')} where kind='settings' and id='exercise_edits' returning id`);
