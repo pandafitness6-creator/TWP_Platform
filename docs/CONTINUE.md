@@ -1,6 +1,6 @@
 # Train With Panda: continue from here
 
-Status on 31 December 2026. This file contains no secrets. Keep it that way.
+Status on 1 January 2027. This file contains no secrets. Keep it that way.
 
 **How to use it:** give this file to a new Claude chat, or save it as `docs/CONTINUE.md` in the portal folder, and say:
 
@@ -30,18 +30,40 @@ An online bodybuilding coach (Coach Panda). Two systems:
 
 ---
 
-## 2. Live and working
+## 2. Where everything stands
 
+**Left to build with Claude: only the backup (Prompt 7) and the full guide (Prompt 8).** The rest is the list "By hand" in section 3.
+
+### Live on production
+- **Portal: everything up to migration 053.** Checked on 1 January: production serves the same app files as dev. The database itself was not looked at; the next `db:push:prod` shows it, because its dry run must list only 054
+- Today screen, health log, reminders, the coach's overview and client pages, the simpler portal for clients and coach, the short weekly check-in, the time zone from the client's device
+- View as client, and "History of access" with the coach's corrections. These two have no switch
+- Private photo storage, "Delete client and all data" (keeps invoices), phone and laptop notifications, "Stay signed in", sign out per device, small image files
 - Website to portal connection: the signing key was fixed on the server on 28 December (`PANDA_SIGNUP_KEY` holds only the part after `prod1:`). **A full live test purchase is still not confirmed**
-- Migrations 001 to 050 on production (the release of 049 and 050 applies every migration before them)
-- Health log: live and **switched on** (migrations 040 to 042). The legal review of the consent is still open
-- View as client, history of access, renewals and refunds (migrations 049 and 050): live on the portal, both switches **off**. The website's half is not released yet
-- Today screen: live (migration 043). Clients log the day on Home and see a daily score
-- Private photo storage, "Delete client and all data" (keeps invoices)
-- Phone and laptop notifications, "Stay signed in", sign out per device
-- Fast loading: small separate image files
-- Password reset and coach daily summary: live on both systems and **switched on**
-- Promo videos are finished in `C:\Users\user\Desktop\TWP-Video\renders`. They show the old client and coach menus. `scripts/demo/capture.mjs` follows the new pages, but was not run again: record again after both sides are live
+- Website: its half of access and renewals is merged to its `main` (31 December). Whether the server already has it was not checked: compare `git rev-parse HEAD` there with `main`
+
+### Switched on
+- Health log. The legal review of the consent is still open
+- Password reset and the coach's daily summary, on both systems
+
+### Built, but switched off
+All five were off on 31 December, on both sides. The switches on production were not looked at again. Portal and website have their own switches. Turn on the portal's first, then the website's, one at a time, in this order (steps in `docs/DEPLOY.md`, 4m to 4p):
+
+| | What it does | Before it goes on |
+|---|---|---|
+| 1. Renewals | A client who buys again gets the days added | The live test purchase passes, the real prices are in |
+| 2. Refunds | A full refund takes the days of that order back | A lawyer reads the refund rule |
+| 3. Credit | Another package: unused days become days of the new one. Portal only | Renewals and refunds are on |
+| 4. Emails before the end | 14, 7 and 2 days before the last day, with a Renew button | A native speaker checks the Arabic |
+| 5. The 14-day rule | Access starts 14 days after the payment without a password | **A lawyer approves the texts** |
+
+### On dev, waiting for the owner's OK
+Branch `fix/small-things`, not merged, not on production:
+- The question for the project ref no longer takes an old Enter as the answer, and asks again up to 3 times. `db:push` says when there is nothing to apply
+- Foods and Invoices are cards on a phone
+- Migration 054: the coach's sentences in plan and supplement notes, and hidden articles, are no longer sent to a client's browser
+
+Promo videos are finished in `C:\Users\user\Desktop\TWP-Video\renders`. They show the old client and coach menus. `scripts/demo/capture.mjs` follows the new pages, but was not run again: record again when there is time.
 
 ---
 
@@ -66,17 +88,12 @@ An online bodybuilding coach (Coach Panda). Two systems:
 - [ ] Two-step login on the Supabase, Cloudflare, GitHub and Stripe accounts
 
 ### With Claude Code, in this order
-1. Prompt 1: Health log (portal). DONE
-2. Prompt 2: Intake check for clients added by hand (portal)
-3. Prompt 3: Security warnings (website)
-4. Prompt 4: Site images (website)
-5. Prompt 5: Client pages (portal). Built with Part C, don't run it again
-6. Prompt 6: View as client, access and renewals (both)
-7. Prompt 7: Photo and database backups. **Do this before clients upload many photos**
-8. Prompt 8: Handover document
-9. Prompt 9: Referral program (website, plan first). It can run next to a portal prompt
+1. **Prompt 7: photo and database backups.** Do this before clients upload many photos
+2. **Prompt 8: the full guide** (handover document)
 
-**Coach's Phase 1 brief (29 December) changes the portal order:**
+Nothing else is planned. Done: Prompts 1, 5, 6 and 10. Prompts 2 (intake check), 3 (security warnings) and 4 (site images) are not on the list any more; they left no commit, so this file cannot say if they were run. Prompt 9 (referral program) is a later idea.
+
+**What was built from the coach's Phase 1 brief (29 December), all live:**
 1. Health log: DONE, live and switched on
 2. Part A: Today screen: DONE, live (migration 043)
 3. Part B: scheduled reminders: merged to `main` (migration 044). On production since the release of 049 and 050. Steps in `docs/DEPLOY.md`, section 4g
@@ -100,11 +117,10 @@ An online bodybuilding coach (Coach Panda). Two systems:
    - "Add client" has six fields. The intake fills the empty ones, and the coach chooses where the two differ
    - Unfinished drafts are a number in Plans, not in the bell. Plan days are folded and Save plan stays in view
    - Live test on dev: `npm run test:live:coach:dev`. It counts the coach's taps
-   - Still open: a native speaker checks the new Arabic (DRAFT list in `docs/DEPLOY.md`); the tables on Foods and Invoices still scroll sideways on a phone
-8. Access and renewals (Prompt 6): before the first 30-day client expires. The plan has five parts; the owner approved it on 31 December
-   - **All five parts are built. Every switch is off, everywhere**
-   - Portal: A and B are live on production (migrations 049 and 050). **C, D and E are built on dev**, on `feat/access-rules` (migrations 051, 052 and 053), one commit each. Not pushed, not merged, not on production
-   - Website: B to E are on `feat/access-renewals` (three migrations). Not pushed, not merged, not released
+   - Still open: a native speaker checks the new Arabic (DRAFT list in `docs/DEPLOY.md`)
+8. Access and renewals (Prompt 6): switch renewals on before the first 30-day client expires. The plan has five parts; the owner approved it on 31 December
+   - **All five parts are built. Every switch is off, everywhere** (section 2)
+   - Portal: A to E are live on production (migrations 049 to 053). Website: B to E are merged to `main`; the server was not checked
    - Steps in `docs/DEPLOY.md`: 4l view as client, 4m renewals and refunds, 4n package credit, 4o emails before access ends, 4p the 14-day rule
    - A, View as client: a bar on every page, read-only, and every view is written down for the coach. No switch
    - B, a client who buys again gets the days added; a full refund takes the days of that order back; a partial refund, a lost dispute and unclear cases wait for the coach on Overview. Every change is in "History of access", and the coach can correct it. One order never counts twice. A deleted client can buy again as a new client
@@ -112,10 +128,9 @@ An online bodybuilding coach (Coach Panda). Two systems:
    - D, emails 14, 7 and 2 days before the last day, each once and none after a renewal. The Renew button opens the right package, and the order reaches the right client also with another email
    - E, a buyer who never sets a password: reminders on days 3, 7 and 12, and access starts 14 days after the payment. Only for orders placed while the website's switch is on. **The texts are a DRAFT: a lawyer must approve them before it is switched on**
    - Tested on dev with Stripe test payments: the three examples in AED, upgrade, cheaper package, emails once and none after a renewal, and a buyer who never sets a password. Not tried live: a lost dispute, which only the automatic tests cover
-   - **Order of release:** the live test purchase in "By hand" passes and the real prices are in; then the portal (database, then deploy); then the website; then the switches one at a time, the portal's before the website's: renewals, refunds, credit, emails before the end, and last the 14-day rule
+   - **What is left:** the live test purchase in "By hand" passes and the real prices are in; the website's server has the release; then the switches one at a time, in the order of section 2
    - The text "10% discount on your next renewal" stays on the home page. The discount itself is built later, with the referral program (Prompt 9). Until then the Renew button charges the full price
    - Still open: a native speaker checks the new Arabic; a lawyer reads the refund rule, the 14-day rule and their emails. Two sentences in the starter terms don't fit the 14-day rule: coaching starts "after we have agreed a start date", and a full refund "before your coaching has started"
-Photo backups (Prompt 7) can go in between, before many clients upload photos.
 
 Portal prompts must run one after another, not at the same time. A website prompt can run next to a portal prompt.
 
@@ -327,7 +342,7 @@ Set up automatic backups. Plan first, then wait for my OK.
 - Write clear restore steps in docs/DEPLOY.md.
 ```
 
-### Prompt 8: Handover document (portal folder)
+### Prompt 8: The full guide, a handover document (portal folder)
 *What it does: writes one "start here" document for you or any future developer.*
 
 ```
@@ -445,7 +460,7 @@ git push origin main
 npm run db:push:prod      only if there is a new migration
 npm run deploy:prod
 ```
-The dry run of `db:push:prod` must list only the new migration. Tell the coach before you deploy.
+The dry run of `db:push:prod` must list only the new migration. With nothing to apply, it says so and ends. Both `:prod` commands ask for the project ref: type it when the question is on the screen. Tell the coach before you deploy.
 
 **Website:** branch to `dev`, wait for the GitHub checks, then `dev` to `main`, wait again. Then on the server:
 ```
@@ -472,6 +487,6 @@ php artisan up
 - Never run `push:keys:prod` again without a reason. It stops notifications on every device
 - Website CSS goes in `custom-overrides.css` only
 - Never retry old failed email jobs on the live server
-- The coach never puts private things in a "hidden" article
+- The coach never puts private things in an article, not even a "hidden" one. From migration 054 on, a hidden article is not sent to clients, but its photos can still be opened by a signed-in client who has the address
 - If the coach forgets his password: `npm run coach:reset:prod`
 - Changing the `noreply@` password means updating the website's server `.env` at the same time
