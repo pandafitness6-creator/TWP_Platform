@@ -3,8 +3,9 @@
 //
 // Two kinds of caller:
 //  - The website's server (no Origin header), with an HMAC-signed request: create_client, resend_setup,
-//    request_reset ("Forgot password", migration 037), coach_summary (three counts, migration 038) and
-//    refund_order (money that went back, migration 050).
+//    request_reset ("Forgot password", migration 037), coach_summary (three counts, migration 038),
+//    refund_order (money that went back, migration 050), and access_due and claim_notice (emails before
+//    the access ends, migration 052).
 //  - The portal page in a browser (Origin in PANDA_ALLOWED_ORIGINS), with a setup or reset token:
 //    check_setup / check_reset (read-only) and complete_setup / complete_reset (set the password). Tokens are
 //    only ever used by POST.
@@ -14,7 +15,7 @@
 import {supabaseKeys,keyHeaders} from '../_shared/keys.js';
 
 const enc=new TextEncoder();
-const SIGNED=new Set(['create_client','resend_setup','request_reset','coach_summary','refund_order']);
+const SIGNED=new Set(['create_client','resend_setup','request_reset','coach_summary','refund_order','access_due','claim_notice']);
 const TOKEN=new Set(['check_setup','complete_setup','check_reset','complete_reset']);
 const MAX_BODY=20000;
 const WINDOW_SECONDS=300;
@@ -32,6 +33,9 @@ const MESSAGES={
  order_waiting:'The coach has to decide about this order first. Ask again later.',
  order_closed:'The coach closed this order: there is nothing to add.',
  order_refunded:'This order was refunded in full, so it gives no access.',
+ due:'The emails that are due.',
+ notice:'This email can be sent now, once.',
+ notice_gone:'This email is no longer needed.',
  refund_applied:'The refund was handled.',
  refund_waiting:'The coach has to decide about this refund.',
  refund_noted:'The portal has no access from this order. The refund is remembered.',
@@ -70,7 +74,7 @@ const MESSAGES={
 };
 // HTTP status and retry advice per code. Retryable codes use 409, 429 or 5xx.
 const STATUS={created:201,already_created:200,resent:201,ok:200,setup_complete:200,reset_answer:200,reset_complete:200,summary:200,
- renewed:200,order_waiting:202,order_closed:200,order_refunded:409,refund_applied:200,refund_waiting:202,refund_noted:200,refund_closed:200,refunds_off:409,
+ renewed:200,order_waiting:202,order_closed:200,order_refunded:409,due:200,notice:200,notice_gone:200,refund_applied:200,refund_waiting:202,refund_noted:200,refund_closed:200,refunds_off:409,
  invalid_request:400,weak_password:400,password_breached:400,bad_signature:401,stale_timestamp:401,unknown_key:401,
  origin_not_allowed:403,account_inactive:403,not_found:404,method_not_allowed:405,
  nonce_reused:409,in_progress:409,order_conflict:409,email_exists:409,setup_completed:409,
@@ -159,10 +163,11 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   return keyId;
  }
  function only(body,allowed){for(const k of Object.keys(body))if(!allowed.includes(k))throw new Fail('invalid_request',{field:k});}
+ const uuid=(v,field)=>{if(typeof v!=='string'||!/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(v))throw new Fail('invalid_request',{field});return v;};
  const orderRef=v=>{if(typeof v!=='string'||!/^[A-Za-z0-9._:-]{1,100}$/.test(v))throw new Fail('invalid_request',{field:'order_ref'});return v;};
 
  async function createClient(body){
-  only(body,['action','order_ref','email','name','slug','paid_at','amount','currency','renewals']);
+  only(body,['action','order_ref','email','name','slug','paid_at','amount','currency','renewals','renew_ref']);
   const order_ref=orderRef(body.order_ref);
   const email=typeof body.email==='string'?body.email.trim().toLowerCase():'';
   if(email.length>160||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Fail('invalid_request',{field:'email'});
@@ -175,9 +180,11 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   if(body.currency!==undefined&&(typeof body.currency!=='string'||!/^[A-Z]{3}$/.test(body.currency)))throw new Fail('invalid_request',{field:'currency'});
   // The website says that it understands the answers about renewals (migration 050). An older one never does.
   if(body.renewals!==undefined&&typeof body.renewals!=='boolean')throw new Fail('invalid_request',{field:'renewals'});
+  // The Renew link of an email (migration 052): the order belongs to the client who got it, also with another email.
+  const renew_ref=body.renew_ref===undefined?null:uuid(body.renew_ref,'renew_ref');
   const request_hash=await sha256(JSON.stringify([email,name,slug]));
 
-  const begin=await rpc('panda_order_begin',{p_order_ref:order_ref,p_email:email,p_name:name,p_slug:slug,p_request_hash:request_hash,p_paid_at:new Date(paid).toISOString(),p_amount:body.amount??null,p_currency:body.currency??null,p_max_per_hour:maxPerHour,p_renewals:body.renewals===true});
+  const begin=await rpc('panda_order_begin',{p_order_ref:order_ref,p_email:email,p_name:name,p_slug:slug,p_request_hash:request_hash,p_paid_at:new Date(paid).toISOString(),p_amount:body.amount??null,p_currency:body.currency??null,p_max_per_hour:maxPerHour,p_renewals:body.renewals===true,p_renew_ref:renew_ref});
   if(begin.code==='renewed')return {code:'renewed',order_ref,username:begin.username,package_id:begin.package_id,days:begin.days,access_expires_on:begin.access_expires_on,paused:begin.paused,setup_completed:begin.setup_completed,
    // Another package (migration 051): now, with the credit, or after the days that are left.
    ...(begin.change?{change:begin.change}:{})};
@@ -235,6 +242,16 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
   const r=await rpc('panda_order_refund',{p_order_ref:order_ref,p_kind:body.kind,p_refunded:body.refunded,p_total:body.total,p_currency:body.currency});
   if(STATUS[r.code]>=300||!STATUS[r.code])throw new Fail(r.code);
   return {code:r.code,order_ref,days_removed:r.days_removed,access_expires_on:r.access_expires_on};
+ }
+
+ // Emails before the access ends. The website asks who is due (numbers and kinds only), then takes one notice at a time and
+ // sends it. claim is the website's own key: the same key gets the same answer, another one gets notice_gone.
+ async function accessDue(body){only(body,['action']);const r=await rpc('panda_access_due',{});return {code:'due',expiry:r.expiry,notices:r.notices};}
+ async function claimNotice(body){
+  only(body,['action','notice','claim']);
+  const id=uuid(body.notice,'notice'),claim=uuid(body.claim,'claim');
+  const {code,...r}=await rpc('panda_notice_claim',{p_id:id,p_claim:claim,p_token_hash:await sha256(await token(id))});
+  return {code,notice:id,...r};
  }
 
  // "Forgot password": the website always tells the visitor the same thing; only it learns the kind of email
@@ -340,7 +357,7 @@ export function createHandler({env,fetch:fetchImpl=globalThis.fetch,now=()=>Date
    let result;
    if(SIGNED.has(body.action)){
     if(!signed)throw new Fail('bad_signature');
-    result=await ({create_client:createClient,resend_setup:resendSetup,request_reset:requestReset,coach_summary:coachSummary,refund_order:refundOrder})[body.action](body);
+    result=await ({create_client:createClient,resend_setup:resendSetup,request_reset:requestReset,coach_summary:coachSummary,refund_order:refundOrder,access_due:accessDue,claim_notice:claimNotice})[body.action](body);
    }else if(TOKEN.has(body.action)){
     if(signed)throw new Fail('invalid_request');
     result=await ({check_setup:checkSetup,complete_setup:completeSetup,check_reset:checkReset,complete_reset:completeReset})[body.action](body);

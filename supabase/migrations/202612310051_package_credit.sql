@@ -56,11 +56,13 @@ alter table panda_private.access_orders add column if not exists change jsonb;
 -- What the coach chose for an order that begins with the first password.
 alter table panda_private.access_orders add column if not exists how text;
 alter table panda_private.access_orders add column if not exists credit numeric;
+-- The client that the order named, when it waits for the coach all the same (a later migration: the Renew link).
+alter table panda_private.access_orders add column if not exists wanted uuid;
 do $migration$
 begin
  alter table panda_private.access_history drop constraint if exists access_history_kind_check;
  -- switch: the coach started the cheaper package now; package: a package that was waiting began.
- alter table panda_private.access_history add constraint access_history_kind_check check (kind in ('order','refund','days','date','undo','moved_out','moved_in','switch','package','start'));
+ alter table panda_private.access_history add constraint access_history_kind_check check (kind in ('order','refund','days','date','undo','moved_out','moved_in','switch','package'));
  alter table panda_private.access_orders drop constraint if exists access_orders_reason_check;
  alter table panda_private.access_orders add constraint access_orders_reason_check check (reason in ('contact_email','several','archived','other_package','no_end_date','undone','free_days','currency','no_amount','refund_open','too_long'));
 end $migration$;
@@ -457,8 +459,8 @@ begin
    select r.data into prof from public.panda_records r where r.kind='clients' and r.id=who::text for update;
    why:=case when strong=0 then 'contact_email' when strong>1 then 'several' when prof->>'status'='archived' then 'archived'
     when prof->>'package_id' is distinct from p.package_id and not w.credit then 'other_package' end;
-   insert into panda_private.access_orders(order_ref,state,reason,email_norm,name,slug,package_id,access_days,request_hash,paid_at,amount,currency)
-   values(p_order_ref,'waiting',why,p_email,p_name,p_slug,p.package_id,p.access_days,p_request_hash,p_paid_at,p_amount,p_currency);
+   insert into panda_private.access_orders(order_ref,state,reason,email_norm,name,slug,package_id,access_days,request_hash,paid_at,amount,currency,wanted)
+   values(p_order_ref,'waiting',why,p_email,p_name,p_slug,p.package_id,p.access_days,p_request_hash,p_paid_at,p_amount,p_currency,p_who);
    if why is null then
     why:=panda_private.order_give(p_order_ref,who,null,null);
     if why is not null then update panda_private.access_orders set reason=why where order_ref=p_order_ref; end if;
@@ -586,7 +588,7 @@ begin
  return jsonb_build_object('expires_on',cur,'last',coalesce((select max(h.id) from panda_private.access_history h where h.client_id=p_client),0),
   -- Only the newest line can be undone: the date goes back to what it was before it, and the package too. The start of the access
   -- cannot, and neither can a package that began by itself.
-  'undo',case when top.after is not distinct from cur and (top.days is distinct from 0 or top.change is not null) and not (top.kind='order' and top.order_ref is not distinct from first) and top.kind not in ('moved_out','package','start') then top.id
+  'undo',case when top.after is not distinct from cur and (top.days is distinct from 0 or top.change is not null) and not (top.kind='order' and top.order_ref is not distinct from first) and top.kind not in ('moved_out','package') then top.id
    when top.kind='refund' and top.before is null and top.after is not distinct from cur then top.id end,
   'unstarted',panda_private.access_unstarted(p_client),
   -- The package that waits for the days before it.
@@ -608,7 +610,7 @@ begin
  return jsonb_build_object(
   'orders',coalesce((select jsonb_agg(jsonb_build_object('ref',o.order_ref,'state',o.state,'reason',o.reason,'name',o.name,'email',o.email_norm,'days',o.access_days,'package_id',o.package_id,
      'amount',o.amount,'currency',o.currency,'paid_at',o.paid_at,'refunded',(select max(f.refunded) from panda_private.order_refunds f where f.order_ref=o.order_ref and f.kind='refund'),
-     'clients',case when o.client_id is not null then jsonb_build_array(o.client_id) else coalesce((select jsonb_agg(m.client_id order by m.strong desc) from panda_private.order_matches(o.email_norm) m where m.strong or o.reason in ('contact_email','undone')),'[]'::jsonb) end) order by o.created_at)
+     'clients',case when o.client_id is not null then jsonb_build_array(o.client_id) when exists(select 1 from public.panda_accounts a where a.user_id=o.wanted) then jsonb_build_array(o.wanted) else coalesce((select jsonb_agg(m.client_id order by m.strong desc) from panda_private.order_matches(o.email_norm) m where m.strong or o.reason in ('contact_email','undone')),'[]'::jsonb) end) order by o.created_at)
     from panda_private.access_orders o where o.state in ('waiting','released')),'[]'::jsonb),
   'refunds',coalesce((select jsonb_agg(jsonb_build_object('id',f.id,'ref',f.order_ref,'kind',f.kind,'refunded',f.refunded,'total',f.total,'currency',f.currency,'full',f.is_full,'client_id',f.client_id,'at',f.created_at,
      'days',x.days,'unused',x.unused,'expires_on',(select a.access_expires_on from public.panda_accounts a where a.user_id=f.client_id),

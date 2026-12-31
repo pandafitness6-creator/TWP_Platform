@@ -41,6 +41,8 @@ function supabase(db,run){
    let fn=p.slice('/rest/v1/rpc/'.length);assert.match(fn,/^panda_[a-z_]+$/);
    // Checks of older migrations stop before 050: there an order goes straight to 026's function.
    if(fn==='panda_order_begin'&&!(await run(()=>one(db,"select to_regprocedure('panda_private.order_answer(text)') f"))).f){fn='panda_signup_begin';delete body.p_renewals;}
+   // Before 052 an order knows no Renew link.
+   if('p_renew_ref' in body&&!(await run(()=>one(db,"select to_regclass('panda_private.access_notices') f"))).f)delete body.p_renew_ref;
    const names=Object.keys(body);
    try{return json(200,await run(async()=>{await db.exec('set role service_role');try{return (await db.query(`select public.${fn}(${names.map((k,i)=>`${k}=>$${i+1}`).join(',')}) r`,names.map(k=>body[k]))).rows[0].r;}finally{await db.exec('reset role');}}));}
    catch(e){return json(400,{code:e.code,message:e.message});}

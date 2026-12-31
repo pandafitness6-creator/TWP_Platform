@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 51 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 52 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 51 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 52 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -457,6 +457,26 @@ Off: an order for another package waits for the coach, as before. On:
 
 To stop: `credit:off`. Packages that already wait still begin on their day.
 
+## 4o. Emails before access ends, and the Renew link
+
+Migration 052 and `panda-signup`. The website sends the emails; the portal decides who is due. One switch on each side, both **off**. Both need renewals on.
+
+```sh
+npm run expiry:on:dev     # or expiry:off:dev; the owner runs expiry:on:prod
+```
+
+Then switch on "Email clients before their access ends" in the website (Admin > Settings > Renewals and refunds). To stop, switch the website off first.
+
+- **When.** 14, 7 and 2 days before the last day, between 9:00 and 21:00 where the client is. The website asks every ten minutes.
+- **Never twice.** The portal gives each email out once and looks again at that moment whether it is still due. If the website or the mail server fails while it sends, that one email is lost, not repeated.
+- **Only the current one.** After days without the website, a client with 5 days left gets the 7-day email and not the 14-day one too.
+- **Nobody gets one** who is paused, archived, has no end date, has not begun, has renewed, or has an order that waits for the coach. A last day that moves by less than 14 days does not start the emails again.
+- **Address.** The recovery email. Until the client has chosen a password, the email of their order. **A client added by hand without a recovery email gets none.** The contact email is not used, because clients can change it.
+- **Renew.** The button opens the checkout with the package and length of the client's last order, in the same currency. If the length is not known, it opens the page of that package. A client with a package that waits (section 4n) renews the one that ends last.
+- **Another email at checkout.** The link carries the number of its email, so the days still go to the right client. The checkout says so and offers "Buy as a new client". Whoever has the link can only pay for that client.
+
+**What the website sends and gets.** `{"action":"access_due"}` answers `due` with `notices` (number and kind, nothing about the client). `{"action":"claim_notice","notice":"…","claim":"…"}` answers `notice` with the address, name, package, `slug`, `exact`, `currency`, `expires_on` and `days_left`, or `notice_gone`. The same `claim` gets the same answer. `create_client` may have `renew_ref`, the number of the email.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -593,6 +613,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 **Updating to orders of returning clients and refunds (migration 050).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-signup` function), then the website. Database first: the new function calls the new database functions. The older app and function keep working with the migration in place. Both switches are off after it (section 4m). It adds four tables without API access, triggers on client records, accounts and signups, and patches `panda_signup_begin` of 026 so that a deleted client can buy again. The history starts empty: earlier changes are not in it, and no access changes. After any re-run of 026, re-run 050. Safe to re-run.
 
 **Updating to credit for another package (migration 051).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (page and `panda-signup`), then the website. The switch is off after it (section 4n). It adds columns to the tables of 050 and works out, for each line in the history of access, which order pays for which days. No access and no package changes. It patches `panda_access_status()`: after any re-run of 022, 041 or 050, re-run 051. Safe to re-run.
+
+**Updating to emails before access ends (migration 052).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (`panda-signup`), then the website. The switch is off after it (section 4o). It adds one table without API access and a second `panda_order_begin` next to the old one, so the older function keeps working. After any re-run of 051, re-run 052. Safe to re-run.
 
 **Updating to the time zone from the client's device (migration 047).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration asks nothing. It adds two columns to `panda_accounts` and one function, patches `sync_client_access()` of 022, and changes no existing row. It stops with "review migration 047" and changes nothing if 022 is missing. After any re-run of 022, re-run 047. Safe to re-run.
 

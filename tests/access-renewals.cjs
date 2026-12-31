@@ -42,7 +42,7 @@ async function database(env,pass,text){
  const can=async(role,f)=>(await one(db,'select has_function_privilege($1,$2,$3) p',[role,f,'execute'])).p;
  const fns=(await db.query("select p.oid::regprocedure::text f,n.nspname ns from pg_proc p join pg_namespace n on n.oid=p.pronamespace where n.nspname='public' and (p.proname like 'panda_access_%' or p.proname like 'panda_order_%') or n.nspname='panda_private' and p.proname in ('access_switch','access_add','access_write','order_apply','access_take','order_unused','signup_cancel','order_matches')")).rows;
  assert(fns.length>=17);
- for(const {f,ns} of fns){const website=/panda_order_/.test(f);assert.deepEqual([await can('anon',f),await can('authenticated',f),await can('service_role',f)],[false,ns==='public'&&!website,website],f);}
+ for(const {f,ns} of fns){const website=/panda_order_|panda_access_due/.test(f);assert.deepEqual([await can('anon',f),await can('authenticated',f),await can('service_role',f)],[false,ns==='public'&&!website,website],f);}
  const uid=await t.client('A-1','sam@example.com');
  for(const [f,...a] of [['panda_access_history',uid],['panda_access_waiting'],['panda_access_days',uid,5,0],['panda_access_date',uid,'2030-01-01',0],['panda_access_undo',uid,1],['panda_access_move','A-1',uid,COACH],['panda_access_order','A-1','close',null],['panda_access_refund',1,0]])
   await refused(as(db,uid,()=>one(db,`select ${f}(${a.map((_,i)=>'$'+(i+1)).join(',')})`,a)),'42501');
