@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 46 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 47 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 46 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 47 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -402,7 +402,7 @@ In the update notes below, "apply it with `supabase db push`" means `npm run db:
 
 **Updating an existing installation to client access expiry (migrations 021 and 022).** Order: `npm run db:push:<env>` (applies whichever of 021/022 is missing; both are additive), then `npm run deploy:<env>` (deploys panda-accounts and the app). Deploy the database first: an app built from this version still works against an older database, but not the other way round.
 
-How expiry works: "Access expires on" is the client's last day of access. The client keeps full access until the end of that calendar day in the client's own timezone; access ends at 00:00 on the next day there (for example, 3 November for a client in Asia/Dubai ends at 00:00 on 4 November Dubai time, which is 20:00 UTC on 3 November). An empty date means no expiry. Paused and archived take precedence over the date. The coach chooses each client's country (and, for countries with several timezones, the city); this sets the client's timezone, which can also be overridden manually. The browser's own timezone is never used. Clients without a timezone use the default from Settings → Client access timezone (Asia/Colombo unless changed). The rule is enforced by the database on every request (RLS), with daylight saving handled by PostgreSQL time zones, so no scheduled job is needed and renewal works immediately. Clients see the coach's Email, Phone and WhatsApp from the Contact settings in the warning banner and when access ends, so fill those in.
+How expiry works: "Access expires on" is the client's last day of access. The client keeps full access until the end of that calendar day in the client's own timezone; access ends at 00:00 on the next day there (for example, 3 November for a client in Asia/Dubai ends at 00:00 on 4 November Dubai time, which is 20:00 UTC on 3 November). An empty date means no expiry. Paused and archived take precedence over the date. The coach chooses each client's country (and, for countries with several timezones, the city); this sets the client's timezone, which can also be overridden manually. Without a choice by the coach, the zone of the client's own device is saved at their first sign-in (migration 047, below); until then the default from Settings → Client access timezone counts (Asia/Colombo unless changed). The coach's browser is never read for it. The rule is enforced by the database on every request (RLS), with daylight saving handled by PostgreSQL time zones, so no scheduled job is needed and renewal works immediately. Clients see the coach's Email, Phone and WhatsApp from the Contact settings in the warning banner and when access ends, so fill those in.
 
 **Updating an existing installation to the client intake questionnaire (migration 023).** Apply it with `supabase db push` before deploying any app version that uses the intake, then build, check and deploy as usual. The migration is additive and safe to re-run. It changes the installed panda_save and readable() functions in place and stops with "review migration 023" if the database does not already contain migrations 009, 010 and 014, or if the record kinds differ from those it expects; nothing is changed in that case. Migration 023 briefly locks panda_records while its updated checks scan the table, so run it at a quiet time. It also raises the revision of the coach settings record: a coach page that was open during the update asks for a refresh before its next settings save.
 
@@ -476,8 +476,26 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to the intake's own answers (migration 046).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-accounts` function, which now accepts a new client without age, height and weight). Database first: without the migration a client cannot save step 1 of the intake in the new app. The older app keeps working with the migration in place. It changes two functions of 023 (`validate_client_intake`, `guard_client_intake`), adds two, and changes no table and no existing row. It stops with "review migration 046" and changes nothing if 025, 026 or 032 is missing. After any re-run of 023, re-run 025, 026, 032 and then 046. Safe to re-run.
 
+**Updating to the time zone from the client's device (migration 047).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration asks nothing. It adds two columns to `panda_accounts` and one function, patches `sync_client_access()` of 022, and changes no existing row. It stops with "review migration 047" and changes nothing if 022 is missing. After any re-run of 022, re-run 047. Safe to re-run.
+
+How it works from then on:
+
+- **The first time a client opens the portal,** the zone of their device is saved on their profile, unless the coach chose one. Clients who already exist and have no zone get it at their next visit. Their days, their reminders and the end of their access then follow that zone; the end can move by the hours between the two zones.
+- **In another place** (another clock than the portal's) the client is asked on top of the page: "Use the time of this device" or "Keep the time of my portal". Nothing changes without an answer. "Keep" is remembered for that place for 30 days. A client may also answer this for a zone that the coach chose; the coach can set it again.
+- **The last day of access:** a new zone never ends access on the spot. The automatic one waits, and the client who asks for it is sent to the coach.
+- A browser that hides its place (UTC) is ignored, and the coach's own preview of a client never saves anything.
+
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
+- The question about the time zone (migration 047, `ZONE_AR` in `src/js/24-account-ui.js`):
+  - "Are you in another time zone?" → `هل أنت في منطقة زمنية أخرى؟`
+  - "This device:" → `هذا الجهاز:`
+  - "Your portal:" → `بوابتك:`
+  - "Your days, your reminders and the end of your access follow the time of your portal." → `أيامك وتذكيراتك ونهاية وصولك تتبع توقيت بوابتك.`
+  - "Use the time of this device" → `استخدم توقيت هذا الجهاز`
+  - "Keep the time of my portal" → `أبقِ توقيت بوابتي`
+  - "Your portal now uses the time of this device." → `تستخدم بوابتك الآن توقيت هذا الجهاز.`
+  - "Your portal keeps its time." → `تحتفظ بوابتك بتوقيتها.`
 - The intake consent statement and note (migration 032 and `src/js/25-intake.js`), plus the coach's consent lines (INTAKE-DESIGN.md §1.10).
 - The loading, "Can't reach your account" and "Not up to date · retry" strings (the last dictionary block in `src/js/24-account-ui.js`).
 - "Photos are available in your coaching portal." (demo mode, `PHOTOS_OFF` in `src/js/26-portal.js`).
@@ -1260,4 +1278,3 @@ Official references checked when preparing this guide (2026-10-02):
 - [Deploy Edge Functions](https://supabase.com/docs/guides/functions/deploy)
 - [Function configuration](https://supabase.com/docs/guides/functions/function-configuration)
 - [Password Auth](https://supabase.com/docs/guides/auth/passwords)
-

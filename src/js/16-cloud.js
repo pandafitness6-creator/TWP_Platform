@@ -241,6 +241,38 @@ function checkAccess(){
  return accessCheck;
 }
 document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible')checkAccess();});
+// The client's own zone (migration 047). A client without one gets this device's zone the first time the portal opens;
+// after that a device in another place only asks (zoneQuestion). Everything else reads the zone from the server.
+// Names as in panda-timezones.json: browsers use older names for some zones (Asia/Calcutta), and UTC hides a place.
+function deviceZone(){
+ let tz='';try{tz=new Intl.DateTimeFormat().resolvedOptions().timeZone;}catch{}
+ if(!validZone(tz))return '';
+ const known=[...new Set(Object.values(window.PANDA_TIMEZONES||{}).flat())];if(known.includes(tz))return tz;
+ const canonical=x=>{try{return new Intl.DateTimeFormat('en',{timeZone:x}).resolvedOptions().timeZone;}catch{return '';}},own=canonical(tz);
+ return known.find(x=>canonical(x)===own)||'';
+}
+async function sendZone(zone,answer){
+ const who=account.user_id,r=await api('/rest/v1/rpc/panda_device_timezone',{method:'POST',body:{p_zone:zone,p_answer:answer}});
+ if(account?.user_id===who)account={...account,device_timezone:r.device_timezone,device_timezone_at:r.device_timezone_at};
+ return r;
+}
+// Asked before the records are read, so that the first Home already has the right day. Without migration 047 the account
+// has no such column, and nothing is asked. A failure waits for the next time.
+async function firstZone(){
+ if(account.role!=='client'||account.device_timezone===undefined||(account.device_timezone&&account.timezone))return;
+ const zone=deviceZone();if(!zone)return;
+ try{if((await sendZone(zone,null)).changed)await loadAccount();}catch(err){if(blocked)throw err;}
+}
+const ZONE_AGAIN=30*864e5;
+// Another clock than the portal's: {from,to}. An answer counts for that place, for 30 days.
+function zoneQuestion(at=Date.now()){
+ if(!connected||account?.role!=='client'||!account.device_timezone)return null;
+ const from=zoneOf(accessZone()),to=deviceZone();
+ if(!to||to===from||offsetMinutes(to,at)===offsetMinutes(from,at))return null;
+ if(account.device_timezone===to&&at-Date.parse(account.device_timezone_at)<ZONE_AGAIN)return null;
+ return {from,to};
+}
+async function answerZone(answer){const q=zoneQuestion();if(!q||!['use','keep'].includes(answer))return;await sendZone(q.to,answer);if(answer==='use')await snapshot();}
 // The zone always comes from the server (panda_access_status), never from this browser.
 const accessZone=()=>access?.timezone||account?.timezone;
 const warningId=()=>account&&access?.expires_on?account.user_id+'|'+access.expires_on+'|'+warningLevel(daysUntil(access.expires_on,accessZone())):'';
@@ -302,6 +334,7 @@ async function read(){
   if(saving)await saving.catch(()=>{});
   const at=epoch,shown=previewed(),accessBefore=JSON.stringify(access);
   await loadAccount();if(account.must_change_password)return {password:true};
+  await firstZone();
   // The day on Home is asked for beside the data, not after it, and nothing waits for it.
   if(account.role==='client')window.PandaToday?.refresh();
   const [rows,events,accounts]=await Promise.all([records(),list('panda_events'),list('panda_accounts')]);
@@ -503,7 +536,7 @@ async function overviewRPC(command,args={}){
  if(!connected||account?.role!=='coach'||!['overview','client_scores','client_plans'].includes(command))throw Error('Coach access required.');
  return api('/rest/v1/rpc/panda_'+command,{method:'POST',body:args});
 }
-window.PandaCloud={chatRPC,todayRPC,remindersRPC,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,
- expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
+window.PandaCloud={chatRPC,todayRPC,remindersRPC,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
+ expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,zoneName,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

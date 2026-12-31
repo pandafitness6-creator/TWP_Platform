@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 46 migrations install into a fresh PostgreSQL test database",
+    "All 47 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -205,6 +205,11 @@
     "\"Delete client and all data\" removes their plan history and notices, and nobody else's",
     "The overview of 200 clients is one request, under 80 KB and well under the time limit",
     "Migration 046: the intake keeps the six answers of step 1 itself, checks them, and the snapshot is what the client said; the older form, earlier intakes and the rules of 025, 026 and 032 stay; it stops without 032, and a re-run changes nothing",
+    "Migration 047 stops without 022, changes no record, re-runs, and follows a re-run of 022; only a signed-in account may use it",
+    "At the first sign-in the zone of the device is saved on the profile; in another zone nothing changes until the client says so, and \"keep\" is remembered",
+    "A time zone chosen by the coach stays at the first sign-in; the coach can always set it again",
+    "A client can change only the zone, only through this question, and not the country or the end of access",
+    "A new time zone never ends a client's access on the spot: neither the automatic one nor the one they ask for",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",
@@ -357,7 +362,10 @@
     "\"Add client\" asks for name, username, package and end date, and offers email and phone with the reason; the start password is made and shown once; the rest starts empty and stays editable on the client page",
     "The intake fills only empty profile fields; where the coach entered something else, both values are shown and the coach keeps one; \"Intake not finished\" is in the list and on the client page; a plan made with details missing says which, and can still be saved",
     "Plan editor: every day is one folded line with its name and what is in it; an open day stays open when it moves; \"Save plan\" is always in view and says whether something is unsaved; a missing field opens the day it is in",
-    "Every Arabic text of the coach's new pages is on the DRAFT list in DEPLOY.md"
+    "Every Arabic text of the coach's new pages is on the DRAFT list in DEPLOY.md",
+    "The first sign-in saves the zone of the device before the page is drawn, once; UTC is not taken for a place, and a zone with the same clock is not asked about",
+    "In another zone the client is asked and nothing changes before the answer; \"keep\" is not asked again for a month, \"use\" moves the portal to the new time",
+    "The coach is not asked about a time zone, and sees the one that the client's device gave"
   ],
   "limits": [
     "No live deployment performed",

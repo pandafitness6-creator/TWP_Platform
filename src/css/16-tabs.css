@@ -96,6 +96,14 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .tap-chip span { display:inline-flex; align-items:center; min-height:48px; padding:var(--space-2) var(--space-4); border:1px solid #435155; border-radius:var(--radius-pill); background:var(--surface-2); font-size:1rem; line-height:1.3; }
 .tap-chip input:checked+span { border-color:var(--green); background:#213424; color:#d0fac5; font-weight:700; }
 .tap-chip input:focus-visible+span { outline:2px solid var(--green); outline-offset:2px; }
+.zone-question { max-width:760px; margin-bottom:var(--space-5); border-color:var(--green); }
+.zone-question h2 { margin:0 0 var(--space-2); font-size:1.25rem; }
+.zone-question p { margin:0 0 var(--space-3); font-size:1rem; }
+.zone-question dl { margin:0 0 var(--space-2); display:grid; gap:var(--space-1); }
+.zone-question dl>div { display:flex; flex-wrap:wrap; gap:0 var(--space-2); font-size:1rem; }
+.zone-question dt { color:var(--muted); }
+.zone-question dd { margin:0; font-weight:700; }
+.zone-question .btn { flex:1 1 220px; min-height:48px; font-size:1rem; }
 .first-week { margin-bottom:var(--space-4); }
 .first-week p { margin:0 0 var(--space-2); font-size:1rem; }
 .first-week-bar { display:flex; gap:6px; margin-bottom:var(--space-3); }

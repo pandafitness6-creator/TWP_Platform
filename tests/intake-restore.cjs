@@ -20,7 +20,8 @@ const draft=uid=>({id:uid,form_version:1,status:'draft',personal:{neck_cm:36,wai
 // Supabase stand-in: auth signs in `user` (the coach by default); REST reads and RPCs run as that
 // account on PGlite, so RLS and panda_save apply. Calls are serialised because as() switches the
 // role on the one connection.
-function backend(db,saves,user=ids.coach){
+// zone: also answer the question about the device's time zone (047). Off, so that a test never depends on the clock of this computer.
+function backend(db,saves,user=ids.coach,{zone=false}={}){
  let chain=Promise.resolve();const run=task=>{const p=chain.then(task);chain=p.catch(()=>{});return p;};
  const coach=task=>run(()=>as(db,user,task));
  return async(path,body)=>{
@@ -33,7 +34,7 @@ function backend(db,saves,user=ids.coach){
    return [200,(await coach(()=>db.query('select kind,id,owner_id,data,revision::int revision from panda_records where ($3=\'\' or ($3=\'neq.activity\' and kind<>\'activity\') or ($3=\'eq.activity\' and kind=\'activity\')) and ($4=\'\' or \'eq.\'||owner_id=$4) order by kind,id limit $1 offset $2',[limit,offset,kind,own]))).rows];}
   if(p==='/rest/v1/panda_events'||p.startsWith('/rest/v1/rpc/panda_chat_'))return [200,[]];
   // The health log (migration 040), the Today card (043), reminders (044), the overview (045) and the recovery email (037): the real functions.
-  if(/^\/rest\/v1\/rpc\/panda_(health_|today|reminders|overview$|client_scores$|client_plans$|recovery_email$)/.test(p)){const k=Object.keys(body||{});
+  if(/^\/rest\/v1\/rpc\/panda_(health_|today|reminders|overview$|client_scores$|client_plans$|recovery_email$)/.test(p)||zone&&p.endsWith('/panda_device_timezone')){const k=Object.keys(body||{});
    try{return [200,(await coach(()=>one(db,`select ${p.split('/').pop()}(${k.map((x,i)=>x+'=>$'+(i+1)).join(',')}) r`,k.map(x=>body[x]&&typeof body[x]==='object'?JSON.stringify(body[x]):body[x])))).r];}
    catch(e){return [e.code==='42501'?403:400,{code:e.code,message:e.message}];}}
   if(p==='/rest/v1/rpc/panda_access_status')return [200,(await coach(()=>one(db,'select panda_access_status() s'))).s];
