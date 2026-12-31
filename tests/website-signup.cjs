@@ -38,7 +38,9 @@ function supabase(db,run){
   const serviceKey=h.apikey===SECRET&&!('Authorization' in h);
   if(p.startsWith('/rest/v1/rpc/')){
    if(!serviceKey)return json(401,{message:'Invalid API key'});
-   const fn=p.slice('/rest/v1/rpc/'.length);assert.match(fn,/^panda_[a-z_]+$/);
+   let fn=p.slice('/rest/v1/rpc/'.length);assert.match(fn,/^panda_[a-z_]+$/);
+   // Checks of older migrations stop before 050: there an order goes straight to 026's function.
+   if(fn==='panda_order_begin'&&!(await run(()=>one(db,"select to_regprocedure('panda_private.order_answer(text)') f"))).f){fn='panda_signup_begin';delete body.p_renewals;}
    const names=Object.keys(body);
    try{return json(200,await run(async()=>{await db.exec('set role service_role');try{return (await db.query(`select public.${fn}(${names.map((k,i)=>`${k}=>$${i+1}`).join(',')}) r`,names.map(k=>body[k]))).rows[0].r;}finally{await db.exec('reset role');}}));}
    catch(e){return json(400,{code:e.code,message:e.message});}

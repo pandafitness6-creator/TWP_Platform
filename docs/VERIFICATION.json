@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 49 migrations install into a fresh PostgreSQL test database",
+    "All 50 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -214,6 +214,20 @@
     "The short check-in holds only how the client feels, a note, and which photos and weight belong to it; the coach can answer but not change it, there is one a week, and the first form is still accepted with its own rules",
     "The numbers of a week come from the daily log: meals of those answered, supplements of the days they were ticked, steps of the days with steps, workouts done of planned; what nobody logged is marked as such, never 0%, and only the client and the coach can read them",
     "Migration 049: each time the coach opens the portal as a client is logged with who, whom and when; only the coach can add to the log or read it, a client is never told, and the log goes with the account",
+    "Migration 050: both switches are off, no API role can read the new tables, only the website's function and the coach can call their own functions, clients are refused, and a second run changes nothing",
+    "The coach adds days, chooses a date and undoes the newest change; nothing is erased, a second click or an old page changes nothing, and a date saved in the client form is in the history as well",
+    "An order that was undone waits for the coach again, goes to the right client once, and its refund follows it there",
+    "A full refund ends the access its order paid for, today at the latest; sent again it changes nothing; a refund that comes before its order stops that order",
+    "Renewal: the days follow the current last day; the same order sent again, or four times at once, gives the same answer and adds nothing; every change is in the history",
+    "With the switches off, or from a website that does not know renewals, a returning buyer gets the answer of today and a refund changes nothing",
+    "An order bought with another email is moved to the client it belongs to, with all its days and once; later orders with that email find that client",
+    "A client who was deleted buys again as a new client; their old order cannot make another account",
+    "\"A new client\" makes the account when the website asks again, \"nothing to add\" closes the order, a refunded order leaves the list, and a deleted client's orders keep only their number",
+    "With two orders a refund takes only its own unused days; days the coach added stay; used days, paused clients and clients without an end date are handled",
+    "Expired access starts again today; a paused client gets the days and stays paused; an archived client, another package, no end date, a shared or contact-only email wait for the coach and change nothing",
+    "A full refund before the first password: the access never begins and the setup link stops working; another order of the same client is not lost",
+    "A client added by hand is found by the recovery email only; a second order before the first password begins after the first one",
+    "A partial refund and a lost dispute change nothing until the coach decides; the suggestion follows the money; a second click is refused",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",
@@ -379,7 +393,10 @@
     "In a real browser, on a phone and a laptop, in English and Arabic: the bar and \"Back to coach\" stay in view and can be pressed wherever the page is scrolled",
     "\"See the portal as this client\" opens only after its log entry is saved; a refresh adds no second entry",
     "While viewing, the bar with the client's name and \"Back to coach\" is on every page in English and Arabic; the buttons that change something are not shown, and every save, upload, health entry and daily tick is refused before anything is sent",
-    "The page of one client has \"Add a measurement\", \"Add a photo\", Edit and Remove for that client, whoever was viewed last, and the list of the coach's own views"
+    "The page of one client has \"Add a measurement\", \"Add a photo\", Edit and Remove for that client, whoever was viewed last, and the list of the coach's own views",
+    "Overview: orders and refunds that wait for the coach are on one card with the reason; the new last day is shown before it is saved, the suggested days follow the money, and an empty card is not shown",
+    "A client's page shows every change of the last day of access, and the coach adds days, changes the date, undoes and moves an order there; a double click counts once and an old page is refused",
+    "In a real browser, on a phone and a laptop, in English and Arabic: the card, the decisions and the history fit the screen, with readable text and large buttons"
   ],
   "limits": [
     "No live deployment performed",

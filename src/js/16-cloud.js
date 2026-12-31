@@ -550,7 +550,14 @@ async function overviewRPC(command,args={}){
  if(!connected||account?.role!=='coach'||!['overview','client_scores','client_plans','client_views'].includes(command))throw Error('Coach access required.');
  return api('/rest/v1/rpc/panda_'+command,{method:'POST',body:args});
 }
-window.PandaCloud={get viewing(){return viewing();},chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
+// Orders, refunds and the history of a client's access (migration 050, 25-access.js). The coach only.
+const accessCommands=new Set(['history','waiting','order','refund','days','date','undo','move']);
+async function accessRPC(command,args={}){
+ if(!connected||account?.role!=='coach'||!accessCommands.has(command))throw Error('Coach access required.');
+ if(!['history','waiting'].includes(command))notViewing();
+ return api('/rest/v1/rpc/panda_access_'+command,{method:'POST',body:args});
+}
+window.PandaCloud={get viewing(){return viewing();},accessRPC,chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,zoneName,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

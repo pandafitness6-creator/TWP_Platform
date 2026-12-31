@@ -85,7 +85,7 @@ An online bodybuilding coach (Coach Panda). Two systems:
    - The old Activity page is now "Daily records" in Progress. All old links and notification taps still work
    - A new client is asked for one thing at a time in the first two weeks
    - Live test on dev: `npm run test:live:simple:dev`. It counts the taps for Starter, Pro and Elite
-6. Part D: the short weekly check-in: built on `feat/simple-checkin`, on dev. **Not pushed, not merged and not on production yet.** Migrations 047 and 048, so the database goes first: `db:push:prod`, then `deploy:prod`. Steps in `docs/DEPLOY.md`, section 4k
+6. Part D: the short weekly check-in: merged to `main`. Whether production has it is not recorded here: `npm run db:push:prod` lists it if not. Migrations 047 and 048, so the database goes first: `db:push:prod`, then `deploy:prod`. Steps in `docs/DEPLOY.md`, section 4k
    - The client sees what the portal already knows and adds only a feeling, a weight, photos and a note. Missing data says "Not logged"
    - The coach reads both weeks, the photos and the health changes on one page and answers. The next check-in that waits opens by itself
    - Old check-ins stay readable. A half-finished check-in is saved while the client types
@@ -100,7 +100,16 @@ An online bodybuilding coach (Coach Panda). Two systems:
    - Unfinished drafts are a number in Plans, not in the bell. Plan days are folded and Save plan stays in view
    - Live test on dev: `npm run test:live:coach:dev`. It counts the coach's taps
    - Still open: a native speaker checks the new Arabic (DRAFT list in `docs/DEPLOY.md`); the tables on Foods and Invoices still scroll sideways on a phone
-8. Access and renewals (Prompt 6): before the first 30-day client expires
+8. Access and renewals (Prompt 6): before the first 30-day client expires. The plan has five parts; the owner approved it on 31 December
+   - **Parts A and B are built on dev**, on `feat/access-renewals` in both folders. **Not pushed, not merged and not on production yet.** Migrations 049 and 050 here, one migration on the website. Steps in `docs/DEPLOY.md`, sections 4l and 4m
+   - A, View as client: a bar on every page, read-only, and every view is written down for the coach. No switch
+   - B, a client who buys again gets the days added; a full refund takes the days of that order back; a partial refund, a lost dispute and unclear cases wait for the coach on Overview. Every change is in "History of access", and the coach can correct it. One order never counts twice
+   - **All switches are off:** two in the portal (`renewals`, `refunds`) and the same two on the website. A deleted client can buy again as a new client without a switch
+   - Tested on dev with eight Stripe test payments. Not tried live: a lost dispute, which only the automatic tests cover
+   - **Order of release:** the live test purchase in "By hand" passes and the real prices are in, then the portal (database, then deploy), then the website, then the switches one at a time, portal first
+   - Still to build, one at a time: C credit by money value for a change of package, D emails 14, 7 and 2 days before access ends with a Renew button, E the 14-day rule for buyers who never set a password (new orders only, setup links of 7 days in its reminders)
+   - The text "10% discount on your next renewal" stays on the home page. The discount itself is built later, with the referral program (Prompt 9)
+   - Still open: a native speaker checks the new Arabic; a lawyer reads the refund rule and the emails about it
 Photo backups (Prompt 7) can go in between, before many clients upload photos.
 
 Portal prompts must run one after another, not at the same time. A website prompt can run next to a portal prompt.
@@ -108,7 +117,6 @@ Portal prompts must run one after another, not at the same time. A website promp
 ### Later ideas
 - Coach can reset his own password safely (email link + authenticator code)
 - Meal reminders (off by default, never "you missed a meal"). The weekly check-in reminder is part of Part B
-- Expiry emails 14, 7 and 2 days before access ends
 - Mobile app, only when clients ask for it. Decided 28 December: for now clients add the portal to their Home Screen
 
 ### Not code, but needed
@@ -268,7 +276,7 @@ After my OK: build, run the full suite, deploy:dev, then report
 with screenshots and the production steps.
 ```
 
-### Prompt 6: View as client, access and renewals (portal folder)
+### Prompt 6: View as client, access and renewals (portal folder). Planned, parts A and B built, don't run it again
 *What it does: makes "view as client" safe and visible, and lets returning clients renew without the coach doing it by hand.*
 
 ```

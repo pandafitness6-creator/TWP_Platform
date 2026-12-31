@@ -30,8 +30,8 @@ const t=en=>window.PandaExperience?.get().language==='ar'?AR[en]||en:en;
 // A stored value (a status, a day) in the coach's language.
 const word=x=>window.PandaExperience?.get().language==='ar'?window.PandaI18n.translate(x):x;
 // The six parts, and what is in each. A single section needs no heading of its own.
-const PARTS=[['plans','Plans','workouts',['plans','targets']],['progress','Check-ins and progress','progress',['checkins','scores','measurements','photos']],['health','Health and intake','health',['health','intake','profile']],['access','Package and access','crown',['access']],['notes','Private notes','shield',['notes']],['more','More','more',['contact','messages','invoices','views']]];
-const HEAD={targets:'Targets and check-in day',checkins:'Check-ins',scores:'Scores',measurements:'Progress',photos:'Photos',health:'Health issues',intake:'Intake',profile:'Profile',contact:'Contact',messages:'Messages',invoices:'Invoices',views:'Viewed as this client'};
+const PARTS=[['plans','Plans','workouts',['plans','targets']],['progress','Check-ins and progress','progress',['checkins','scores','measurements','photos']],['health','Health and intake','health',['health','intake','profile']],['access','Package and access','crown',['access','history']],['notes','Private notes','shield',['notes']],['more','More','more',['contact','messages','invoices','views']]];
+const HEAD={history:'History of access',targets:'Targets and check-in day',checkins:'Check-ins',scores:'Scores',measurements:'Progress',photos:'Photos',health:'Health issues',intake:'Intake',profile:'Profile',contact:'Contact',messages:'Messages',invoices:'Invoices',views:'Viewed as this client'};
 const sections=part=>PARTS.find(x=>x[0]===part)[3].filter(k=>k!=='health'||PandaHealth.on);
 const holder=section=>PARTS.find(x=>x[3].includes(section))[0];
 // What each package feature gives, in words. Also on the client's own profile.
@@ -48,6 +48,7 @@ const ASK={
  scores:id=>C.overviewRPC('client_scores',{p_client:id}),
  plans:id=>C.overviewRPC('client_plans',{p_client:id}),
  views:id=>C.overviewRPC('client_views',{p_client:id}),
+ history:id=>C.accessRPC('history',{p_client:id}),
  messages:async id=>{const thread=(await C.chatRPC('inbox')).find(x=>x.peer_id===id);return thread?C.chatRPC('history',{thread:thread.id,page_size:10}):[];}
 };
 let shown='',open=new Set(),got=new Map(),epoch=0,kit=null;
@@ -91,6 +92,7 @@ const BODY={
  access(){const c=client(),pack=state().packages.find(p=>p.id===c.package_id),d=daysLeft(c);
   return info([['Package',own(pack?.name||''),true],['Status',tag(c.status,c.status==='active'?'success':'warning'),true],['Coaching dates',date(c.start_date)+' – '+date(c.end_date)],['Access ends on',c.access_expires_on?date(c.access_expires_on)+' · '+leftText(d):t('No end date')],])
    +`<div class="actions section">${change(c.id,'access','Edit',true)}</div><h3 class="section">${e(t('Includes'))}</h3><ul class="client-includes">${includes(pack).map(x=>`<li>${icon('check')}<span>${e(x)}</span></li>`).join('')}</ul>`;},
+ history(){return remote('history',x=>PandaAccess.history(x,client()));},
  scores(){return remote('scores',x=>{const c=client();return `<p class="overview-why">${O.mark(x)}<span>${e(O.reason(x,c))}</span></p>${x.counted&&x.week?O.week(x):''}${!x.counted30?none('Nothing to show yet. Scores start with the first finished day.'):`<div class="grid two score-tiles">${tile('Average, 7 days',x.average==null?'—':x.average+'%',t('Days logged')+': '+x.logged+' / '+x.counted)}${tile('Average, 30 days',x.average30+'%',t('Days logged')+': '+x.logged30+' / '+x.counted30)}</div>${chart(x)}`}<p class="caption">${e(t('A day without a log counts as 0%. Days on which the plans ask for nothing are left out.'))}</p>`;});},
  intake(){return kit.intake(client());},
  health(){return PandaHealth.embed(shown);},
@@ -142,11 +144,13 @@ function page(id,tools,part=''){
 <ul class="client-reasons" data-no-translate>${O.why(c,kit).filter(x=>!x.unfinished).map(x=>`<li data-why="${e(x.key||x.group||'')}">${O.dot(x.tone)}<span>${e(x.text)}</span>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}"`):''}</li>`).join('')}</ul><div class="client-status">${kit.intakeState(c)}${PandaHealth.warning([id],'row')}</div>
 <div class="client-actions" data-no-translate>${O.message(c,true)}${O.whatsapp(c)}</div>${PARTS.map(([k,title,ic])=>`<details class="panel client-part" data-client-part="${k}" ${open.has(k)?'open':''}><summary><span class="summary-symbol" aria-hidden="true">${icon(ic)}</span><span class="summary-copy" data-no-translate><strong>${e(t(title))}</strong><small>${e(sub[k])}</small></span></summary><div class="client-part-body" data-part-body>${open.has(k)?draw(k):''}</div></details>`).join('')}</div>`;
 }
+// Something changed on the server that this section shows (25-access.js).
+function again(section){const x=got.get(section);if(x)x.at=0;if(open.has(holder(section)))ask(section);}
 async function saveNotes(form,id,text){
  const c=S.client(id);if(!c)throw Error('Choose an existing client.');
  await S.entity('clients',{...c,coach_notes:text});
  const box=form.querySelector('[name="coach_notes"]');if(box.value===text)box.defaultValue=text;U.toast(t('Private notes saved.'));
 }
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,page,saveNotes,includes,daysLeft,leftText,get shown(){return shown;}};
+return {AR,t,page,again,saveNotes,includes,daysLeft,leftText,get shown(){return shown;}};
 })();

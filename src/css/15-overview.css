@@ -65,3 +65,20 @@
 .score-bars .is-none { height:6px; border-radius:0; background:none; border:1px solid var(--muted); border-bottom:0; }
 .score-bars .is-out { width:3px; height:3px; margin-bottom:4px; border-radius:50%; background:#3a474c; }
 .score-ends { display:flex; justify-content:space-between; margin-top:var(--space-2); padding-inline-start:44px; color:var(--muted); font-size:.75rem; }
+/* Orders, refunds and the history of access (25-access.js). */
+.access-row>div { flex:1; display:flex; align-items:center; gap:var(--space-3); min-width:0; padding:0; }
+.access-row>div>.icon { flex:none; width:20px; height:20px; color:var(--warning); }
+.access-row>div>span { min-width:0; overflow-wrap:anywhere; }
+.access-row .client-why { display:block; }
+[data-access-waiting] { margin-bottom:var(--space-6); }
+.access-choices { display:grid; gap:var(--space-3); margin:var(--space-5) 0 0; padding:0; border:0; min-width:0; }
+.access-choices legend { margin-bottom:var(--space-2); font-weight:700; }
+.access-choice { display:flex; align-items:flex-start; gap:var(--space-3); min-height:48px; padding:var(--space-3) var(--space-4); border:1px solid var(--line); border-radius:var(--radius-small); cursor:pointer; }
+.access-choice input { flex:none; width:20px; height:20px; margin:2px 0 0; }
+.access-choice small { display:block; margin-top:2px; font-size:.875rem; color:var(--muted); }
+.access-choices [hidden] { display:none; }
+.access-order { flex-wrap:wrap; gap:var(--space-3); }
+.access-order>div { flex:1 1 220px; min-width:0; }
+#modal-content p+.info-grid,#modal [data-form^=access-] .form-grid+.caption { margin-top:var(--space-4); }
+.client-part-body .is-undone { color:var(--muted); }
+.client-part-body [data-client-section=history] small { font-size:.875rem; color:var(--muted); }

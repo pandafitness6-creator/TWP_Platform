@@ -1,0 +1,130 @@
+/* The access of clients, for the coach (migration 050): orders and refunds that wait for a decision (a card on the Overview),
+   and on the page of one client the history of the last day of access, with Undo, Add days, Change the last day and Move.
+   The database decides and keeps the history; this file asks and shows. Asked for after the page is on screen, never with
+   the portal's data, and it leaves this browser's memory at sign-out. A client's browser never asks for any of it. */
+window.PandaAccess=(()=>{'use strict';
+const C=PandaCloud,S=PandaServices,U=PandaUI,{esc:e,icon,date,num}=U;
+// ARABIC: a DRAFT awaiting a native speaker's check, listed in docs/DEPLOY.md.
+const AR={
+ 'Orders and refunds waiting for you':'طلبات ومبالغ مستردة بانتظارك','Order':'الطلب','Refund':'استرداد','Lost dispute':'نزاع خاسر','Decide':'اتخاذ قرار','Waiting for the website to make the account. This takes about 10 minutes.':'بانتظار أن ينشئ الموقع الحساب. يستغرق ذلك نحو 10 دقائق.',
+ 'The email is only the contact email of a client. Is it the same person?':'البريد هو بريد التواصل لأحد العملاء فقط. هل هو الشخص نفسه؟','The email belongs to more than one client.':'البريد يخص أكثر من عميل.','This client is archived.':'هذا العميل مؤرشف.','This client has another package.':'لدى هذا العميل باقة أخرى.','This client has no end date.':'ليس لهذا العميل تاريخ انتهاء.','You took this order back. Where does it belong?':'لقد تراجعت عن هذا الطلب. إلى من ينتمي؟',
+ 'Name on the order':'الاسم في الطلب','Email on the order':'البريد في الطلب','Bought':'تم شراء','Paid':'المدفوع','Refunded so far':'المسترد حتى الآن','days':'أيام','of':'من',
+ 'What should happen?':'ماذا يجب أن يحدث؟','Add the days to a client':'إضافة الأيام إلى عميل','It is a new client':'إنه عميل جديد','The website makes the account and sends the setup email.':'ينشئ الموقع الحساب ويرسل بريد الإعداد.','Nothing to add':'لا شيء لإضافته','For example when you already added the days yourself.':'مثلاً إذا أضفت الأيام بنفسك.','Client':'العميل','Choose a client':'اختر عميلاً','Save':'حفظ',
+ 'Last day now':'آخر يوم الآن','Last day after this':'آخر يوم بعد ذلك','No end date':'بدون تاريخ انتهاء','Not started yet':'لم يبدأ بعد','The package stays':'تبقى الباقة','Change it on the client’s page if needed.':'غيّرها في صفحة العميل عند الحاجة.','This client stays paused.':'يبقى هذا العميل موقوفاً.','This client stays archived.':'يبقى هذا العميل مؤرشفاً.','This client had no end date. Adding the days sets one.':'لم يكن لهذا العميل تاريخ انتهاء. إضافة الأيام تحدد تاريخاً.',
+ 'Money back':'المبلغ المسترد','Days in this order':'أيام هذا الطلب','Days not used yet':'أيام لم تُستخدم بعد','Days to take back':'الأيام التي تُسترجع','The suggestion is the same share of the days as of the money.':'الاقتراح هو نفس نسبة المال من الأيام.','Access never ends before midnight today.':'لا ينتهي الوصول قبل منتصف ليل اليوم.','Take back the days':'استرجاع الأيام','Leave the access as it is':'ترك الوصول كما هو',
+ 'History of access':'سجل الوصول','Add days':'إضافة أيام','Change the last day':'تغيير آخر يوم','Undo the last change':'التراجع عن آخر تغيير','When':'متى','What':'ماذا','Days':'الأيام','Last day':'آخر يوم','Who':'من','Website':'الموقع','undone':'تم التراجع','Order added':'إضافة طلب','Refund: days taken back':'استرداد: أيام مسترجعة','Days added by you':'أيام أضفتها','Last day changed':'تغيير آخر يوم','Change undone':'تم التراجع عن تغيير','Order moved to another client':'نُقل الطلب إلى عميل آخر','Order moved here':'نُقل الطلب إلى هنا','No changes yet.':'لا توجد تغييرات بعد.','Nothing is erased here. Only you see this list.':'لا يُمحى شيء هنا. أنت وحدك ترى هذه القائمة.',
+ 'Orders of this client':'طلبات هذا العميل','Move to another client':'نقل إلى عميل آخر','Starts with the first password':'يبدأ مع أول كلمة مرور','The days this client has not used go, and the other client gets all days of the order.':'تُزال الأيام التي لم يستخدمها هذا العميل، ويحصل العميل الآخر على كل أيام الطلب.','Move the order':'نقل الطلب','How many days?':'كم يوماً؟','New last day of access':'آخر يوم جديد للوصول',
+ 'Undo the last change? The last day goes back to what it was before.':'التراجع عن آخر تغيير؟ يعود آخر يوم إلى ما كان عليه.','Access saved.':'تم حفظ الوصول.','This changed in the meantime. Look again before you change it.':'تغيّر هذا في الأثناء. راجعه مرة أخرى قبل التغيير.','This client has no end date. Choose the last day of access first.':'ليس لهذا العميل تاريخ انتهاء. اختر آخر يوم للوصول أولاً.','Choose the other client.':'اختر العميل الآخر.','Another order of this client has not begun yet. Move that order first.':'هناك طلب آخر لهذا العميل لم يبدأ بعد. انقل ذلك الطلب أولاً.','Another order of this client has not begun yet. Take back fewer days, or move that order first.':'هناك طلب آخر لهذا العميل لم يبدأ بعد. استرجع أياماً أقل أو انقل ذلك الطلب أولاً.'
+};
+const arabic=()=>window.PandaExperience?.get().language==='ar',t=en=>arabic()?AR[en]||en:en;
+const own=x=>`<bdi data-no-translate>${e(x)}</bdi>`,day=d=>arabic()?window.PandaI18n.translate(date(d)):date(d);
+const money=(n,c)=>`<bdi>${e(num(Number(n),Number(n)%1?2:0))} ${e(c||'')}</bdi>`,many=n=>`<bdi>${e(n)}</bdi> ${e(t('days'))}`;
+const info=items=>`<dl class="info-grid">${items.filter(Boolean).map(([a,b])=>`<div><dt>${e(t(a))}</dt><dd>${b}</dd></div>`).join('')}</dl>`;
+const REASON={contact_email:'The email is only the contact email of a client. Is it the same person?',several:'The email belongs to more than one client.',archived:'This client is archived.',other_package:'This client has another package.',no_end_date:'This client has no end date.',undone:'You took this order back. Where does it belong?'};
+const KIND={order:'Order added',refund:'Refund: days taken back',days:'Days added by you',date:'Last day changed',undo:'Change undone',moved_out:'Order moved to another client',moved_in:'Order moved here'};
+const isCoach=()=>C.ready&&C.account?.role==='coach';
+const clients=()=>S.get().clients,clientOf=id=>clients().find(c=>c.id===id),packageName=id=>S.get().packages.find(p=>p.id===id)?.name||id||'';
+
+let list={orders:[],refunds:[]},at=0,ask=0,running=null;
+function reset(){ask++;list={orders:[],refunds:[]};at=0;running=null;seen.clear();}
+// Asked for only when the Overview is drawn. Without migration 050, or without a connection, the card is simply not there; the next visit asks again.
+function load(maxAge=60000){
+ if(!isCoach()||C.viewing||running||at&&Date.now()-at<maxAge)return running||Promise.resolve();
+ const mine=++ask;
+ return running=(async()=>{let next=null;try{next=await C.accessRPC('waiting');}catch{}
+  if(mine!==ask)return;running=null;at=Date.now();
+  if(next&&JSON.stringify(next)!==JSON.stringify(list)){list=next;window.PandaOverview?.paint();}
+ })();
+}
+window.addEventListener('panda:cloud-status',event=>{
+ if(['signed-out','password-required','setup','demo'].includes(event.detail))reset();
+});
+
+// --- The card on the Overview --------------------------------------------------------------------------------------------
+const row=(title,sub,action)=>`<article class="client-row access-row"><div>${icon('crown')}<span><strong>${title}</strong><span class="client-why">${sub}</span></span></div>${action}</article>`;
+const button=(what,label,attrs='',primary=false)=>`<button type="button" class="btn${primary?' primary':''}" data-access="${what}" ${attrs}>${e(t(label))}</button>`;
+function card(){
+ if(!isCoach())return '';load();
+ const n=list.orders.length+list.refunds.length;if(!n)return '';
+ return `<section class="need-list" data-access-waiting><h2>${e(t('Orders and refunds waiting for you'))} · ${n}</h2><div class="panel client-rows">${list.orders.map(o=>row(`${e(t('Order'))} · ${own(o.name||o.ref)}`,`${own(packageName(o.package_id))} · ${many(o.days)}<br>${e(t(o.state==='released'?'Waiting for the website to make the account. This takes about 10 minutes.':REASON[o.reason]||''))}`,o.state==='released'?'':button('order','Decide',`data-ref="${e(o.ref)}" aria-label="${e(t('Decide')+' · '+(o.name||o.ref))}"`))).join('')}${list.refunds.map(f=>{const c=clientOf(f.client_id);return row(`${e(t(f.kind==='dispute'?'Lost dispute':'Refund'))} · ${own(c?.name||f.ref)}`,`${money(f.refunded,f.currency)} ${e(t('of'))} ${money(f.total,f.currency)}`,button('refund','Decide',`data-id="${e(f.id)}" aria-label="${e(t('Decide')+' · '+(c?.name||f.ref))}"`));}).join('')}</div></section>`;
+}
+
+// --- The decisions -----------------------------------------------------------------------------------------------------------
+const zone=c=>C.expiry.validZone(c?.timezone)?c.timezone:C.expiry.defaultZone(S.get().brand);
+// The rule of the database (panda_extend_access): after the last day, or from today when that has passed.
+function after(c,days){const today=C.expiry.localDay(zone(c)),end=c.access_expires_on;return C.expiry.addDays(end&&end>=today?end:C.expiry.addDays(today,-1),days);}
+const endsNow=c=>c.access_expires_on?e(day(c.access_expires_on)):e(t('No end date'));
+function outcome(id,days,pack){
+ const c=clientOf(id);if(!c)return '';
+ const notes=[!c.access_expires_on&&'This client had no end date. Adding the days sets one.',c.status==='paused'&&'This client stays paused.',c.status==='archived'&&'This client stays archived.'].filter(Boolean).map(x=>e(t(x)));
+ if(pack&&pack!==c.package_id)notes.push(`${e(t('The package stays'))} ${own(packageName(c.package_id))}. ${e(t('Change it on the client’s page if needed.'))}`);
+ return `${info([['Last day now',endsNow(c)],['Last day after this',`<strong>${e(day(after(c,days)))}</strong>`]])}${notes.map(x=>`<p class="notice warning">${x}</p>`).join('')}`;
+}
+function chooser(first,not=''){
+ const order=clients().filter(c=>c.id!==not).sort((a,b)=>(first.includes(b.id)-first.includes(a.id))||a.name.localeCompare(b.name));
+ return `<label class="field full"><span>${e(t('Client'))}</span><select name="client" data-access-client data-no-translate><option value="">${e(t('Choose a client'))}</option>${order.map(c=>`<option value="${e(c.id)}" ${first.length===1&&c.id===first[0]?'selected':''}>${e(c.name+' · '+packageName(c.package_id)+(c.email?' · '+c.email:''))}</option>`).join('')}</select></label><div class="full" data-access-outcome></div>`;
+}
+const formOf=(kind,attrs,body,label)=>`<form data-form="access-${kind}" ${Object.entries(attrs).map(([k,v])=>`data-${k}="${e(v)}"`).join(' ')}>${body}<p class="form-error" role="alert"></p><div class="form-actions">${label}</div></form>`;
+const submitButton=(label,extra='')=>`<button class="btn primary" type="submit" ${extra}>${e(t(label))}</button>`;
+function openOrder(ref){
+ const o=list.orders.find(x=>x.ref===ref);if(!o)return;
+ const pick=(value,label,help,on)=>`<label class="access-choice"><input type="radio" name="decision" value="${value}" ${on?'checked':''}><span><strong>${e(t(label))}</strong>${help?`<small>${e(t(help))}</small>`:''}</span></label>`;
+ U.modal(t('Order')+' '+o.ref,`<p>${e(t(REASON[o.reason]||''))}</p>${info([['Name on the order',own(o.name||'')],['Email on the order',own(o.email||'')],['Bought',own(packageName(o.package_id))+' · '+many(o.days)],['Paid',(o.amount==null?'':money(o.amount,o.currency)+' · ')+e(day(o.paid_at.slice(0,10)))],o.refunded&&['Refunded so far',money(o.refunded,o.currency)]])}`
+  +formOf('order',{ref:o.ref,days:o.days,pack:o.package_id||''},`<fieldset class="access-choices"><legend>${e(t('What should happen?'))}</legend>${pick('add','Add the days to a client','',true)}<div class="form-grid" data-access-add>${chooser(o.clients)}</div>${o.reason==='undone'?'':pick('new','It is a new client','The website makes the account and sends the setup email.')}${pick('close','Nothing to add','For example when you already added the days yourself.')}</fieldset>`,submitButton('Save')));
+ shown();
+}
+function openRefund(id){
+ const f=list.refunds.find(x=>String(x.id)===String(id)),c=clientOf(f?.client_id);if(!f||!c)return;
+ U.modal(t(f.kind==='dispute'?'Lost dispute':'Refund')+' · '+c.name,info([['Money back',`${money(f.refunded,f.currency)} ${e(t('of'))} ${money(f.total,f.currency)}`],['Order',own(f.ref)],['Days in this order',many(f.days)],f.unused!=null&&['Days not used yet',many(f.unused)],['Last day now',endsNow(c)]])
+  +formOf('refund',{id:f.id},`<div class="form-grid section"><label class="field"><span>${e(t('Days to take back'))}</span><input type="number" name="days" min="1" max="${e(f.days)}" step="1" inputmode="numeric" value="${e(f.suggested||'')}" required></label></div><p class="caption">${e(t('The suggestion is the same share of the days as of the money.'))} ${e(t('Access never ends before midnight today.'))}</p>`,submitButton('Take back the days')+button('keep','Leave the access as it is',`data-id="${e(f.id)}"`)));
+}
+// What the choice would do, under it.
+function shown(){
+ const form=document.querySelector('#modal form[data-form^="access-"]'),out=form?.querySelector('[data-access-outcome]');if(!out)return;
+ const add=form.querySelector('[name="decision"]:checked');form.querySelector('[data-access-add]')?.toggleAttribute('hidden',!!add&&add.value!=='add');
+ out.innerHTML=outcome(form.querySelector('[name="client"]').value,Number(form.dataset.days),form.dataset.pack);
+}
+document.addEventListener('change',event=>{if(event.target.matches?.('[data-access-client],[data-form="access-order"] [name="decision"]'))shown();});
+
+// --- On the page of one client -----------------------------------------------------------------------------------------------
+const seen=new Map();
+function history(x,c){
+ seen.set(c.id,x);
+ const ends=l=>l.after?e(day(l.after)):l.kind==='order'?'—':e(t('No end date'));
+ return `<div class="actions">${x.expires_on?button('days','Add days',`data-id="${e(c.id)}"`):''}${button('date','Change the last day',`data-id="${e(c.id)}"`)}${x.undo?button('undo','Undo the last change',`data-id="${e(c.id)}"`):''}</div>`
+  +(x.lines.length?`<div class="table-wrap section" tabindex="0" role="region" aria-label="${e(t('History of access'))}"><table><thead><tr>${['What','Days','Last day'].map(h=>`<th scope="col">${e(t(h))}</th>`).join('')}</tr></thead><tbody>${x.lines.map(l=>`<tr${l.undone?' class="is-undone"':''}><td>${e(t(KIND[l.kind]))}${l.undone?` (${e(t('undone'))})`:''}${l.order_ref?`<br>${own(l.order_ref)}`:''}<br><small>${e(day(l.at.slice(0,10)))} · ${l.by?own(l.by):e(t('Website'))}</small></td><td><bdi>${l.days==null?'—':l.days>0?'+'+l.days:l.days}</bdi></td><td>${ends(l)}</td></tr>`).join('')}</tbody></table></div>`:`<p class="muted section">${e(t('No changes yet.'))}</p>`)
+  +`<p class="caption">${e(t('Nothing is erased here. Only you see this list.'))}</p>`
+  +(x.orders.length?`<h3 class="section">${e(t('Orders of this client'))}</h3>${x.orders.map(o=>`<div class="list-row access-order"><div><strong>${own(o.ref)}</strong><p class="caption">${many(o.days)}${o.amount==null?'':' · '+money(o.amount,o.currency)} · ${e(day(o.paid_at.slice(0,10)))}${o.state==='queued'?' · '+e(t('Starts with the first password')):''}</p></div>${button('move','Move to another client',`data-id="${e(c.id)}" data-ref="${e(o.ref)}"`)}</div>`).join('')}`:'');
+}
+async function run(command,args,client){
+ const answer=await C.accessRPC(command,args);
+ U.close();U.toast(t('Access saved.'));
+ // The client's record has a new date on the server: this browser's copy follows, so the next save does not collide.
+ await C.refresh().catch(()=>{});at=0;await load();window.PandaClientPage?.again('history');
+ return answer;
+}
+async function submit(f){
+ const d=Object.fromEntries(new FormData(f)),{id,ref}=f.dataset,kind=f.dataset.form.slice(7);
+ if(kind==='order'){if(d.decision==='add'&&!d.client)throw Error(t('Choose a client'));return run('order',{p_order_ref:ref,p_decision:d.decision,p_client:d.decision==='add'?d.client:null});}
+ if(kind==='refund')return run('refund',{p_id:Number(id),p_days:Number(d.days)});
+ if(kind==='move'){if(!d.client)throw Error(t('Choose the other client.'));return run('move',{p_order_ref:ref,p_from:id,p_to:d.client});}
+ const last=seen.get(id)?.last;if(last===undefined)throw Error(t('This changed in the meantime. Look again before you change it.'));
+ if(kind==='days')return run('days',{p_client:id,p_days:Number(d.days),p_seen:last});
+ if(kind==='date')return run('date',{p_client:id,p_date:d.date,p_seen:last});
+}
+document.addEventListener('click',async event=>{
+ const el=event.target.closest?.('[data-access]');if(!el||!isCoach())return;
+ const {access:a,id,ref}=el.dataset,c=clientOf(id);
+ if(a==='order')return openOrder(ref);
+ if(a==='refund')return openRefund(id);
+ if(a==='days')return U.modal(t('Add days')+' · '+c.name,formOf('days',{id},`<div class="form-grid"><label class="field"><span>${e(t('How many days?'))}</span><input type="number" name="days" min="1" max="3660" step="1" inputmode="numeric" required></label></div>`,submitButton('Add days')));
+ if(a==='date')return U.modal(t('Change the last day')+' · '+c.name,formOf('date',{id},`<div class="form-grid"><label class="field"><span>${e(t('New last day of access'))}</span><input type="date" name="date" min="2000-01-01" max="2100-12-31" value="${e(c.access_expires_on||'')}" required></label></div>`,submitButton('Save')));
+ if(a==='move'){const o=seen.get(id)?.orders.find(x=>x.ref===ref);if(!o)return;U.modal(t('Move to another client')+' · '+ref,`<p>${e(t('The days this client has not used go, and the other client gets all days of the order.'))}</p>`+formOf('move',{id,ref,days:o.days},`<div class="form-grid section">${chooser([],id)}</div>`,submitButton('Move the order')));return shown();}
+ if(a==='undo'&&!confirm(t('Undo the last change? The last day goes back to what it was before.')))return;
+ el.disabled=true;
+ try{if(a==='undo')await run('undo',{p_client:id,p_id:seen.get(id).undo});else if(a==='keep')await run('refund',{p_id:Number(id),p_days:0});}
+ catch(err){U.toast(err.message,'error');}finally{el.disabled=false;}
+});
+for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
+return {AR,card,history,submit,load};
+})();

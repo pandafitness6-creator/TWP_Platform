@@ -3,7 +3,7 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, health-on, health-off, media-backup, live-test, live-health, live-today, live-reminders, live-overview, live-simple, live-coach, live-checkin,
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, health-on, health-off, renewals-on, renewals-off, refunds-on, refunds-off, media-backup, live-test, live-health, live-today, live-reminders, live-overview, live-simple, live-coach, live-checkin,
 // and the dev-only promo demo actions demo-seed, demo-clear, demo-capture and packages-match-prod.
 // Without a target it stops.
 //
@@ -18,7 +18,7 @@
 // deploy:prod and preview:prod stop unless it is set: production lives in the coach's account.
 //
 // Every :prod command that writes to production or publishes (db:push, deploy, preview, bootstrap:coach,
-// coach:reset, media:schedule, push:keys, push:schedule, health:on, health:off), and media:backup:prod, which reads production with a secret key,
+// coach:reset, media:schedule, push:keys, push:schedule, health:on, health:off, renewals:on, renewals:off, refunds:on, refunds:off), and media:backup:prod, which reads production with a secret key,
 // also runs only from what is on origin: the main branch, a clean working tree (no uncommitted or untracked
 // files) and main the same commit as origin/main, fetched just before. configure:prod only writes the local
 // deployment-config.json, so it is not checked.
@@ -34,7 +34,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','health-on':'health:on','health-off':'health:off','media-backup':'media:backup','live-test':'test:live','live-health':'test:live:health','live-today':'test:live:today','live-reminders':'test:live:reminders','live-overview':'test:live:overview','live-simple':'test:live:simple','live-coach':'test:live:coach','live-checkin':'test:live:checkin','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','health-on':'health:on','health-off':'health:off','renewals-on':'renewals:on','renewals-off':'renewals:off','refunds-on':'refunds:on','refunds-off':'refunds:off','media-backup':'media:backup','live-test':'test:live','live-health':'test:live:health','live-today':'test:live:today','live-reminders':'test:live:reminders','live-overview':'test:live:overview','live-simple':'test:live:simple','live-coach':'test:live:coach','live-checkin':'test:live:checkin','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
 const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep','panda-push'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -198,6 +198,18 @@ async function healthSwitch(t,on){
   await confirmProduction(t,`switch the health log ${word.toUpperCase()} for every client and the coach`);
   supabase(['db','query','--linked',`select panda_private.health_log_switch(${on}${on&&t.target==='dev'?',true':''}) as health_log`],`Switching the health log ${word} on ${t.target} (${t.ref})`);
   say(`The health log is ${word} on ${t.target}.`);
+ }finally{unlink(t);}
+}
+// The two switches for website orders (migration 050): renewals (a returning buyer's days are added) and refunds (their
+// days are taken back). Off is the behaviour from before 050. The website has its own switch for each.
+async function accessSwitch(t,name,on){
+ const word=on?'on':'off';
+ requirePushedMain(t,`${name}:${word}:prod`);
+ try{
+  link(t);
+  await confirmProduction(t,`switch ${name} from the website ${word.toUpperCase()}`);
+  supabase(['db','query','--linked',`select panda_private.access_switch('${name}',${on}) as switches`],`Switching ${name} ${word} on ${t.target} (${t.ref})`);
+  say(`${name[0].toUpperCase()+name.slice(1)} are ${word} on ${t.target}.`);
  }finally{unlink(t);}
 }
 // Makes this environment's own notification (VAPID) keys and stores both as Edge Function secrets. The private key
@@ -366,7 +378,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages}${t.account?' · Cloudflare account '+t.account:''} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'health-on':t=>healthSwitch(t,true),'health-off':t=>healthSwitch(t,false),'media-backup':mediaBackup,'live-test':liveTest,'live-health':liveHealth,'live-today':liveToday,'live-reminders':liveReminders,'live-overview':liveOverview,'live-simple':liveSimple,'live-coach':liveCoach,'live-checkin':liveCheckin,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'health-on':t=>healthSwitch(t,true),'health-off':t=>healthSwitch(t,false),'renewals-on':t=>accessSwitch(t,'renewals',true),'renewals-off':t=>accessSwitch(t,'renewals',false),'refunds-on':t=>accessSwitch(t,'refunds',true),'refunds-off':t=>accessSwitch(t,'refunds',false),'media-backup':mediaBackup,'live-test':liveTest,'live-health':liveHealth,'live-today':liveToday,'live-reminders':liveReminders,'live-overview':liveOverview,'live-simple':liveSimple,'live-coach':liveCoach,'live-checkin':liveCheckin,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
  await actions[action](t);
 }
 main().catch(err=>{

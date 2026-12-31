@@ -149,7 +149,7 @@ const more=(list,href)=>list.length>FIRST?`<a class="btn" href="${href}">${e(t('
 function inside(){
  const all=entries(),need=all.filter(x=>x.key),n=g=>all.filter(x=>x.group===g).length,waiting=last.state().checkins.filter(x=>x.status==='submitted').length,wait=state(),clients=k=>amount(k,'client','clients','Clients');
  const lines=[...[['on_track','On track','check'],['new','New','user']].filter(([g])=>n(g)).map(([g,label,ic])=>PandaTabs.row('clients?show='+g,t(label),clients(n(g)),ic)),PandaTabs.row('reviews',t('Check-in reviews'),waiting?t('Waiting for you')+': '+waiting:t('All reviewed'),'checkins')];
- return `<section class="need-list"><h2>${e(t('Needs you today'))}<span data-need-count>${need.length?' · '+need.length:''}</span></h2>${wait}${need.length?`<div class="panel client-rows">${need.slice(0,FIRST).map(x=>row(x)).join('')}</div>${more(need,'#/clients?show=needs')}`:wait?'':`<p class="page-status" role="status">${icon('check')} ${e(t(all.length?'Nobody needs you today.':'No clients yet.'))}</p>`}</section>`
+ return `${PandaAccess.card()}<section class="need-list"><h2>${e(t('Needs you today'))}<span data-need-count>${need.length?' · '+need.length:''}</span></h2>${wait}${need.length?`<div class="panel client-rows">${need.slice(0,FIRST).map(x=>row(x)).join('')}</div>${more(need,'#/clients?show=needs')}`:wait?'':`<p class="page-status" role="status">${icon('check')} ${e(t(all.length?'Nobody needs you today.':'No clients yet.'))}</p>`}</section>`
   +`<a class="btn primary page-main need-all" href="#/clients"><span><strong>${e(t('See all clients'))}</strong></span>${icon('arrow')}</a><nav class="panel tab-rows" aria-label="${e(t('More'))}">${lines.join('')}</nav>`;
 }
 // kit: {state(), package(c)} from 26-portal.js.

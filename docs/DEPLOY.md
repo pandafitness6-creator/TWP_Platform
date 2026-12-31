@@ -19,7 +19,7 @@ Every script that writes to a Supabase project or to Cloudflare goes through `sc
 
 The plain scripts (`npm run deploy`, `preview`, `configure`, `bootstrap:coach`, `db:push`, `media:schedule`) have no environment and only say which ones to use. Production steps that write show the project and ask you to type the production project ref; anything else, or no answer, stops.
 
-Every production command that writes to production or publishes (`db:push:prod`, `deploy:prod`, `preview:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`, `health:on:prod`, `health:off:prod`), and `media:backup:prod`, also stops, before asking anything, unless production gets exactly what is on GitHub:
+Every production command that writes to production or publishes (`db:push:prod`, `deploy:prod`, `preview:prod`, `bootstrap:coach:prod`, `coach:reset:prod`, `media:schedule:prod`, `health:on:prod`, `health:off:prod`, `renewals:on:prod`, `renewals:off:prod`, `refunds:on:prod`, `refunds:off:prod`), and `media:backup:prod`, also stops, before asking anything, unless production gets exactly what is on GitHub:
 
 - the checkout is on `main` (not another branch, not a detached commit);
 - the working tree is clean: no uncommitted, staged or untracked files (ignored files such as the env files don't count);
@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 49 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 50 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 49 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 50 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -128,7 +128,7 @@ Website side (Laravel): keep the key id and signing key in the website's `.env` 
 POST
 /panda-signup
 " + hex(SHA-256(exact body bytes))`. In PHP: `hash_hmac('sha256', $canonical, base64_decode($key))`.
-- Branch on the response's `code` and `retryable`, never on `message`. `created` (201) and `already_created` (200) are success; send the email with `setup_url`. Retry `retryable: true` responses (409/429/5xx, honour `Retry-After`) with a new nonce; a timeout is also safe to retry. `email_exists`, `unknown_package` and `order_conflict` need a person.
+- Branch on the response's `code` and `retryable`, never on `message`. `created` (201) and `already_created` (200) are success; send the email with `setup_url`. Retry `retryable: true` responses (409/429/5xx, honour `Retry-After`) with a new nonce; a timeout is also safe to retry. `email_exists`, `unknown_package` and `order_conflict` need a person. With renewals and refunds switched on there are more answers, and the action `refund_order`: section 4m.
 
 Rotate the signing key by adding a new id in front, for example on production `PANDA_SIGNUP_HMAC_KEYS="prod2:NEW,prod1:OLD"`, switching the website to prod2, then removing prod1. The package mapping lives in the `panda_signup_products` table (slug, package, default plans, check-in day, access days); edit it in the Supabase table editor or SQL. An unknown or inactive slug is refused, never given a default package. The website slugs are `starter-`, `pro-` and `elite-` followed by `1-month`, `3-months`, `6-months` or `12-months` (migration 028); the older `level-*` slugs are inactive from migration 031 and are refused. The coach sees the mapping, read-only, on the Packages page.
 
@@ -380,6 +380,51 @@ On a client's page, "View as client" shows the coach that client's own pages.
 - **Read-only:** the buttons that add, change or remove something are hidden, and the portal refuses every save, upload and health-log change while the view is open. To change a measurement or a photo, the coach uses the client's page (Measurements, Photos).
 - **Logged:** each view is written down before it opens (who, which client, when). If that fails, the view does not open. The coach sees the newest 20 on the client's page, under "Viewed as this client". The client does not see the log.
 
+## 4m. Orders of returning clients, and refunds
+
+Migration 050 and the Edge Function `panda-signup`. Two switches, both **off** after the migration. The website has the same two switches (Admin > Settings > Renewals and refunds). A renewal or a refund needs both sides on.
+
+```sh
+npm run renewals:on:dev     # or renewals:off:dev
+npm run refunds:on:dev      # or refunds:off:dev
+```
+
+On production the owner runs `renewals:on:prod` and `refunds:on:prod`: portal first, then the website's switch. To stop, switch the website off first. Off means as before: the website emails the coach that this buyer already has an account, or that money went back, and the coach changes the access by hand. Nothing that was already added or taken back changes.
+
+**A client who buys again** (renewals on)
+
+| Who bought | What happens |
+|---|---|
+| Same package, access still running | The days go behind the last day |
+| Same package, access over | The days count from today |
+| Paused | The days are added, the client stays paused, the coach gets an email |
+| Has not chosen a first password yet | The days follow the first order and start with the password |
+| Deleted earlier | A new client, like anyone else. This works without a switch |
+| Another package, archived, no end date, an email that several clients share, or an email that is only the contact email | Nothing changes until the coach decides |
+
+A client is recognised by the email they bought with before or by their recovery email. Clients added by hand need a recovery email for this. The contact email is never enough by itself, because clients can change it.
+
+**Money that went back** (refunds on)
+
+| What | What happens |
+|---|---|
+| Full refund | The days of that order that are not used yet go. Days of other orders stay. Access ends at midnight at the earliest |
+| Full refund before the first password | The access and the setup link end |
+| Partial refund, lost dispute | Nothing changes until the coach decides. The portal suggests a number of days |
+| Refund that comes before its order | It is remembered: the order then gives no access |
+| Order the portal does not know | Nothing changes. The website emails the coach the steps by hand |
+
+**Never twice.** The order number is unique in `panda_signups` and in `access_orders`, and stays there after the client is deleted. The same order or refund again gets the first answer and changes nothing.
+
+**The coach's side**
+- Overview shows "Orders and refunds waiting for you" above "Needs you today", only when there is one. "Decide" adds the days to a client, makes a new client, or closes the order.
+- A client's page has "History of access" (Package and access): every change with its date, days, order and new last day, also the changes made by hand. The coach can add days, set the last day, undo the last change, and move an order to another client. Nothing is erased from the list. History and corrections work without a switch.
+- Clients see none of it.
+
+**What the website sends and gets.** `create_client` may have `"renewals":true`; without it the answers are the old ones. New answers: `renewed` (200: `days`, `access_expires_on`, `paused`, `setup_completed`), `order_waiting` (202: ask again later), `order_closed` (200) and `order_refunded` (409). `{"action":"refund_order","order_ref":"WEB-1001","kind":"refund","refunded":150,"total":499,"currency":"AED"}` tells about money that went back: `kind` is `refund` or `dispute`, `refunded` is everything refunded so far. Answers: `refund_applied`, `refund_waiting` (202), `refund_noted`, `refund_closed` and `refunds_off` (409). `panda-signup` refuses fields it does not know, so the portal is always released before the website.
+
+Not built yet: credit for a change of package, emails before access ends, and the 14-day rule for buyers who never set a password.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -512,6 +557,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 **Updating to the short check-in (migration 048).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. Database first: without the migration the new form cannot be sent. The older app keeps working with the migration in place, so a client with an old page open can still send the old form. It adds two functions (`panda_private.checkin_numbers`, `public.panda_checkin_week`) and `panda_private.validate_checkin`, patches `panda_save()`, and changes no table and no existing record. It stops with "review migration 048" and changes nothing if 043 is missing. After any re-run of a migration that replaces `panda_save()`, re-run 048. Safe to re-run.
 
 **Updating to the log of "View as client" (migration 049).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. Database first: without the migration "View as client" does not open in the new app. The older app keeps working with the migration in place, but does not write the log. It adds one table (`panda_private.client_views`) and two functions, and changes nothing that exists. Safe to re-run.
+
+**Updating to orders of returning clients and refunds (migration 050).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-signup` function), then the website. Database first: the new function calls the new database functions. The older app and function keep working with the migration in place. Both switches are off after it (section 4m). It adds four tables without API access, triggers on client records, accounts and signups, and patches `panda_signup_begin` of 026 so that a deleted client can buy again. The history starts empty: earlier changes are not in it, and no access changes. After any re-run of 026, re-run 050. Safe to re-run.
 
 **Updating to the time zone from the client's device (migration 047).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration asks nothing. It adds two columns to `panda_accounts` and one function, patches `sync_client_access()` of 022, and changes no existing row. It stops with "review migration 047" and changes nothing if 022 is missing. After any re-run of 022, re-run 047. Safe to re-run.
 
@@ -748,6 +795,80 @@ How it works from then on:
   - "Intake sent. Set up the plan" → `وصل الاستبيان. جهّز الخطة`
   - "The intake and the profile differ" → `الاستبيان والملف مختلفان`
   - "Intake not finished" → `لم يكتمل الاستبيان`
+- The coach's orders, refunds and history of access (`AR` in `src/js/25-access.js`, migration 050). The words for days follow the Arabic number forms:
+  - "Orders and refunds waiting for you" → `طلبات ومبالغ مستردة بانتظارك`
+  - "Order" → `الطلب`
+  - "Refund" → `استرداد`
+  - "Lost dispute" → `نزاع خاسر`
+  - "Decide" → `اتخاذ قرار`
+  - "Waiting for the website to make the account. This takes about 10 minutes." → `بانتظار أن ينشئ الموقع الحساب. يستغرق ذلك نحو 10 دقائق.`
+  - "The email is only the contact email of a client. Is it the same person?" → `البريد هو بريد التواصل لأحد العملاء فقط. هل هو الشخص نفسه؟`
+  - "The email belongs to more than one client." → `البريد يخص أكثر من عميل.`
+  - "This client is archived." → `هذا العميل مؤرشف.`
+  - "This client has another package." → `لدى هذا العميل باقة أخرى.`
+  - "This client has no end date." → `ليس لهذا العميل تاريخ انتهاء.`
+  - "You took this order back. Where does it belong?" → `لقد تراجعت عن هذا الطلب. إلى من ينتمي؟`
+  - "Name on the order" → `الاسم في الطلب`
+  - "Email on the order" → `البريد في الطلب`
+  - "Bought" → `تم شراء`
+  - "Paid" → `المدفوع`
+  - "Refunded so far" → `المسترد حتى الآن`
+  - "days" → `أيام`
+  - "of" → `من`
+  - "What should happen?" → `ماذا يجب أن يحدث؟`
+  - "Add the days to a client" → `إضافة الأيام إلى عميل`
+  - "It is a new client" → `إنه عميل جديد`
+  - "The website makes the account and sends the setup email." → `ينشئ الموقع الحساب ويرسل بريد الإعداد.`
+  - "Nothing to add" → `لا شيء لإضافته`
+  - "For example when you already added the days yourself." → `مثلاً إذا أضفت الأيام بنفسك.`
+  - "Last day now" → `آخر يوم الآن`
+  - "Last day after this" → `آخر يوم بعد ذلك`
+  - "Not started yet" → `لم يبدأ بعد`
+  - "The package stays" → `تبقى الباقة`
+  - "Change it on the client’s page if needed." → `غيّرها في صفحة العميل عند الحاجة.`
+  - "This client stays paused." → `يبقى هذا العميل موقوفاً.`
+  - "This client stays archived." → `يبقى هذا العميل مؤرشفاً.`
+  - "This client had no end date. Adding the days sets one." → `لم يكن لهذا العميل تاريخ انتهاء. إضافة الأيام تحدد تاريخاً.`
+  - "Money back" → `المبلغ المسترد`
+  - "Days in this order" → `أيام هذا الطلب`
+  - "Days not used yet" → `أيام لم تُستخدم بعد`
+  - "Days to take back" → `الأيام التي تُسترجع`
+  - "The suggestion is the same share of the days as of the money." → `الاقتراح هو نفس نسبة المال من الأيام.`
+  - "Access never ends before midnight today." → `لا ينتهي الوصول قبل منتصف ليل اليوم.`
+  - "Take back the days" → `استرجاع الأيام`
+  - "Leave the access as it is" → `ترك الوصول كما هو`
+  - "History of access" → `سجل الوصول`
+  - "Add days" → `إضافة أيام`
+  - "Change the last day" → `تغيير آخر يوم`
+  - "Undo the last change" → `التراجع عن آخر تغيير`
+  - "What" → `ماذا`
+  - "Days" → `الأيام`
+  - "Last day" → `آخر يوم`
+  - "Website" → `الموقع`
+  - "undone" → `تم التراجع`
+  - "Order added" → `إضافة طلب`
+  - "Refund: days taken back" → `استرداد: أيام مسترجعة`
+  - "Days added by you" → `أيام أضفتها`
+  - "Last day changed" → `تغيير آخر يوم`
+  - "Change undone" → `تم التراجع عن تغيير`
+  - "Order moved to another client" → `نُقل الطلب إلى عميل آخر`
+  - "Order moved here" → `نُقل الطلب إلى هنا`
+  - "No changes yet." → `لا توجد تغييرات بعد.`
+  - "Nothing is erased here. Only you see this list." → `لا يُمحى شيء هنا. أنت وحدك ترى هذه القائمة.`
+  - "Orders of this client" → `طلبات هذا العميل`
+  - "Move to another client" → `نقل إلى عميل آخر`
+  - "Starts with the first password" → `يبدأ مع أول كلمة مرور`
+  - "The days this client has not used go, and the other client gets all days of the order." → `تُزال الأيام التي لم يستخدمها هذا العميل، ويحصل العميل الآخر على كل أيام الطلب.`
+  - "Move the order" → `نقل الطلب`
+  - "How many days?" → `كم يوماً؟`
+  - "New last day of access" → `آخر يوم جديد للوصول`
+  - "Undo the last change? The last day goes back to what it was before." → `التراجع عن آخر تغيير؟ يعود آخر يوم إلى ما كان عليه.`
+  - "Access saved." → `تم حفظ الوصول.`
+  - "This changed in the meantime. Look again before you change it." → `تغيّر هذا في الأثناء. راجعه مرة أخرى قبل التغيير.`
+  - "This client has no end date. Choose the last day of access first." → `ليس لهذا العميل تاريخ انتهاء. اختر آخر يوم للوصول أولاً.`
+  - "Choose the other client." → `اختر العميل الآخر.`
+  - "Another order of this client has not begun yet. Move that order first." → `هناك طلب آخر لهذا العميل لم يبدأ بعد. انقل ذلك الطلب أولاً.`
+  - "Another order of this client has not begun yet. Take back fewer days, or move that order first." → `هناك طلب آخر لهذا العميل لم يبدأ بعد. استرجع أياماً أقل أو انقل ذلك الطلب أولاً.`
 - The coach's page of one client, and the package on "My profile" (`AR` in `src/js/25-client.js`). On the page of `src/js/26-portal.js`: "Your answers" → `إجاباتك`, "WhatsApp number (optional) · with country code" → `رقم واتساب (اختياري) · مع رمز الدولة` and "Enter the WhatsApp number with its country code, for example +971 50 123 4567." → `أدخل رقم واتساب مع رمز الدولة، مثل +971 50 123 4567.`
   - "Client page" → `صفحة العميل`
   - "Choose a client" → `اختر عميلاً`
