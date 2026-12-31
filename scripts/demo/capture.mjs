@@ -79,27 +79,23 @@ const CLIENT=[
   await s.record('progress-scroll',async r=>{await r.hold(1.2);await r.tour({until:firstAction('photo'),maxSteps:6});await r.hold(1);},{about:'Scroll the progress charts and measurements (stops before the photo section).'});
  }},
  {n:6,slug:'checkin',user:layla,route:'checkins',run:async s=>{
-  await s.shot('checkin',{about:'Weekly check-in: status complete, 11 check-ins shared, 89% adherence.',use:'Check-in feature beat.'});
+  await s.shot('checkin',{about:'Weekly check-in: this week is sent, with the numbers of the last 7 days.',use:'Check-in feature beat.'});
   await s.shot('checkin-2',{y:.9,about:'This week\u2019s check-in and the history list.'});
   await s.record('checkin-coach-feedback',async r=>{await r.hold(1);await r.scrollToElement(firstAction('checkin-detail'),1.6,{margin:s.vh*.3});await r.hold(.6);await r.tap(firstAction('checkin-detail'));await r.hold(1.4);await r.tour({...inModal,maxSteps:3});await r.hold(.6);},{about:'Open the latest check-in and read the coach\u2019s feedback.'});
   await s.go('checkins');await s.tap(firstAction('checkin-detail'));await s.shot('checkin-coach-feedback',{about:'A reviewed check-in with the coach\u2019s written feedback.'});
  }},
  {n:7,slug:'checkin-form',user:nikau,route:'checkins',run:async s=>{
   await s.shot('checkin-form',{about:'Check-in due today (client Nikau, Auckland).'});
-  await s.shot('checkin-form-2',{el:'form[data-form=checkin]',about:'The weekly check-in form: weight, sleep, ratings, adherence and notes.'});
+  await s.shot('checkin-form-2',{el:'form[data-form=checkin]',about:'The short check-in form: how the week felt, weight, photos and a note.'});
   await s.record('checkin-form-submit',async r=>{
    await r.hold(1);await r.scrollToElement('form[data-form=checkin]',1.4,{margin:s.vh*.12});await r.hold(.4);
    const field=async(sel,text)=>{await r.scrollToElement(sel,.6,{margin:s.vh*.35});await r.type(sel,text,16);await r.hold(.2);};
-   await field('input[name=sleep_hours]','7.5');
-   for(const [k,v] of [['sleep_quality',4],['digestion',4],['energy',5],['hunger',3],['stress',2]]){const sel=`input[name=${k}][value="${v}"]`;await r.scrollToElement(sel,.45,{margin:s.vh*.4});await r.tap(sel);await r.hold(.3);}
-   await field('input[name=training_days]','4');
-   await field('textarea[name=training]','All four sessions. Incline press 32.5 kg for 8.');
-   await field('input[name=adherence]','92');
-   await field('textarea[name=nutrition]','Hit my calories every day, even on site.');
-   await field('textarea[name=wins]','Up to 82 kg!');
+   const good='input[name=feeling][value="5"]';await r.scrollToElement(good,.45,{margin:s.vh*.4});await r.tap(good);await r.hold(.3);
+   await field('input[name=weight]','82');
+   await field('textarea[name=note]','All four sessions, and up to 82 kg! Incline press 32.5 kg for 8.');
    await r.scrollToElement('form[data-form=checkin] button[type=submit]',.8,{margin:s.vh*.55});await r.hold(.4);
    await r.tap('form[data-form=checkin] button[type=submit]');await r.hold(2.2);
-  },{about:'Fill in and submit the weekly check-in (ratings, sleep, adherence, notes).',use:'Check-in feature beat: how easy the weekly reflection is.'});
+  },{about:'Fill in and send the short check-in (feeling, weight, note).',use:'Check-in feature beat: how easy the weekly reflection is.'});
  }},
  {n:8,slug:'messages',user:layla,route:'messages',run:async s=>{
   await s.waitFor(`document.querySelector('[data-chat-status]')?.textContent.includes('Live')`,20000).catch(()=>{});
@@ -198,12 +194,12 @@ const COACH=[
   await s.shot('checkin-reviews',{about:'Check-in reviews: two waiting, history below.',use:'Check-in beat from the coach side.'});
   await s.record('checkin-review',async r=>{
    await r.hold(1);await r.tap('[data-action=review][data-id^="demo_checkin_chloe"]');await r.hold(1.5);
-   await r.tour({...inModal,maxSteps:3,pause:.6});
-   await r.scrollToElement(`${modal} textarea[name=coach_feedback]`,.8,{margin:s.vh*.3,within:modal});
-   await r.type(`${modal} textarea[name=coach_feedback]`,'Huge week, Chloe! Keep lifting three days until week 14, then we taper. Add a pinch of salt and a second carb at breakfast before hot long runs.',22);
-   await r.hold(.5);await r.scrollToElement(`${modal} button[type=submit]`,.6,{margin:s.vh*.6,within:modal}).catch(()=>{});await r.tap(`${modal} button[type=submit]`);await r.hold(2);
-  },{about:'Open Chloe\u2019s check-in, read it, write feedback and mark it reviewed.',use:'Check-in beat: weekly review in under a minute.'});
-  await s.tap('[data-action=review][data-id^="demo_checkin_chloe"]');await s.shot('checkin-review',{about:'Check-in review: ratings, adherence and the client\u2019s notes.'});
+   await r.tour({maxSteps:4,pause:.6});const reply='#main textarea[name=coach_feedback]',send='#main [data-form=review] button[type=submit]';
+   await r.scrollToElement(reply,.8,{margin:s.vh*.3});
+   await r.type(reply,'Huge week, Chloe! Keep lifting three days until week 14, then we taper. Add a pinch of salt and a second carb at breakfast before hot long runs.',22);
+   await r.hold(.5);await r.tap(send);await r.hold(2);
+  },{about:'Open Chloe\u2019s check-in, read it on one page and answer; the next one opens.',use:'Check-in beat: weekly review in under a minute.'});
+  await s.go('reviews');await s.tap('[data-action=review][data-id^="demo_checkin_chloe"]');await s.shot('checkin-review',{about:'Check-in review on one page: this week next to last week, and the client\u2019s answers.'});
  }},
  {n:4,slug:'messages',user:coach,route:'messages',run:async s=>{
   await s.waitFor(`document.querySelector('[data-chat-status]')?.textContent.includes('Live')`,20000).catch(()=>{});

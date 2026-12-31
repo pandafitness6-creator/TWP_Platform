@@ -26,13 +26,14 @@ const AR={
 const arabic=()=>window.PandaExperience?.get().language==='ar',t=x=>arabic()?AR[x]||x:x;
 const TABS=[['coach','Overview','home'],['clients','Clients','user'],['messages','Messages','messages'],['all-plans','Plans','workouts'],['sources','Library','library']];
 // The tab each page belongs to. What is behind the profile picture belongs to none.
-const TAB={reviews:'coach',client:'clients',plans:'all-plans','cardio-plans':'all-plans','meal-plans':'all-plans',supplements:'all-plans',editor:'all-plans',library:'sources','cardio-library':'sources',recipes:'sources','recipe-editor':'sources',foods:'sources',content:'sources',education:'sources'};
+const TAB={reviews:'coach',review:'coach',client:'clients',plans:'all-plans','cardio-plans':'all-plans','meal-plans':'all-plans',supplements:'all-plans',editor:'all-plans',library:'sources','cardio-library':'sources',recipes:'sources','recipe-editor':'sources',foods:'sources',content:'sources',education:'sources'};
 const tabOf=route=>TABS.some(x=>x[0]===route)?route:TAB[route]||'';
 const badge='<b class="nav-chat-unread" data-chat-unread hidden>0</b>';
 const links=(cls='')=>TABS.map(([route,label,ic])=>`<a href="#/${route}" ${cls?`class="${cls}"`:''} data-tab="${route}" aria-label="${e(t(label))}" title="${e(t(label))}">${icon(ic)}<span>${e(t(label))}</span>${route==='messages'?badge:''}</a>`).join('');
 // The editors ask about unsaved changes and have their own way out.
 function back(route){
  if(['editor','recipe-editor'].includes(route)||tabOf(route)===route)return '';
+ if(route==='review')return `<nav class="tab-back" data-no-translate><a href="#/reviews">${icon('back')}<span>${e(PandaCheckin.t('Check-ins'))}</span></a></nav>`;
  const to=tabOf(route)||'coach',label=TABS.find(x=>x[0]===to)[1];
  return `<nav class="tab-back" data-no-translate><a href="#/${to}">${icon('back')}<span>${e(t(label))}</span></a></nav>`;
 }

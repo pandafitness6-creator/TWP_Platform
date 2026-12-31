@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 47 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 48 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 47 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 48 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -347,6 +347,29 @@ Migration 046 and the Edge Function `panda-accounts` (deployed by the same comma
 
 **Live test on dev (`npm run test:live:coach:dev`).** Never on production. Same needs as the Today screen's live test. It creates a temporary coach and clients, does the coach's everyday tasks by touching the screen, counts the taps, adds a client who then sends an intake, checks what the database saved, and removes everything again. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
 
+## 4k. The weekly check-in
+
+Migration 048, for clients whose package includes check-ins (Elite). No key, schedule or switch.
+
+**The client's form** (Coach > Weekly check-in) is one short page.
+
+| Shown, not asked | Asked |
+|---|---|
+| Weight and how it changed since the week before, meals, supplements, average steps, workouts | How do you feel this week (5 choices, required), weight, photos (front, side, back) and a note (all optional) |
+
+- **The numbers** cover the last 7 days up to the day of the check-in, and come from the daily log. They are worked out when the page opens and never copied into the check-in. Meals: followed or swapped, out of the meals that were answered. Supplements: taken, out of those planned on days with a tick. Steps: the average of the days with steps; today counts once the target is reached. Workouts: done, out of those planned. Weight: the newest of the 7 days next to the newest of the 7 days before.
+- **"Not logged"** stands where nothing was logged, never 0%. An area without a plan is left out.
+- **Weight and photos are kept once.** The weight goes into today's measurement and leaves the rest of it as it was. A photo is in Progress as soon as it is chosen, also when the check-in is sent later or not at all; "Remove" takes it out of both. Photos added in Progress in the last 7 days are on the form already.
+- **Half-finished check-ins** are saved in the account while the client types, so they are also there on another device. Without a connection a copy stays on the device until it is saved; signing out removes it. Answers that were waiting in the old form are put into the note.
+- **Earlier check-ins** of the old form keep every answer, for the client and the coach.
+- The coach's preview of a client shows the form but cannot send it.
+
+**The coach's page** (Overview, the bell, or Check-in reviews > Review) has everything on one page: this week next to last week, what the client wrote, the photos of this check-in next to the newest earlier photo of the same side, what changed in the health log since the check-in before, the last check-in with the reply, and the reply. On a computer the reply stays next to the rest. After "Send reply" the check-in that has waited longest opens; when none is left, the list. The private note is only for the coach. A reply can be changed later; the client gets no second notification for that.
+
+**Voice replies are planned for later. Nothing is built for them.** Their place is marked "VOICE LATER" in `src/js/25-checkin.js`, between the text and "Send reply". They will need their own table and private storage bucket. Decide first who may listen and how long a recording is kept, and let "Delete client and all data" remove it.
+
+**Live test on dev (`npm run test:live:checkin:dev`).** Never on production. Same needs as the Today screen's live test. It creates a temporary coach and two clients, checks the time zone at the first sign-in and when travelling, fills in half a check-in, finds it again in another browser, sends it, answers it as the coach, checks what the database saved, and removes everything again. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -476,6 +499,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to the intake's own answers (migration 046).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-accounts` function, which now accepts a new client without age, height and weight). Database first: without the migration a client cannot save step 1 of the intake in the new app. The older app keeps working with the migration in place. It changes two functions of 023 (`validate_client_intake`, `guard_client_intake`), adds two, and changes no table and no existing row. It stops with "review migration 046" and changes nothing if 025, 026 or 032 is missing. After any re-run of 023, re-run 025, 026, 032 and then 046. Safe to re-run.
 
+**Updating to the short check-in (migration 048).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. Database first: without the migration the new form cannot be sent. The older app keeps working with the migration in place, so a client with an old page open can still send the old form. It adds two functions (`panda_private.checkin_numbers`, `public.panda_checkin_week`) and `panda_private.validate_checkin`, patches `panda_save()`, and changes no table and no existing record. It stops with "review migration 048" and changes nothing if 043 is missing. After any re-run of a migration that replaces `panda_save()`, re-run 048. Safe to re-run.
+
 **Updating to the time zone from the client's device (migration 047).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration asks nothing. It adds two columns to `panda_accounts` and one function, patches `sync_client_access()` of 022, and changes no existing row. It stops with "review migration 047" and changes nothing if 022 is missing. After any re-run of 022, re-run 047. Safe to re-run.
 
 How it works from then on:
@@ -487,6 +512,109 @@ How it works from then on:
 
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
+- The weekly check-in (`AR` in `src/js/25-checkin.js`):
+  - "Weekly check-in" → `المتابعة الأسبوعية`
+  - "It takes about a minute." → `تستغرق نحو دقيقة.`
+  - "Your last 7 days" → `آخر 7 أيام لك`
+  - "From what you logged. Nothing to fill in here." → `مما سجّلته. لا شيء تملؤه هنا.`
+  - "Meals" → `الوجبات`
+  - "Supplements" → `المكملات`
+  - "Average steps" → `متوسط الخطوات`
+  - "Workouts" → `التمارين`
+  - "Weight" → `الوزن`
+  - "Feeling" → `الشعور`
+  - "Not logged" → `لم يُسجَّل`
+  - "Not planned" → `غير مخطط`
+  - "{a} of {b} meals logged" → `الوجبات المسجلة: {a} من {b}`
+  - "Logged on {n} of 7 days" → `أيام التسجيل: {n} من 7`
+  - "{a} of {b}" → `{a} من {b}`
+  - "{n} planned" → `المخطط: {n}`
+  - "kg" → `كغ`
+  - "{n} kg since the week before" → `{n} كغ مقارنة بالأسبوع السابق`
+  - "Same as the week before" → `كما في الأسبوع السابق`
+  - "Loading your numbers…" → `جار تحميل أرقامك…`
+  - "The numbers could not be loaded. You can still send your check-in." → `تعذّر تحميل الأرقام. لا يزال بإمكانك إرسال متابعتك.`
+  - "The numbers could not be loaded." → `تعذّر تحميل الأرقام.`
+  - "Try again" → `حاول مرة أخرى`
+  - "Your numbers from the daily log are in your coaching portal." → `أرقامك من السجل اليومي متاحة في بوابتك التدريبية.`
+  - "How do you feel this week?" → `كيف تشعر هذا الأسبوع؟`
+  - "Great" → `ممتاز`
+  - "Good" → `جيد`
+  - "Okay" → `لا بأس`
+  - "Tired" → `متعب`
+  - "Struggling" → `أواجه صعوبة`
+  - "Your weight today · kg · optional" → `وزنك اليوم · كغ · اختياري`
+  - "Photos · optional" → `الصور · اختيارية`
+  - "A photo is saved in Progress at once." → `تُحفظ الصورة في التقدم فوراً.`
+  - "Front" → `أمامية`
+  - "Side" → `جانبية`
+  - "Back" → `خلفية`
+  - "Other" → `أخرى`
+  - "Add" → `أضف`
+  - "Change" → `تغيير`
+  - "Remove" → `إزالة`
+  - "Saving…" → `جار الحفظ…`
+  - "Remove this photo? It also leaves Progress." → `هل تريد إزالة هذه الصورة؟ ستُزال من التقدم أيضاً.`
+  - "Photo saved." → `حُفظت الصورة.`
+  - "Photo removed." → `أُزيلت الصورة.`
+  - "This photo could not be saved. Try again." → `تعذّر حفظ هذه الصورة. حاول مرة أخرى.`
+  - "Anything your coach should know? · optional" → `هل هناك ما يجب أن يعرفه مدربك؟ · اختياري`
+  - "Send check-in" → `أرسل المتابعة`
+  - "Check-in sent. Your coach will answer here." → `أُرسلت المتابعة. سيرد مدربك هنا.`
+  - "What you fill in is saved as you go." → `يُحفظ ما تملؤه أولاً بأول.`
+  - "Saved" → `تم الحفظ`
+  - "Not saved yet. It is kept on this device." → `لم يُحفظ بعد. النسخة محفوظة على هذا الجهاز.`
+  - "Your unfinished check-in is back." → `استعدنا متابعتك غير المكتملة.`
+  - "Your earlier answers are in the note." → `إجاباتك السابقة موجودة في الملاحظة.`
+  - "Choose how you feel." → `اختر كيف تشعر.`
+  - "Enter a weight from 20 to 400 kg." → `أدخل وزناً من 20 إلى 400 كغ.`
+  - "You are viewing the client’s page. Only the client can send a check-in." → `أنت تعرض صفحة العميل. لا يمكن إرسال المتابعة إلا من العميل.`
+  - "Sent" → `أُرسلت`
+  - "Your coach has not answered yet." → `لم يرد مدربك بعد.`
+  - "Your coach answered" → `ردّ مدربك`
+  - "What you sent" → `ما أرسلته`
+  - "Earlier check-ins" → `المتابعات السابقة`
+  - "Week of {d}" → `أسبوع {d}`
+  - "Answered" → `تم الرد`
+  - "Waiting for your coach" → `بانتظار مدربك`
+  - "Open" → `فتح`
+  - "Note" → `ملاحظة`
+  - "No note" → `لا توجد ملاحظة`
+  - "Photos" → `الصور`
+  - "Check-ins" → `المتابعات`
+  - "Check-in not found" → `لم يتم العثور على المتابعة`
+  - "It may have been removed." → `ربما أُزيلت.`
+  - "{a} of {b} waiting" → `{a} من {b} بالانتظار`
+  - "This week" → `هذا الأسبوع`
+  - "Last week" → `الأسبوع الماضي`
+  - "Loading the numbers…" → `جار تحميل الأرقام…`
+  - "What the client wrote" → `ما كتبه العميل`
+  - "All answers" → `كل الإجابات`
+  - "No photos this week." → `لا توجد صور هذا الأسبوع.`
+  - "No earlier photo" → `لا توجد صورة سابقة`
+  - "Before" → `سابقاً`
+  - "Health changes" → `التغيّرات الصحية`
+  - "No health changes since the last check-in." → `لا تغيّرات صحية منذ المتابعة السابقة.`
+  - "Loading the health log…" → `جار تحميل السجل الصحي…`
+  - "The health log could not be loaded. This does not mean it is empty." → `تعذّر تحميل السجل الصحي. لا يعني ذلك أنه فارغ.`
+  - "Open the health log" → `فتح السجل الصحي`
+  - "Last check-in and your reply" → `المتابعة السابقة وردّك`
+  - "Your reply" → `ردّك`
+  - "The client sees this." → `يراه العميل.`
+  - "Private note · only you can see it" → `ملاحظة خاصة · لا يراها غيرك`
+  - "Send reply" → `أرسل الرد`
+  - "Save changes" → `حفظ التغييرات`
+  - "Write a reply first." → `اكتب رداً أولاً.`
+  - "Reply sent. This is the next check-in." → `أُرسل الرد. هذه هي المتابعة التالية.`
+  - "Reply sent. No check-in is waiting." → `أُرسل الرد. لا توجد متابعات بالانتظار.`
+  - "Your reply is changed." → `تم تعديل ردّك.`
+  - "Client" → `العميل`
+  - "Week" → `الأسبوع`
+  - "Status" → `الحالة`
+  - "Review" → `مراجعة`
+  - "View" → `عرض`
+  - "Waiting for you" → `بانتظارك`
+  - "No check-ins yet." → `لا توجد متابعات بعد.`
 - The question about the time zone (migration 047, `ZONE_AR` in `src/js/24-account-ui.js`):
   - "Are you in another time zone?" → `هل أنت في منطقة زمنية أخرى؟`
   - "This device:" → `هذا الجهاز:`
@@ -685,7 +813,8 @@ How it works from then on:
   - "Dates are kept from the day this page was added." → `تُحفظ التواريخ منذ إضافة هذه الصفحة.`
   - "Week" → `الأسبوع`
   - "Weight" → `الوزن`
-  - "Adherence" → `الالتزام`
+  - "Feeling" → `الشعور`
+  - "Not logged" → `لم يُسجَّل`
   - "No check-ins yet." → `لا توجد متابعات بعد.`
   - "Review" → `مراجعة`
   - "View" → `عرض`
@@ -1165,7 +1294,7 @@ How it works from then on:
   - "Missing" → `ناقص`
   - "Male" → `ذكر`
   - "Female" → `أنثى`
-- The plan editor and the review of a check-in (`rt(…)` in `src/js/26-portal.js`):
+- The plan editor and the answers of an older check-in (`rt(…)` in `src/js/26-portal.js`):
   - "Day variant" → `قائمة يوم`
   - "Training day" → `يوم تدريب`
   - "Fiber" → `الألياف`

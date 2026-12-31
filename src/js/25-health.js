@@ -130,6 +130,11 @@ function page(client){
 }
 // The coach's page of this client shows the log itself (25-client.js): dialogs then close onto it.
 const embedded=client=>[...document.querySelectorAll('#main [data-health-root][data-view="coach"]')].some(x=>x.dataset.client===client);
+// For the coach's review of a check-in: what changed on or after a day, newest first. '' when nothing did.
+function changes(data,since){
+ const rows=data.history.filter(h=>new Date(h.changed_at).toLocaleDateString('en-CA')>=since).sort((a,b)=>b.changed_at.localeCompare(a.changed_at));
+ return rows.length?`<ul class="health-changes">${rows.map(h=>`<li><strong>${e(t(CHANGE[h.change]||h.change))}</strong> · ${e(summary(h))}<p class="caption">${e(arabic()?PandaI18n.translate(moment(h.changed_at)):moment(h.changed_at))}</p>${words(h.note)}</li>`).join('')}</ul>`:'';
+}
 function embed(client){if(!isCoach()||!on())return '';if(log.client!==client){logAsk++;log={...emptyLog(),client,status:'loading'};}return `<p class="caption">${e(t('The intake questionnaire is the original record. This log holds what changed since.'))}</p>${root(client,'coach')}`;}
 function openClient(client){
  if(!isCoach())throw Error('Only the coach can do this.');if(!on())throw Error('The health log is switched off.');
@@ -233,5 +238,5 @@ function CSS_NAME(name){return String(name).replace(/[^\w-]/g,'');}
 const checkinQuestion=()=>{fromCheckin=false;return !on()?'':`<section class="notice health-question"><p><strong>${e(t('Anything changed with your health?'))}</strong></p><p>${e(t('Injuries, illness, pain or a new limitation go in your health log. Your check-in is saved as a draft first.'))}</p><div class="actions section">${btn('checkin-health',icon('health')+e(t('Open the health log')))}</div></section>`;};
 
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {SAFETY,AR,t,get on(){return on();},page,openClient,embed,loadLog,submit,action,attentionItems,checking,warning,assignedNote,checkinQuestion,loadBoard,get board(){return board.status;},set fromCheckin(v){fromCheckin=v;}};
+return {SAFETY,AR,t,get on(){return on();},changes,page,openClient,embed,loadLog,submit,action,attentionItems,checking,warning,assignedNote,checkinQuestion,loadBoard,get board(){return board.status;},set fromCheckin(v){fromCheckin=v;}};
 })();

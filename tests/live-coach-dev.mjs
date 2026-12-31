@@ -136,8 +136,8 @@ async function main(){
   pass('The Overview shows only who needs the coach today, red first, each with one reason, without a tap or scrolling; no plan draft is in the bell');
 
   // 2. The daily tasks, with a finger.
-  await task('review a check-in',2,async()=>{await p.tap(row(review)+' [data-action="review"]');await p.fill('#modal [data-form="review"]',{coach_feedback:'Well done'});await p.shot('3-review');await p.tap('#modal [data-form="review"] [type="submit"]');await p.run(`await until(()=>!$('#modal').open,'saved');`);});
-  need((await record('checkins','live_c_'+RUN)).status==='reviewed','the review');await p.run(`await until(()=>!$('${row(review)}'),'the reviewed client leaves the list');`);
+  await task('review a check-in',2,async()=>{await p.tap(row(review)+' [data-action="review"]');await p.run(`await until(()=>$('#main [data-form="review"]')?.dataset.id==='live_c_${RUN}','the check-in');`);await p.fill('#main [data-form="review"]',{coach_feedback:'Well done'});await p.shot('3-review');await p.tap('#main [data-form="review"] [type="submit"]');await p.run(`await until(()=>$('#main [data-form="review"]')?.dataset.id!=='live_c_${RUN}','saved');`);});
+  need((await record('checkins','live_c_'+RUN)).status==='reviewed','the review');await p.run(`location.hash='#/coach';await until(()=>!$('${row(review)}'),'the reviewed client leaves the list');`);
   await task('open the client who needs help',1,async()=>{await p.tap(row(quiet)+' a.btn');await at('client','[data-client-page]');});
   const page=await p.run(`await until(()=>$('[data-client-part="progress"]').open&&$('.score-chart'),'the scores');return {parts:all('[data-client-part]').length,open:all('[data-client-part]').filter(x=>x.open).map(x=>x.dataset.clientPart).join()};`);need(page.parts===6&&page.open==='progress','the client page: '+JSON.stringify(page));await p.shot('4-client');
   await p.run(`$('[data-client-part="progress"]').open=false;scrollTo(0,0);`);

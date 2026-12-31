@@ -139,9 +139,9 @@ async function main(){
   // The consent, and the check-in, with a client who has not agreed yet.
   sql(`update public.panda_accounts set health_consent=null where user_id='${B.id}' returning 1 ok`);
   const b=await phone(conn,B,'ar');
-  await b.run(`location.hash='#/checkins';const f=await until(()=>$('[data-form="checkin"]'),'the check-in');fill(f,{training:'ثلاث جلسات هذا الأسبوع'});`);await b.shot('06-client-checkin-arabic','.health-question');
+  await b.run(`location.hash='#/checkins';const f=await until(()=>$('[data-form="checkin"]'),'the check-in');fill(f,{note:'ثلاث جلسات هذا الأسبوع'});`);await b.shot('06-client-checkin-arabic','.health-question');
   await b.run(`$('[data-action="checkin-health"]').click();await until(()=>location.hash==='#/health'&&$('[data-health-issue]'),'the health log');`);await b.shot('07-client-health-arabic','.health-safety');
-  const draft=(await must(as(B,'GET','/rest/v1/panda_records?kind=eq.drafts&select=data'),'the draft'))[0];need(draft?.data.training==='ثلاث جلسات هذا الأسبوع','the check-in draft was not saved');
+  const draft=(await must(as(B,'GET','/rest/v1/panda_records?kind=eq.drafts&select=data'),'the draft'))[0];need(draft?.data.note==='ثلاث جلسات هذا الأسبوع','the check-in draft was not saved');
   await b.run(`$('[data-action="health-new"]').click();const f=await until(()=>$('#modal[open] [data-form="health-entry"]'),'the form');fill(f,{type:'illness',area:'whole_body',side:'none',effect:'harder',consent:true});if(${words.draft}!==/DRAFT|مسودة/.test($('.health-consent').innerText))throw Error('the DRAFT mark does not match the wording in use');`);await b.shot('08-client-consent-arabic','.health-consent');
   await b.run(`$('[data-form="health-entry"]').requestSubmit();await until(()=>!$('#modal').open&&all('.health-section [data-health-issue]').length===2,'the report');`);
   const given=(await must(as(B,'GET','/rest/v1/panda_accounts?select=health_consent'),'consent'))[0].health_consent;need(given.language==='ar'&&given.wording===words.ar&&given.version===words.version&&Math.abs(Date.now()-Date.parse(given.given_at))<120000,'the consent was not saved with its wording, language and date');

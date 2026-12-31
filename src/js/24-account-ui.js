@@ -111,8 +111,9 @@ async function run(action,el){
  if(action==='demo'){C.demo();U.close();window.PandaPortal.resetView();return;}
  if(action==='online'){await C.signOut();location.reload();return;}
  if(action==='zone-use'||action==='zone-keep'){const use=action==='zone-use';if(use&&!window.PandaPortal.mayLeave())return;if(use)await window.PandaToday?.settle?.(3000);await C.answerZone(use?'use':'keep');if(use)window.PandaPortal.resetView(false);else paintZone(true);U.toast(zt(use?'Your portal now uses the time of this device.':'Your portal keeps its time.'));return;}
- if(action==='sign-out'){if(!window.PandaPortal.mayLeave())return;try{await C.signOut();}finally{U.close();window.PandaPortal.resetView();}return;}
- if(action==='sign-out-all'){if(!window.PandaPortal.mayLeave()||!confirm('Sign out of all devices? Every device, including this one, must sign in again and turn notifications on again.'))return;await C.signOutEverywhere();U.close();window.PandaPortal.resetView();U.toast('You are signed out of all devices.');return;}
+ if(action==='sign-out'||action==='sign-out-all')await window.PandaCheckin?.settle();
+ if(action==='sign-out'){if(!window.PandaPortal.mayLeave())return;window.PandaCheckin?.forget();try{await C.signOut();}finally{U.close();window.PandaPortal.resetView();}return;}
+ if(action==='sign-out-all'){if(!window.PandaPortal.mayLeave()||!confirm('Sign out of all devices? Every device, including this one, must sign in again and turn notifications on again.'))return;window.PandaCheckin?.forget();await C.signOutEverywhere();U.close();window.PandaPortal.resetView();U.toast('You are signed out of all devices.');return;}
  if(action==='retry-start'){await C.start();window.PandaPortal.resetView(false);return;}
  if(action==='refresh'){if(!window.PandaPortal.mayLeave())return;await C.refresh();U.close();window.PandaPortal.resetView(false);U.toast('Your saved data is up to date.');return;}
  if(action==='coach'){if(!window.PandaPortal.mayLeave())return;await PandaServices.commit(s=>s.preferences.role='coach','Opened coach workspace');U.close();window.PandaPortal.resetView();return;}

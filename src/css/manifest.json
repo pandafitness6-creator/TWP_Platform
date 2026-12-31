@@ -66,5 +66,9 @@
   {
     "file": "17-coach.css",
     "id": "panda-coach"
+  },
+  {
+    "file": "18-checkin.css",
+    "id": "panda-checkin"
   }
 ]

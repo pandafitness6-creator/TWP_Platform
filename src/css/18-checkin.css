@@ -1,0 +1,64 @@
+/* The weekly check-in (25-checkin.js): the client's short form and the coach's page with a reply. Phone first: text from
+   14px, tap areas from 48px. Rows, chips, folds and the button that stays in view come from 16-tabs.css. */
+.checkin-page,.review-page { max-width:900px; }
+.checkin-page h2,.review-page .panel>h2 { margin:0 0 var(--space-3); font-size:1.25rem; }
+.checkin-page h3,.review-page h3 { margin:var(--space-4) 0 var(--space-2); font-size:1rem; }
+.checkin-page .caption,.review-page .caption { font-size:.875rem; }
+.checkin-page>.section,.review-page>.section { margin-top:var(--space-4); }
+.checkin-form { display:grid; grid-template-columns:minmax(0,1fr); gap:var(--space-5); }
+.checkin-form h3 { margin-top:0; }
+.checkin-form .form-save-state,.checkin-form .form-error { margin:0; font-size:.875rem; }
+.checkin-form .notice { margin:0; }
+.checkin-form textarea,.review-reply textarea { width:100%; font-size:1rem; }
+.review-reply .page-fold { margin-block:var(--space-3); }
+/* What the portal knows: a name, a number and how much was logged. */
+.week-numbers { display:grid; margin:0; }
+.week-numbers>div { display:flex; justify-content:space-between; align-items:baseline; gap:var(--space-4); padding:var(--space-3) 0; border-top:1px solid var(--line); }
+.week-numbers>div:first-child { border-top:0; }
+.week-numbers dt { font-size:1rem; color:var(--text); }
+.week-numbers dd { margin:0; text-align:end; }
+:is(.week-numbers,.week-compare) :is(strong,small) { display:block; line-height:1.4; }
+:is(.week-numbers,.week-compare) strong { font-size:1.0625rem; }
+:is(.week-numbers,.week-compare) small { font-size:.875rem; font-weight:400; color:var(--muted); }
+:is(.week-numbers,.week-compare) .is-empty { font-size:1rem; font-weight:400; color:var(--muted); }
+.week-failed { margin-top:var(--space-3); }
+/* This week next to last week. */
+.week-compare { width:100%; min-width:0; table-layout:fixed; border-collapse:collapse; }
+.week-compare :is(th,td) { position:static; background:none; padding:var(--space-3) var(--space-2) var(--space-3) 0; border-top:1px solid var(--line); text-align:start; vertical-align:top; overflow-wrap:anywhere; }
+[dir=rtl] .week-compare :is(th,td) { padding:var(--space-3) 0 var(--space-3) var(--space-2); }
+.week-compare thead :is(th,td) { padding-top:0; border-top:0; font-size:1rem; text-transform:none; letter-spacing:0; }
+.week-compare tbody th { border-bottom:0; font-size:.9375rem; font-weight:400; text-transform:none; letter-spacing:0; }
+/* Photos: one tile for each side, and two next to each other for the coach. */
+.checkin-photos { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--space-3); }
+.checkin-photo label { position:relative; display:grid; place-items:center; align-content:center; gap:var(--space-1); min-height:132px; padding:var(--space-2); border:1px dashed #435155; border-radius:var(--radius); background:var(--surface-2); text-align:center; cursor:pointer; overflow:hidden; }
+.checkin-photo label:focus-within { outline:2px solid var(--green); outline-offset:2px; }
+.checkin-photo.has-photo label { border:1px solid var(--green); padding:0 0 var(--space-2); }
+.checkin-photo .icon { width:24px; height:24px; color:var(--green); }
+.checkin-photo input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.checkin-photo label>span { font-size:1rem; font-weight:650; line-height:1.3; }
+.checkin-photo small { display:block; font-size:.875rem; font-weight:400; color:var(--muted); }
+.checkin-photo.is-saving { opacity:.65; }
+.checkin-photo .btn { width:100%; min-height:48px; margin-top:var(--space-2); padding-inline:var(--space-2); font-size:.9375rem; }
+.checkin-photos img { width:100%; aspect-ratio:3/4; object-fit:cover; }
+:is(.checkin-photos,.photo-pair) figure { margin:0; }
+:is(.checkin-photos,.photo-pair) figcaption { margin-top:var(--space-1); font-size:.9375rem; }
+.photo-pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); max-width:640px; }
+.photo-pair button { display:block; width:100%; padding:0; border:0; border-radius:var(--radius-small); background:none; overflow:hidden; cursor:pointer; }
+.photo-pair img { display:block; width:100%; aspect-ratio:3/4; object-fit:cover; }
+.photo-pair small { display:block; font-size:.875rem; color:var(--muted); }
+.photo-pair .is-empty>div { display:grid; place-items:center; aspect-ratio:3/4; padding:var(--space-3); border:1px dashed #435155; border-radius:var(--radius-small); color:var(--muted); font-size:.9375rem; text-align:center; }
+.checkin-reply { border-color:var(--green); }
+.checkin-reply .icon { width:22px; height:22px; vertical-align:-4px; color:var(--green); }
+.health-changes { list-style:none; margin:0 0 var(--space-3); padding:0; }
+.health-changes li { padding:var(--space-3) 0; border-top:1px solid var(--line); font-size:1rem; }
+.health-changes li:first-child { border-top:0; padding-top:0; }
+.review-page h1 a { display:inline-flex; align-items:center; min-height:48px; color:inherit; }
+/* A check-in of the first form. */
+.old-answers .info-grid dt { font-size:.875rem; }
+/* On a computer the reply stays next to what is read. */
+@media (min-width:1100px) {
+  .review-page { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(320px,1fr); column-gap:var(--space-5); align-items:start; max-width:1280px; }
+  .review-page>* { grid-column:1; min-width:0; }
+  .review-page>.page-top { grid-column:1/-1; }
+  .review-page>.review-reply { grid-column:2; grid-row:2/span 8; position:sticky; top:var(--space-5); margin-top:0; }
+}

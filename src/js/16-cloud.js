@@ -531,12 +531,17 @@ async function remindersRPC(changes){
  if(!session||!account||account.must_change_password)throw Error('Please sign in.');
  return changes?api('/rest/v1/rpc/panda_reminders_save',{method:'POST',body:{p_changes:changes}}):api('/rest/v1/rpc/panda_reminders',{method:'POST',body:{}});
 }
+// The numbers of a check-in (migration 048, 25-checkin.js): the 7 days up to `day`, and the 7 before. Read only.
+async function checkinWeek(client,day){
+ if(!connected)throw Error('Please sign in.');
+ return api('/rest/v1/rpc/panda_checkin_week',{method:'POST',body:{p_client:client,p_day:day}});
+}
 // The coach's overview and client pages (migration 045, 25-overview.js and 25-client.js). Read only.
 async function overviewRPC(command,args={}){
  if(!connected||account?.role!=='coach'||!['overview','client_scores','client_plans'].includes(command))throw Error('Coach access required.');
  return api('/rest/v1/rpc/panda_'+command,{method:'POST',body:args});
 }
-window.PandaCloud={chatRPC,todayRPC,remindersRPC,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
+window.PandaCloud={chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,zoneName,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

@@ -16,7 +16,7 @@ const EDGE=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/P
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 // Every page the coach has: the five tabs, what is under them, and what is behind the profile picture.
-const PAGES=['coach','clients','messages','all-plans','plans','cardio-plans','meal-plans','recipes','supplements','foods','reviews','library','cardio-library','content','packages','invoices','sources','contact','settings'];
+const PAGES=['coach','clients','messages','all-plans','plans','cardio-plans','meal-plans','recipes','supplements','foods','reviews','review?id=layout_checkin_0','library','cardio-library','content','packages','invoices','sources','contact','settings'];
 
 // Clients with long and short names, every package, a health warning, an intake, an expiry date and long plan names.
 const PEOPLE=[

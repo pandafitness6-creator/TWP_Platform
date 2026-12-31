@@ -86,7 +86,7 @@ Messages and the exercise library are open to every client. **CHECK** marks some
 | Activity and habits | Daily steps, cardio minutes, sleep, water and three habit ticks against targets. | activity |
 | Progress | Body-weight chart, body measurements with change, consistency ring, training-days chart. | progress |
 | Progress photos | Upload dated progress photos (stored privately). Not used in this library. | progress |
-| Weekly check-in | Weekly form (weight, sleep, ratings, adherence, notes) and history with coach feedback. | Elite (checkins) |
+| Weekly check-in | Short weekly form (how the week felt, weight, photos, a note) next to the numbers of the last 7 days, and history with the coach's reply. | Elite (checkins) |
 | Supplements | The supplement plan the coach assigned: dose, timing, purpose; printable. | Pro, Elite (supplements) |
 | Education hub | 34 guides in 15 topics with search and a reader. | education |
 | Coaching roadmap | The coaching journey phase by phase. | Elite (roadmap) |

@@ -84,16 +84,22 @@ An online bodybuilding coach (Coach Panda). Two systems:
    - Bottom tabs Today, Train, Eat, Progress and Coach. Starter has no Eat. The rest is behind the profile picture
    - The old Activity page is now "Daily records" in Progress. All old links and notification taps still work
    - A new client is asked for one thing at a time in the first two weeks
-   - The weekly check-in questions are unchanged. Part D rebuilds that form
    - Live test on dev: `npm run test:live:simple:dev`. It counts the taps for Starter, Pro and Elite
-6. Part D: one-screen weekly check-in with voice reply
-7. The coach's side of the plan (steps 8 to 10): built on `feat/simple-coach`, on dev. **Not pushed, not merged and not on production yet.** Migration 046 and a changed Edge Function (`panda-accounts`), so the database goes first: `db:push:prod`, then `deploy:prod`. Steps in `docs/DEPLOY.md`, section 4j
+6. Part D: the short weekly check-in: built on `feat/simple-checkin`, on dev. **Not pushed, not merged and not on production yet.** Migrations 047 and 048, so the database goes first: `db:push:prod`, then `deploy:prod`. Steps in `docs/DEPLOY.md`, section 4k
+   - The client sees what the portal already knows and adds only a feeling, a weight, photos and a note. Missing data says "Not logged"
+   - The coach reads both weeks, the photos and the health changes on one page and answers. The next check-in that waits opens by itself
+   - Old check-ins stay readable. A half-finished check-in is saved while the client types
+   - A client's time zone comes from their own device at the first sign-in. When they travel, they are asked before it changes
+   - Live test on dev: `npm run test:live:checkin:dev`
+   - **Voice replies from the coach are planned for later.** Nothing is built for them; their place on the coach's page is marked in the code (section 4k)
+   - Still open: a native speaker checks the new Arabic (DRAFT list in `docs/DEPLOY.md`)
+7. The coach's side of the plan (steps 8 to 10): merged to `main`. Whether production has it is not recorded here: `npm run db:push:prod` lists migration 046 if not. Migration 046 and a changed Edge Function (`panda-accounts`), so the database goes first: `db:push:prod`, then `deploy:prod`. Steps in `docs/DEPLOY.md`, section 4j
    - Overview, Clients, Messages, Plans and Library on phone and laptop. Packages, invoices, contact details and Settings are behind the profile picture. All old links and notification taps still work
    - Overview shows only who needs the coach today. The client list changes nothing by itself. One client has six parts
    - "Add client" has six fields. The intake fills the empty ones, and the coach chooses where the two differ
    - Unfinished drafts are a number in Plans, not in the bell. Plan days are folded and Save plan stays in view
    - Live test on dev: `npm run test:live:coach:dev`. It counts the coach's taps
-   - Still open: a native speaker checks the new Arabic (DRAFT list in `docs/DEPLOY.md`); the tables on Foods, Check-in reviews and Invoices still scroll sideways on a phone
+   - Still open: a native speaker checks the new Arabic (DRAFT list in `docs/DEPLOY.md`); the tables on Foods and Invoices still scroll sideways on a phone
 8. Access and renewals (Prompt 6): before the first 30-day client expires
 Photo backups (Prompt 7) can go in between, before many clients upload photos.
 

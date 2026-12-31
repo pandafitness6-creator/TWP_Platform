@@ -58,7 +58,7 @@ const PARTS={
   await t.w.PandaCloud.refresh();await t.go('#/clients');await t.go('#/coach',()=>t.all('#main [data-client-row]').length===3);
   assert.deepEqual(t.all('#main [data-client-row]').map(x=>[x.dataset.clientRow,x.dataset.why]),[[P,'ended'],[E,'review'],[S,'ending']]);assert.match(t.text(`[data-client-row="${S}"] .client-why`),/^Access ends in [34] days$/);
   // "Review" opens the check-in that waits longest, straight from the Overview.
-  await t.click(`[data-client-row="${E}"] button`,()=>t.$('#modal form')?.dataset.id==='need_old','the review');await t.shut();
+  await t.click(`[data-client-row="${E}"] button`,()=>t.$('#main [data-form="review"]')?.dataset.id==='need_old','the review');
   await set(S,{access_expires_on:null});await set(P,{access_expires_on:null});await db.query("delete from panda_records where kind='checkins' and id like 'need_%'");await db.query("update panda_records set data=data-'access_expires_on' where kind='clients' and id=any($1)",[[S,P]]);await t.w.PandaCloud.refresh();await t.go('#/clients');await t.go('#/coach',()=>/Nobody needs you today/.test(t.text('#main')));
   pass('Overview: access that has ended comes before a check-in to review, and that before access that ends soon; "Review" opens the check-in that waits longest; with nothing to do it says so');
  },

@@ -307,13 +307,14 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   // The weekly check-in, in a package that has it.
   const b=await open(B,'client.b');windows.push(b);
   await b.go('#/checkins',()=>b.$('[data-form="checkin"]'));assert.match(text(b,'.health-question'),/Anything changed with your health\?/);
-  b.fill(b.$('[data-form="checkin"]'),{training:'Half written',weight:'71'});b.state.fail=/panda_save/;b.$('[data-action="checkin-health"]').click();await tick(150);
-  assert.equal(b.w.location.hash,'#/checkins','not saved: stays');assert.equal(b.$('[name="training"]').value,'Half written');b.state.fail=null;
-  b.$('[data-action="checkin-health"]').click();await until(()=>b.w.location.hash==='#/health'&&/No current problems/.test(text(b,'#main')),'health page');
-  const draft=(await one(db,"select data d from panda_records where kind='drafts' and owner_id=$1",[B])).d;assert.equal(draft.training,'Half written');
-  await b.go('#/checkins',()=>b.$('[name="training"]')?.value==='Half written');
+  b.fill(b.$('[data-form="checkin"]'),{note:'Half written',weight:'71'});b.state.fail=/panda_save/;b.$('[data-action="checkin-health"]').click();await until(()=>b.w.location.hash==='#/health'&&/No current problems/.test(text(b,'#main')),'health page');
+  // Not saved: what was written is kept on this device, is back on the page, and is saved once the connection works again.
+  assert.equal(JSON.parse(b.w.localStorage.getItem('panda:checkin:v1')).values.note,'Half written');assert.equal(await one(db,"select 1 from panda_records where kind='drafts' and owner_id=$1",[B]),undefined);
+  await b.go('#/checkins',()=>b.$('[name="note"]')?.value==='Half written');b.state.fail=null;b.$('[data-action="checkin-health"]').click();await until(()=>b.w.location.hash==='#/health'&&!b.w.localStorage.getItem('panda:checkin:v1'),'saved');
+  const draft=(await one(db,"select data d from panda_records where kind='drafts' and owner_id=$1",[B])).d;assert.equal(draft.note,'Half written');
+  await b.go('#/checkins',()=>b.$('[name="note"]')?.value==='Half written');
   await call(db,B,'panda_health_report',uuid(),B,entry({area:'shoulder',side:'both',note:'BEN-ONLY'}),consent);
-  pass('The weekly check-in asks "Anything changed with your health?" and saves the draft before opening the health log; if the draft cannot be saved the page stays as it is');
+  pass('The weekly check-in asks "Anything changed with your health?" and saves the draft before opening the health log; a draft that cannot be saved stays on the device, is back on the page and is saved later');
 
   // The coach.
   const t=await open(COACH,'coach');windows.push(t);await until(()=>/New health report · Name A/.test(t.w.PandaAttention.derive(t.w.PandaServices.get(),'2026-12-29').items.map(i=>i.title).join()),'attention');
