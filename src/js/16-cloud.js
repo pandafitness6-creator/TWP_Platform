@@ -294,15 +294,32 @@ function scheduleEnd(){clearTimeout(endTimer);endTimer=null;if(account?.role!=='
 function dismissWarning(){dismissed=warningId();try{sessionStorage.setItem(warningKey,dismissed);}catch{}}
 function resetWarning(){dismissed='';try{sessionStorage.removeItem(warningKey);}catch{}}
 function blankProfile(){return {id:'',name:account?.username||'Coach',email:'',location:'',age:30,sex:'Not specified',height:170,weight:70,goal_weight:70,goal:'',occupation:'',activity_level:'',preferences:'',allergies:'',limitations:'',package_id:'coaching',program_id:'plan_strength',nutrition_id:'nutrition_balanced',status:'onboarding',start_date:PandaSeed.day(),end_date:PandaSeed.day(84),checkin_day:'Sunday',training_days:3,steps_target:8000,sleep_target:8,cardio_minutes:0,cardio_days:0,coach_notes:'',supplements:[],favorites:[],read_articles:[],onboarding:{profile:false,guidelines:false,plans:false}};}
+/* Built-in plans carry sentences for the coach in their notes ("Coach template: review suitability…", "Adjust servings,
+   targets and timing before publishing."). The record a client can read holds the note without them; the whole note is in
+   plan_history (a plan) or client_private (a client's supplements), which only the coach can read. The database does the
+   same for every save (migration 054): panda_private.client_text() has these patterns too, change both together. */
+const COACH_TEXT=[/(?:Coach template|نموذج للمدرب|قالب للمدرب)[^.\n]*(?:[.\n]|$)\s*/gi,/(?:Review experience[^.\n]*before publishing|راجع الخبرة[^.\n]*قبل النشر)(?:[.\n]|$)\s*/gi,
+ // Nutrition plans.
+ /(?:Template portions(?:(?!require individual review)[^\n])*require individual review|تحتاج حصص القالب(?:(?!مراجعة فردية)[^\n])*مراجعة فردية)(?:[.\n]|$)\s*/gi,/(?:Targets initially match Menu 1|تطابق الأهداف القائمة الأولى)[^.\n]*(?:[.\n]|$)\s*/gi,/(?:Adjust servings[^.\n]*before publishing|عدّل الحصص[^.\n]*قبل النشر)(?:[.\n]|$)\s*/gi,
+ // Supplement plans.
+ /(?:Adult coaching template|قالب تدريب للبالغين)(?:[.\n]|$)\s*/gi,/(?:Review diet[^.\n]*before assigning|راجع الطعام[^.\n]*قبل التخصيص)(?:[.\n]|$)\s*/gi,/(?:Remove anything not needed|احذف ما لا يلزم)[^.\n]*(?:[.\n]|$)\s*/gi];
+const clientText=text=>COACH_TEXT.reduce((t,part)=>t.replace(part,''),text||'').trim();
+const PLAN_NOTES=['notes','notes_ar'],SUPPLEMENT_NOTES=['supplement_plan_notes','supplement_plan_notes_ar'];
+// Takes the coach's sentences out of `data` and gives back the whole notes that had any.
+function keepForCoach(data,fields){const kept={};for(const k of fields)if(typeof data[k]==='string'){const part=clientText(data[k]);if(part!==data[k].trim()){kept[k]=data[k];data[k]=part;}}return kept;}
+// The other way round, for the coach. A client's part that was changed on its own since then (an older portal) counts.
+const words=text=>(text||'').replace(/\s+/g,' ').trim();
+function wholeNotes(row,kept,fields){for(const k of fields)if(typeof kept[k]==='string'&&typeof row[k]==='string'&&words(clientText(kept[k]))===words(row[k]))row[k]=kept[k];}
 function assemble(records,events=[]){
  // Start with a structural scaffold, not sample customers or personal history.
  const s=PandaSeed.create();for(const name of arrays)s[name]=[];s.drafts={};s.recipe_images={};s.exercise_edits={};s.audit=[];
  s.strategy=s.strategy.map(([title])=>[title,'']);s.roadmap=s.roadmap.map(p=>({...p,text:''}));s.swaps=[];
- const revs=new Map(),notes=[],histories=[];
- for(const rec of records){revs.set(key(rec.kind,rec.id),rec.revision);if(arrays.includes(rec.kind))s[rec.kind].push(clone(rec.data));else if(rec.kind==='settings'&&settings.includes(rec.id))s[rec.id]=clone(rec.data);else if(rec.kind==='recipe_images')s.recipe_images[rec.id]=rec.data.image;else if(rec.kind==='drafts')s.drafts[rec.id]=clone(rec.data);else if(['client_private','checkin_private','supplements'].includes(rec.kind))notes.push(rec);else if(rec.kind==='plan_history')histories.push(rec);}
+ const revs=new Map(),notes=[],histories=[],planNotes=[];
+ for(const rec of records){revs.set(key(rec.kind,rec.id),rec.revision);if(arrays.includes(rec.kind))s[rec.kind].push(clone(rec.data));else if(rec.kind==='settings'&&settings.includes(rec.id))s[rec.id]=clone(rec.data);else if(rec.kind==='recipe_images')s.recipe_images[rec.id]=rec.data.image;else if(rec.kind==='drafts')s.drafts[rec.id]=clone(rec.data);else if(['client_private','checkin_private','supplements'].includes(rec.kind))notes.push(rec);else if(rec.kind==='plan_history')(rec.id.startsWith('notes:')?planNotes:histories).push(rec);}
  for(const c of s.clients){c.coach_notes='';c.supplements=[];}
  for(const c of s.checkins)c.coach_private='';
- for(const x of notes){const row=s[x.kind==='checkin_private'?'checkins':'clients'].find(c=>c.id===x.id);if(row){if(x.kind==='supplements')row.supplements=x.data.items;else row[x.kind==='checkin_private'?'coach_private':'coach_notes']=x.data[x.kind==='checkin_private'?'coach_private':'coach_notes']||'';}}
+ for(const x of notes){const row=s[x.kind==='checkin_private'?'checkins':'clients'].find(c=>c.id===x.id);if(row){if(x.kind==='supplements')row.supplements=x.data.items;else row[x.kind==='checkin_private'?'coach_private':'coach_notes']=x.data[x.kind==='checkin_private'?'coach_private':'coach_notes']||'';if(x.kind==='client_private')wholeNotes(row,x.data,SUPPLEMENT_NOTES);}}
+ for(const x of planNotes){const [,type,...id]=x.id.split(':'),row=s[type]?.find(p=>p.id===id.join(':'));if(row)wholeNotes(row,x.data,PLAN_NOTES);}
  for(const h of histories){const row=s[h.data.type]?.find(p=>p.id===h.data.plan_id);if(row)row.versions=h.data.versions;}
  // Restricted or unpublished plans are represented by content-free placeholders.
  for(const c of s.clients){for(const [type,field] of [['programs','program_id'],['nutrition_plans','nutrition_id'],['programs','cardio_id']])if(c[field]&&!s[type].some(p=>p.id===c[field]))s[type].push({id:c[field],name:'Plan being prepared',status:'draft',version:0,versions:[],notes:'',weeks:1,sessions:[],variants:[],targets:{calories:0,protein:0,carbs:0,fat:0,fiber:0,water:0},_restricted:true});}
@@ -322,11 +339,11 @@ function flatten(s){
  for(const type of arrays)for(const row of s[type]||[]){
   if(row._restricted)continue;const data=clone(row);
   if(type==='clients'){
-   if(account.role==='coach')put('client_private',row.id,{id:row.id,coach_notes:data.coach_notes||''});delete data.coach_notes;
+   if(account.role==='coach')put('client_private',row.id,{id:row.id,coach_notes:data.coach_notes||'',...keepForCoach(data,SUPPLEMENT_NOTES)});delete data.coach_notes;
    if(account.role==='coach'||revisions.has(key('supplements',row.id)))put('supplements',row.id,{id:row.id,items:data.supplements});delete data.supplements;
   }
   if(type==='checkins'){if(account.role==='coach')put('checkin_private',row.id,{id:row.id,client_id:row.client_id,coach_private:data.coach_private||''});delete data.coach_private;}
-  if(['programs','nutrition_plans'].includes(type)){if(account.role==='coach')put('plan_history',type+':'+row.id,{id:type+':'+row.id,type,plan_id:row.id,versions:data.versions||[]});data.versions=[];}
+  if(['programs','nutrition_plans'].includes(type)){if(account.role==='coach'){const id=type+':'+row.id,kept=keepForCoach(data,PLAN_NOTES);put('plan_history',id,{id,type,plan_id:row.id,versions:data.versions||[]});if(Object.keys(kept).length)put('plan_history','notes:'+id,{id:'notes:'+id,...kept});}data.versions=[];}
   put(type,row.id,data);
  }
  for(const name of settings)if(account.role==='coach'||revisions.has(key('settings',name)))put('settings',name,s[name]);
@@ -557,7 +574,7 @@ async function accessRPC(command,args={}){
  if(!['history','waiting'].includes(command))notViewing();
  return api('/rest/v1/rpc/panda_access_'+command,{method:'POST',body:args});
 }
-window.PandaCloud={get viewing(){return viewing();},accessRPC,chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
+window.PandaCloud={clientText,get viewing(){return viewing();},accessRPC,chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,zoneName,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

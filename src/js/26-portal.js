@@ -92,16 +92,9 @@ const rt=(en,ar)=>recipeLanguage()?ar:en;
 const counted=(n,one,many,ar)=>rt(n+' '+(Number(n)===1?one:many),ar+': '+n);
 /* The same for phrases whose Arabic comes from 09-i18n.js: Arabic keeps the plural text that file translates. */
 const countOf=(n,one,many)=>n+' '+(Number(n)===1&&!recipeLanguage()?one:many);
-/* Built-in plans carry sentences for the coach in their notes ("Coach template: review suitability…", "Adjust servings,
-   targets and timing before publishing."). The coach keeps the whole note in the builder; every client view and PDF
-   leaves those sentences out, whichever plan or copy they come from. */
-const COACH_ONLY=[/(?:Coach template|نموذج للمدرب|قالب للمدرب)[^.\n]*(?:[.\n]|$)\s*/gi,/(?:Review experience[^.\n]*before publishing|راجع الخبرة[^.\n]*قبل النشر)(?:[.\n]|$)\s*/gi,
- // Nutrition plans.
- /(?:Template portions[^\n]*?require individual review|تحتاج حصص القالب[^\n]*?مراجعة فردية)(?:[.\n]|$)\s*/gi,/(?:Targets initially match Menu 1|تطابق الأهداف القائمة الأولى)[^.\n]*(?:[.\n]|$)\s*/gi,/(?:Adjust servings[^.\n]*before publishing|عدّل الحصص[^.\n]*قبل النشر)(?:[.\n]|$)\s*/gi,
- // Supplement plans.
- /(?:Adult coaching template|قالب تدريب للبالغين)(?:[.\n]|$)\s*/gi,/(?:Review diet[^.\n]*before assigning|راجع الطعام[^.\n]*قبل التخصيص)(?:[.\n]|$)\s*/gi,/(?:Remove anything not needed|احذف ما لا يلزم)[^.\n]*(?:[.\n]|$)\s*/gi];
-const withoutCoachWording=text=>COACH_ONLY.reduce((t,part)=>t.replace(part,''),text||'').trim();
-const clientNotes=p=>{const own=rl(p,'notes')||'';return withoutCoachWording(recipeLanguage()&&!p.notes_ar?.length?PandaI18n.translate(own):own);};
+/* What a client reads of a note: without the sentences for the coach (16-cloud.js). A client's browser is not even sent them;
+   here they are left out of the coach's own "View as client", of the demo and of every PDF. */
+const clientNotes=p=>{const own=rl(p,'notes')||'';return PandaCloud.clientText(recipeLanguage()&&!p.notes_ar?.length?PandaI18n.translate(own):own);};
 /* A name or amount in the chosen language, for text the page translator cannot take apart. ARABIC around it: DRAFT. */
 const inLanguage=s=>recipeLanguage()?PandaI18n.translate(s):s;
 const recipeEligible=c=>state.packages.find(p=>p.id===c.package_id)?.features.includes('nutrition');
@@ -563,7 +556,7 @@ const effortText=x=>x.effort_scale&&typeof x.effort_target==='number'?x.effort_t
 function effortGuide(){U.modal(rt('RIR & RPE explained','شرح RIR وRPE'),`<div class="stack"><p><strong>RIR · Repetitions in reserve</strong><br>How many more repetitions you could complete with the agreed technique at the end of a set.</p><p><strong>RPE · Rating of perceived exertion</strong><br>The perceived difficulty of a set. This portal uses the resistance-training 1–10, RIR-based convention.</p>${table(['RPE','Approximate RIR','Practical meaning'],[['10','0','No more clean repetitions'],['9','1','One clean repetition left'],['8','2','Two clean repetitions left'],['7','3','Three clean repetitions left']].map(row=>'<tr>'+row.map(v=>'<td>'+e(v)+'</td>').join('')+'</tr>'))}<p>Example: 10 reps at 2 RIR means finishing the set of 10 when you estimate you could still perform about two more clean reps. It does not mean doing the extra two.</p><p class="caption">These are estimates, especially for beginners. Lower RPE values are not a precise linear conversion. Pain, dizziness or unsafe technique are reasons to stop, not to chase the target.</p>${articleButton('hub-training','Read the full training guide',true)}</div>`);}
 
 function supplements(){
- const c=client(),today=day(),entries=c.supplements||[],guidance=coach()?suppText(c,'supplement_plan_notes'):withoutCoachWording(suppText(c,'supplement_plan_notes'));
+ const c=client(),today=day(),entries=c.supplements||[],guidance=coach()?suppText(c,'supplement_plan_notes'):PandaCloud.clientText(suppText(c,'supplement_plan_notes'));
  const cards=rows=>rows.map(x=>`<article class="panel supplement-card"><div class="panel-head"><h2>${e(x.name)}</h2><span class="caption">${e(PandaCoaching.status(x,today))}</span></div>${info([['Amount',x.dose||'Confirm with your coach'],['Timing',x.timing||'Confirm with your coach'],['Purpose',x.purpose||'Not specified'],...(x.start_date?[['From',date(x.start_date)]]:[]),...(x.end_date?[['Until',date(x.end_date)]]:[])])}${x.notes?`<p class="section wrap-text">${e(x.notes)}</p>`:''}</article>`).join('');
  const current=entries.filter(x=>PandaCoaching.status(x,today)==='Active'),other=entries.filter(x=>!current.includes(x));
  return head(coach()?'Supplement plans':'Your supplement plan','A clear purpose, amount and schedule for each assigned item.',coach()?btn('supplement-edit',icon('plus')+' Edit client plan',true,`data-id="${e(c.id)}"`):articleButton('hub-supplements',icon('education')+' Understand supplements'))+

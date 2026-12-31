@@ -53,11 +53,13 @@ main(async()=>{
  // Plan copies go through panda_save as the coach: the plan checks run as the signed-in coach, as in the portal.
  const coachSession=await linkSession(t,api,'panda-coach');
  await rpcAs(t,coachSession,'panda_save',{changes:data.plans.map(p=>({kind:p.kind,id:p.id,data:p.data,revision:0})),label:PLAN_EVENT_LABEL});
+ // The private notes first: with the client's record, the database adds the coach's part of a supplement plan to them (migration 054).
+ await api.insert('panda_records',data.records.filter(r=>r.kind==='client_private'));
  await api.insert('panda_records',data.clients);
  const order=['client_private','supplements','client_intake','measurements','checkins','checkin_private','activity','recipe_assignments','invoices'];
  const records=data.records.sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind));
  if(records.some(r=>!order.includes(r.kind)))stop('Unexpected record kind in the demo data.');
- await api.insert('panda_records',records,200);
+ await api.insert('panda_records',records.filter(r=>r.kind!=='client_private'),200);
  const counts=Object.fromEntries(order.map(k=>[k,records.filter(r=>r.kind===k).length]));
  say(`Wrote ${data.plans.length} plan copies, ${data.clients.length} client profiles and ${records.length} records: ${Object.entries(counts).map(([k,n])=>k+' '+n).join(', ')}.`);
 

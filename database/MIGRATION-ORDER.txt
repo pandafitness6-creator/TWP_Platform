@@ -51,3 +51,4 @@
 202612310051_package_credit.sql
 202612310052_access_notices.sql
 202612310053_start_rule.sql
+202612310054_coach_texts.sql

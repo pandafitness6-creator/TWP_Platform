@@ -133,4 +133,4 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  }finally{await tick(60);for(const t of open)t.close();await db.close();}
  pass('Signed in to the portal as a client, nothing the browser receives, keeps, shows or exports contains the private notes the coach wrote in their portal: they are stored only as client_private and checkin_private, and the client\'s copy of both fields is empty');
 }
-module.exports={sql,ui};
+module.exports={sql,ui,helpers:{people,readAll,refused,signIn,ids}};
