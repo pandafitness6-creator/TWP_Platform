@@ -117,6 +117,11 @@
       "sha256": "3b0bba411b7e861a0ae167e863dd0d5084e920da2e023b0a6227ace3fe33b506"
     },
     {
+      "path": "docs/handbook/content/6-help.md",
+      "bytes": 8858,
+      "sha256": "c1417d91c44eea23ad1454ecf7c0ac3f416782a5552b3972b709f7a475549494"
+    },
+    {
       "path": "docs/handbook/content/coverage.txt",
       "bytes": 7983,
       "sha256": "a6b381bceb23d58362db4cce4389169eca77d8183d6678e3f49588d39407ca84"
@@ -130,6 +135,11 @@
       "path": "docs/handbook/content/style.css",
       "bytes": 5701,
       "sha256": "998636a909c45af2c3ff281a0000f582daa4ef0a55e741bfeb83a1ec5304da3a"
+    },
+    {
+      "path": "docs/handbook/COVERAGE.md",
+      "bytes": 9064,
+      "sha256": "af4aede151fe521f15181890a670e13443b158fc7bfc152cbdbe4f20d2ca354b"
     },
     {
       "path": "docs/handbook/README.md",
