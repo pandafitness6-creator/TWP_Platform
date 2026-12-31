@@ -92,6 +92,11 @@
       "sha256": "3088b1428363e879bff846ddab4258f88afcbdb7f786d4644693ccf58354c1a4"
     },
     {
+      "path": "docs/handbook/content/1-big-picture.md",
+      "bytes": 5544,
+      "sha256": "7f71b920815d8505788de6cfe1128bf13fcd524f949abb5d9295c0fed74d12ba"
+    },
+    {
       "path": "docs/handbook/content/coverage.txt",
       "bytes": 7983,
       "sha256": "a6b381bceb23d58362db4cce4389169eca77d8183d6678e3f49588d39407ca84"
