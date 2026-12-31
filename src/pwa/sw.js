@@ -5,8 +5,8 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
-// Only a page inside the portal, for example #/messages?peer=<id>.
-const page = url => /^#\/[a-z-]*(\?peer=[0-9a-f-]{36})?$/.test(url || '') ? url : '#/';
+// Only a page inside the portal, for example #/messages?peer=<id> or #/nutrition?meal=2.
+const page = url => /^#\/[a-z-]*(\?(peer=[0-9a-f-]{36}|meal=\d{1,2}))?$/.test(url || '') ? url : '#/';
 
 self.addEventListener('push', event => {
   let data = {};

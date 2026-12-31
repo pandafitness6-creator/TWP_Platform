@@ -225,6 +225,23 @@ async function first(name,language,at,s,uid){
  await page.close();
 }
 
+// Reminders in Settings with everything open, and a tap on a meal reminder. This browser has no notifications, so the panel that holds
+// them is made here (the way to it is in reminders.cjs).
+async function remind(page,name,language,at){
+ const fits=async(scope,where)=>{for(const width of [360,390]){await page.size(width,844);assert.equal(await wide(page),'',at(where+' at '+width));assert.deepEqual((await page.inspect(scope)).filter(x=>!x.startsWith('icon without a tooltip')),[],at(where+' at '+width));assert.deepEqual(await page.eval(`(${small})(${JSON.stringify(scope)})`),[],at(where+': large enough'));}};
+ const press=q=>page.eval(`(async()=>{for(const n of [...document.querySelectorAll(${JSON.stringify(q)})].map((x,i)=>i))document.querySelectorAll(${JSON.stringify(q)})[n].click();})()`),quiet=()=>page.until("/Saved|تم الحفظ/.test(document.querySelector('.remind-status').textContent)",at('saved'));
+ await page.go('settings');await page.eval("PandaReminders.load().then(()=>{const x=document.createElement('section');x.className='panel';x.id='remind-test';x.innerHTML=PandaReminders.body(true);document.querySelector('#main [role=tabpanel]:not([hidden])').append(x);return true;})");
+ await page.until("!!document.querySelector('[data-remind-row]')",at('reminders'));assert.equal(await page.eval("document.querySelectorAll('[data-remind-meal]').length"),name==='starter'?0:4,at('meals'));await fits('#remind-test','reminders, all off');
+ await press('[data-reminders] input[type=checkbox]');await quiet();await fits('#remind-test','reminders, all on');
+ await press('[data-remind=ramadan]');await quiet();await press('[data-remind=dates]');await page.until("!!document.querySelector('[data-remind-ramadan]')",at('the dates'));await fits('#remind-test','the pause for Ramadan');
+ await press('[data-remind=week]');await quiet();await fits('#remind-test','paused');if(process.env.PANDA_SHOTS)await page.shot(path.join(process.env.PANDA_SHOTS,`reminders-${name}-${language}.png`),await page.eval("(()=>{const r=document.querySelector('#remind-test').getBoundingClientRect();return {x:0,y:r.top+scrollY-10,width:innerWidth,height:r.height+20};})()"));
+ if(name==='starter')return;
+ await page.eval("PandaPush.support=()=>'ok';true");await page.eval("PandaPush.open('#/nutrition?meal=4')");
+ await page.until("(()=>{const x=document.querySelector('.eat-meal.is-next .today-choice');if(!x)return false;const r=x.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/6,r.top+r.height/2);return r.top>0&&r.bottom<innerHeight&&x.contains(hit);})()",at('the fourth meal in view, its answers in reach'));
+ assert.equal(await page.eval("[...document.querySelectorAll('.eat-meal')].findIndex(x=>x.matches('.is-next'))"),3,at('that meal'));assert.equal(await page.eval("!!document.querySelector('.is-next .eat-next').checkVisibility()"),true);await fits('#main','Eat after a reminder');if(process.env.PANDA_SHOTS)await page.shot(path.join(process.env.PANDA_SHOTS,`eat-${name}-${language}.png`));
+ await tap(page,'.is-next [data-value=followed]');await page.until("!document.querySelector('.is-next .eat-next').checkVisibility()",at('answered: no longer the next one'));
+}
+
 async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const s=await stage({PGlite,bootstrap,migrations,root},html,{data,route});
  assert(s,'The phone check needs Google Chrome or Microsoft Edge. Install one, or set PANDA_BROWSER to a Chromium-based browser.');
@@ -255,10 +272,11 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     if(address.includes('peer='))await page.until("!!document.querySelector('[data-chat-form]')&&!document.querySelector('[data-chat-form]').hidden",at('the conversation opens'));
     if(address==='#/today')await page.until("(()=>{const r=document.querySelector('[data-today-root]').getBoundingClientRect();return r.top<innerHeight&&r.bottom>0;})()",at('the Today card is on screen'));
    }
+   await clear();await s.run(()=>s.db.query('delete from panda_private.reminder_settings where client_id=$1',[uid]));await remind(page,name,language,at);
    await page.close();await first(name,language,at,s,uid);
   }));
   // The portal was closed: the notification opens a new window with ?open=.
-  for(const [address,want] of [['#/checkins','checkins'],['#/today','dashboard'],['#/messages?peer='+COACH,'messages']]){
+  for(const [address,want] of [['#/checkins','checkins'],['#/nutrition?meal=2','nutrition'],['#/today','dashboard'],['#/messages?peer='+COACH,'messages']]){
    const page=await s.open('en',{...phone(E,'?open='+encodeURIComponent(address)),ready:`!!window.PandaPortal&&PandaPortal.getRoute()==='${want}'&&!!document.querySelector('#main h1')&&PandaServices.online`});await page.close();
   }
   {const page=await s.open('en',phone(E)),AR=await page.eval('PandaTabs.AR'),guide=fs.readFileSync(path.join(root,'docs/DEPLOY.md'),'utf8');for(const [en,ar] of Object.entries(AR))assert(guide.includes(`"${en}" → \`${ar}\``),'Not on the DRAFT list in DEPLOY.md: '+en);await page.close();}

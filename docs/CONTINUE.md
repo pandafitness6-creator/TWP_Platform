@@ -35,7 +35,7 @@ An online bodybuilding coach (Coach Panda). Two systems:
 **Left to build with Claude: only the backup (Prompt 7) and the full guide (Prompt 8).** The rest is the list "By hand" in section 3.
 
 ### Live on production
-- **Portal: everything up to migration 053.** Checked on 1 January: production serves the same app files as dev. The database itself was not looked at; the next `db:push:prod` shows it, because its dry run must list only 054
+- **Portal: everything up to migration 053.** Checked on 1 January: production serves the same app files as dev. The database itself was not looked at; the next `db:push:prod` shows it, because its dry run must list only what is missing there: 055, and 054 if that is not there yet
 - Today screen, health log, reminders, the coach's overview and client pages, the simpler portal for clients and coach, the short weekly check-in, the time zone from the client's device
 - View as client, and "History of access" with the coach's corrections. These two have no switch
 - Private photo storage, "Delete client and all data" (keeps invoices), phone and laptop notifications, "Stay signed in", sign out per device, small image files
@@ -58,7 +58,16 @@ All five were off on 31 December, on both sides. The switches on production were
 | 5. The 14-day rule | Access starts 14 days after the payment without a password | **A lawyer approves the texts** |
 
 ### On dev, waiting for the owner's OK
-Branch `fix/small-things`, not merged, not on production:
+Branch `feat/meal-reminders`, not merged, not on production. **Meal reminders (migration 055)**, steps in `docs/DEPLOY.md`, section 4g:
+- Pro and Elite with a nutrition plan. Off by default. The client picks the meals and the times; the times of the plan are suggested
+- Sent at meal time, only while that meal is not logged: "Time for your next meal. Your plan is ready." A tap opens Eat with that meal marked, ready to log
+- At most 3 a day, apart from the 2 of the other reminders. A meal and another reminder within 30 minutes: only one is sent, and the check-in goes first
+- "Pause for Ramadan" has its own button. It stops all reminders between two dates that the client can change
+- Tested on dev on 1 January with real notifications: `npm run test:live:reminders:dev`, 9 of 9. Not tried on a real iPhone or Android phone
+- Still open: a native speaker checks the new Arabic (DRAFT list in `docs/DEPLOY.md`)
+- Release: merge and push `main`, then `npm run db:push:prod`, then `npm run deploy:prod`. The database goes first
+
+On `main` since 1 January; whether production has it was not checked:
 - The question for the project ref no longer takes an old Enter as the answer, and asks again up to 3 times. `db:push` says when there is nothing to apply
 - Foods and Invoices are cards on a phone
 - Migration 054: the coach's sentences in plan and supplement notes, and hidden articles, are no longer sent to a client's browser
@@ -136,7 +145,6 @@ Portal prompts must run one after another, not at the same time. A website promp
 
 ### Later ideas
 - Coach can reset his own password safely (email link + authenticator code)
-- Meal reminders (off by default, never "you missed a meal"). The weekly check-in reminder is part of Part B
 - Mobile app, only when clients ask for it. Decided 28 December: for now clients add the portal to their Home Screen
 
 ### Not code, but needed

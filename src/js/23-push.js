@@ -10,10 +10,10 @@ const eventsOf=role=>EVENTS[role].filter(([k])=>k!=='update'||PandaCloud.healthO
 const nav=window.navigator,key=()=>PandaCloud.settings.vapidPublicKey;
 let state={on:false,events:[],busy:false,error:'',note:''},synced='',target='';
 // A tap opened the portal in a new window: /?open=#/page. Kept until the portal is on screen, also through a sign-in.
-const valid=url=>/^#\/[a-z-]*(\?peer=[0-9a-f-]{36})?$/.test(url||'');
+const valid=url=>/^#\/[a-z-]*(\?(peer=[0-9a-f-]{36}|meal=\d{1,2}))?$/.test(url||'');
 {const q=new URLSearchParams(location.search);if(q.has('open')){if(valid(q.get('open')))target=q.get('open');history.replaceState(null,'',location.pathname+location.hash);}}
-// #/today is a reminder: Home, at the Today card (25-today.js).
-const place=url=>{if(url!=='#/today')return url;window.PandaToday?.show();return '#/dashboard';};
+// #/today is a reminder: Home, at the Today card (25-today.js). ?meal=2 is one too: Eat, at the second meal of today's menu.
+const place=url=>{const meal=/^#\/nutrition\?meal=(\d+)$/.exec(url);if(meal){window.PandaPortal?.showMeal(Number(meal[1]));return '#/nutrition';}if(url!=='#/today')return url;window.PandaToday?.show();return '#/dashboard';};
 function take(){const url=target;target='';return place(url);}
 async function open(url){
  if(!valid(url))return;

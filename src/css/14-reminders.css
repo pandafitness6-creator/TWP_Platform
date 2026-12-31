@@ -15,6 +15,11 @@
 .remind-time .field>span:first-child { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 .remind-time select { min-height:44px; }
 .remind-pause { margin-top:var(--space-5); }
+.remind-ramadan h4 { display:flex; align-items:center; gap:var(--space-2); }
+.remind-ramadan h4 .icon { flex:none; width:18px; height:18px; color:var(--green); }
+.remind-ramadan p { margin:0; }
+.remind-dates { grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:var(--space-3); }
+.remind-dates .btn { grid-column:1/-1; }
 .remind-pause .actions { margin:var(--space-3) 0; }
 .remind-until { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:var(--space-2) var(--space-3); }
 .remind-until .form-error { grid-column:1/-1; margin:0; }

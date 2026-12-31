@@ -192,9 +192,9 @@ async function handler(root,pass){
  pass('Reminder texts are friendly and name nothing about health, food or progress; a reminder expires at the push service within the hour, and is not repeated when it may have arrived');
 }
 
-// The page, signed in against the real database. The browser's notification parts are stand-ins.
-async function ui({PGlite,bootstrap,migrations,root},html,pass){
- const db=await install(PGlite,bootstrap,migrations);await setup(db);const windows=[],key=crypto.createECDH('prime256v1');key.generateKeys();
+// The page, signed in against the real database. The browser's notification parts are stand-ins. Also for tests/meal-reminders.cjs.
+function phones(db,html){
+ const windows=[],key=crypto.createECDH('prime256v1');key.generateKeys();
  const page=html.replace(/window\.PANDA_CONFIG\s*=\s*\{[\s\S]*?\};/,()=>`window.PANDA_CONFIG = ${JSON.stringify({mode:'online',supabaseUrl:'https://test.supabase.co',publishableKey:'sb_publishable_test',authDomain:'accounts.panda.invalid',vapidPublicKey:key.getPublicKey('base64url')})};`);
  async function open(uid,login,{on=true,push=true}={}){
   const t=portal(page),route=backend(db,[],uid),net={mode:'ok',asked:[]};await tick(150);let sub=null;
@@ -209,7 +209,11 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    change:(q,v)=>{const el=t.$(q);assert(el,q);if(el.type==='checkbox')el.checked=v;else el.value=v;el.dispatchEvent(new t.w.Event('change',{bubbles:true}));},
    settings:async()=>{t.w.location.hash='#/settings';await until(()=>t.$('[data-push-panel]'),'settings');}});windows.push(t);return t;
  }
- const calls=(t,name)=>t.net.asked.filter(x=>x.endsWith('/'+name)).length,row=k=>`[data-remind-row="${k}"]`;
+ return {open,windows};
+}
+const calls=(t,name)=>t.net.asked.filter(x=>x.endsWith('/'+name)).length,row=k=>`[data-remind-row="${k}"]`;
+async function ui({PGlite,bootstrap,migrations,root},html,pass){
+ const db=await install(PGlite,bootstrap,migrations);await setup(db);const {open,windows}=phones(db,html);
  try{
   // Home: no offer on the first day, one after it, and no extra request.
   const e1=await open(E,'client.e');await until(()=>e1.$('.today-ring'),'the card');assert(!e1.$('.remind-offer'));
@@ -219,7 +223,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('Home offers reminders after the first logged day without asking the server for more; "No thanks" ends it for good and switches nothing on');
 
   // Settings.
-  await e1.settings();await until(()=>e1.$('[data-remind-row]'),'reminders');assert.deepEqual(e1.all('[data-remind-row]').map(x=>x.dataset.remindRow),KINDS);assert(e1.all('[data-remind-kind]').every(x=>!x.checked));assert(!e1.$('[data-remind-time]')&&!e1.$('[data-remind="day"]'));
+  await e1.settings();await until(()=>e1.$('[data-remind-row]'),'reminders');assert.deepEqual(e1.all('[data-remind-row]').map(x=>x.dataset.remindRow).filter(x=>!x.startsWith('meal-')),KINDS);assert(e1.all('[data-remind-kind]').every(x=>!x.checked));assert(!e1.$('[data-remind-time]')&&!e1.$('[data-remind="day"]'));
   e1.$(row('steps')+' input').focus();e1.change('[data-remind-kind="steps"]',true);assert.equal(e1.$('[data-remind-time="steps"]').value,'17:00','shown at once');assert.equal(e1.w.document.activeElement.dataset.remindKind,'steps','the focus stays');
   await until(()=>/Saved/.test(e1.text()),'saved');assert.equal((await read(db,E)).times.steps,'17:00');assert.deepEqual([...e1.$('[data-remind-time="steps"]').options].map(x=>x.value).filter((x,i,a)=>i===0||i===a.length-1),['07:00','21:30']);
   e1.change('[data-remind-time="steps"]','18:30');e1.change('[data-remind-kind="checkin"]',true);await until(()=>calls(e1,'panda_reminders_save')===4,'both saved');await tick(80);let r=await read(db,E);assert.deepEqual([r.times.steps,r.times.checkin],['18:30','10:00']);
@@ -259,4 +263,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('Without migration 044 Settings shows notifications without reminders');
  }finally{await tick(250);for(const x of windows)x.close?.();await db.close();}
 }
-module.exports={sql,ui};
+module.exports={sql,ui,helpers:{n,set,read,save,refused,choose,zone,left,moments,device,take,done,daytime,phones,calls,row}};

@@ -125,6 +125,12 @@ button.tab-row { width:100%; border-width:1px 0 0; background:none; font:inherit
 .eat-open small { font-size:.9375rem; color:var(--muted); }
 .eat-open>.icon { flex:none; width:20px; height:20px; color:var(--muted); }
 .eat-meal .today-piece:not(:empty) { margin-top:var(--space-3); }
+/* The meal a reminder was about: marked until it has an answer. */
+.eat-meal.is-next { outline:0; scroll-margin-block:96px; }
+.eat-meal.is-next:not(:has([aria-pressed=true])) { margin-inline:calc(var(--space-3)*-1); padding-inline:var(--space-3); border-radius:var(--radius-small); box-shadow:inset 0 0 0 2px var(--green); }
+.eat-next { display:flex; align-items:center; gap:var(--space-2); margin:0 0 var(--space-2); font-size:.9375rem; font-weight:700; color:var(--green); }
+.eat-next .icon { flex:none; width:18px; height:18px; }
+.eat-meal:has([aria-pressed=true]) .eat-next { display:none; }
 .tab-photo .guide-mark~*,.eat-photo .guide-mark~* { display:none; }
 @media (min-width:640px) { .moved-note .btn { width:auto; } }
 /* The short message after saving: above the tabs, and never in the way of a finger. */

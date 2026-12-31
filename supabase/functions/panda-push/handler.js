@@ -1,4 +1,4 @@
-// Train With Panda · panda-push: sends the notifications waiting in the queue (migrations 039 and 044).
+// Train With Panda · panda-push: sends the notifications waiting in the queue (migrations 039, 044 and 055).
 // Plain JavaScript so the same module runs in Deno and in the Node test suite (tests/push.cjs).
 //
 // Called by pg_cron through pg_net, only when something is due, with the random key kept in Vault in the
@@ -25,6 +25,8 @@ export const TEXT = {
  'client.reminder.steps': {en: 'Time for some fresh air? Your day has room for it.', ar: 'ما رأيك ببعض الهواء النقي؟ في يومك متسع لذلك.'},
  'client.reminder.log': {en: 'Got a minute? Your Today card is ready for you.', ar: 'هل لديك دقيقة؟ بطاقة اليوم جاهزة لك.'},
  'client.reminder.checkin': {en: 'It is your check-in day. Your coach looks forward to hearing from you.', ar: 'اليوم موعد متابعتك. مدربك يتطلع إلى سماع أخبارك.'},
+ // At a meal time the client chose (migration 055). The database says "meal" and never which one.
+ 'client.reminder.meal': {en: 'Time for your next meal. Your plan is ready.', ar: 'حان وقت وجبتك التالية. خطتك جاهزة.'},
  // After two quiet days, once (migration 045).
  'client.reminder.nudge': {en: 'Hello from Panda. Your Today card is here whenever you are ready.', ar: 'تحية من باندا. بطاقة اليوم هنا متى أردت.'}
 };
