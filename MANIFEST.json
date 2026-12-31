@@ -87,6 +87,171 @@
       "sha256": "8c182785f7d9a8b303376fc85c5d8ec9288966b30a2c14434a1c0f95fbc844da"
     },
     {
+      "path": "docs/handbook/.gitignore",
+      "bytes": 23,
+      "sha256": "3088b1428363e879bff846ddab4258f88afcbdb7f786d4644693ccf58354c1a4"
+    },
+    {
+      "path": "docs/handbook/content/coverage.txt",
+      "bytes": 7983,
+      "sha256": "a6b381bceb23d58362db4cce4389169eca77d8183d6678e3f49588d39407ca84"
+    },
+    {
+      "path": "docs/handbook/content/edition.txt",
+      "bytes": 26,
+      "sha256": "8832ca4b8721727f8c45ac7ef83c1e28a07d65c6853f2392592f02f1156b4902"
+    },
+    {
+      "path": "docs/handbook/content/style.css",
+      "bytes": 5701,
+      "sha256": "998636a909c45af2c3ff281a0000f582daa4ef0a55e741bfeb83a1ec5304da3a"
+    },
+    {
+      "path": "docs/handbook/README.md",
+      "bytes": 2545,
+      "sha256": "99ed1b772fa5176b0e46402f4113af0480d0e1841a7415e9265439667151b612"
+    },
+    {
+      "path": "docs/handbook/scripts/all.mjs",
+      "bytes": 2497,
+      "sha256": "647a2d8d3413f42a4c136f884b3f97cc7646ccb54414136baffc86af26b692c2"
+    },
+    {
+      "path": "docs/handbook/scripts/art.mjs",
+      "bytes": 3993,
+      "sha256": "798ff8bafc4b083d840d568fd1dbf55650769b89b1aef6db213cdfadc00312bc"
+    },
+    {
+      "path": "docs/handbook/scripts/build.mjs",
+      "bytes": 15242,
+      "sha256": "ef5bdff410218929e7814960636be0ddeda81b7cfb0d027401ca92709ff925a1"
+    },
+    {
+      "path": "docs/handbook/scripts/buy.mjs",
+      "bytes": 4679,
+      "sha256": "72c20375a9198587c318e5a0550b04d2caa4c655143116645a0f8ef2ae78f192"
+    },
+    {
+      "path": "docs/handbook/scripts/chrome.mjs",
+      "bytes": 3080,
+      "sha256": "f13bc832fba63a1747f719d7564a2a99e9fb8ce1d20eb386da1c33d1ed9fe46c"
+    },
+    {
+      "path": "docs/handbook/scripts/clear.mjs",
+      "bytes": 889,
+      "sha256": "96eb9fddb492931a9399dd30f336a00c2f2157af748490ab1ae1f6ee95dd8892"
+    },
+    {
+      "path": "docs/handbook/scripts/intake.mjs",
+      "bytes": 1310,
+      "sha256": "5a56da71aba7d3274bf3b357f9d2968b176bd738beae9b0cabc6cb56368f1df4"
+    },
+    {
+      "path": "docs/handbook/scripts/lib.mjs",
+      "bytes": 6902,
+      "sha256": "c0ed2994ac2d3dec224b09fdf8f0be221d72164ac45b57062231cfaca8c0440a"
+    },
+    {
+      "path": "docs/handbook/scripts/look.mjs",
+      "bytes": 1955,
+      "sha256": "7b9c916053f85bd2c33a41ff15a9cbe67fd7dcf2c3797e12906f4734b0c7bb68"
+    },
+    {
+      "path": "docs/handbook/scripts/mailbox.mjs",
+      "bytes": 2161,
+      "sha256": "cd0896b1930191cc6d26b0b10ebec6a9d4348b571c8cbdfbd57fc387a2379fd6"
+    },
+    {
+      "path": "docs/handbook/scripts/pay.mjs",
+      "bytes": 2559,
+      "sha256": "75b9ba60d8559e73db413429d0f44507f2b837fa98aec4a4e47d18edc81ee129"
+    },
+    {
+      "path": "docs/handbook/scripts/run.mjs",
+      "bytes": 1623,
+      "sha256": "7630cd1f85da2fdfd970a055aea0f49daa033c956fb3e169b45c25c35de92005"
+    },
+    {
+      "path": "docs/handbook/scripts/scenes/client.mjs",
+      "bytes": 8868,
+      "sha256": "d2c5a30b545054f9402df1183706a4a4165551cffeb1edf641c320b5690428a1"
+    },
+    {
+      "path": "docs/handbook/scripts/scenes/coach.mjs",
+      "bytes": 9589,
+      "sha256": "e01ce7b4efb63951de27b081bee985ae40832f110f63106cde62b797ef4833f3"
+    },
+    {
+      "path": "docs/handbook/scripts/scenes/coach2.mjs",
+      "bytes": 21347,
+      "sha256": "7ae823cc95c8773da06d66b949d9d3f7efd989049c953e52dfc2705e0d2437ff"
+    },
+    {
+      "path": "docs/handbook/scripts/scenes/flow1.mjs",
+      "bytes": 6830,
+      "sha256": "0406f6cd87355cc8598b8e4c9d8071675001322c844ddc512607dc57c2074ce0"
+    },
+    {
+      "path": "docs/handbook/scripts/scenes/flow2.mjs",
+      "bytes": 6940,
+      "sha256": "01a188395916269ac417296e184294d0b08512b70407af214cfda16c38c6d42c"
+    },
+    {
+      "path": "docs/handbook/scripts/scenes/flow3.mjs",
+      "bytes": 10943,
+      "sha256": "a6796c4460b3fb7f6c98ec465c86ee2b44767f9e247d186c8f6f9237ec3066e0"
+    },
+    {
+      "path": "docs/handbook/scripts/scenes/website.mjs",
+      "bytes": 20182,
+      "sha256": "6d40ab556fc2c328161ec4092c49bff2f5b6544c229f15fd470d2aeed3bbdf85"
+    },
+    {
+      "path": "docs/handbook/scripts/seed.mjs",
+      "bytes": 11392,
+      "sha256": "2caee54c202106db0bd047cbeb39c6769dbbabe0b74a96a5e27ada6d7a809e66"
+    },
+    {
+      "path": "docs/handbook/scripts/sheet.mjs",
+      "bytes": 1539,
+      "sha256": "8d73a9c30da5130b46cabfb92162304c2850faeb6ebe261ce7615ecdc70cbc4b"
+    },
+    {
+      "path": "docs/handbook/scripts/site-fill.mjs",
+      "bytes": 329,
+      "sha256": "278df6d830267e03ae52007fb918c1863e34e1746daf0d73caed918b80f26b13"
+    },
+    {
+      "path": "docs/handbook/scripts/site-router.php",
+      "bytes": 879,
+      "sha256": "5eb0ba3670e09d8af22f15904e75a76c52f24cffe12d9b03f9ec9dd33c4def14"
+    },
+    {
+      "path": "docs/handbook/scripts/site-seed.php",
+      "bytes": 7069,
+      "sha256": "c30c55948ade753ae52d409aa788b5e46819261a94ec18b170f7acafb2038a91"
+    },
+    {
+      "path": "docs/handbook/scripts/site.mjs",
+      "bytes": 8095,
+      "sha256": "b53282b74be6b81bb1d5c8a131a773feebd5787bf4c3e2a2716625446c7aed80"
+    },
+    {
+      "path": "docs/handbook/scripts/stage.mjs",
+      "bytes": 22547,
+      "sha256": "07bd0a61001325b23b1762a009638106c4d084c67cf041bd5577b4d5008b7f03"
+    },
+    {
+      "path": "docs/handbook/scripts/state.mjs",
+      "bytes": 816,
+      "sha256": "0482cbc06b001bbce7a609e9062c6df47de77969320debfb0818757f1f1af0c6"
+    },
+    {
+      "path": "docs/handbook/scripts/websign.mjs",
+      "bytes": 3705,
+      "sha256": "a91b2ee48e1a3885a7596614008369a7dc9f1165837fe820e0fd84f0b6598ea1"
+    },
+    {
       "path": "docs/PRIVACY-CHECK.json",
       "bytes": 620,
       "sha256": "7cbc84269f4a2bec40e6a256f1c01981c238c1cd4a0e4b75a87379d75090a93c"

@@ -1,0 +1,166 @@
+// Every page and action of both systems. "what => section". build.mjs stops when a section is missing.
+# Portal, coach: signing in and finding your way
+Choose the language and the pictures on a new device => coach-signin
+Sign in; stay signed in on this device => coach-signin
+Sign out => coach-signout
+Menu on a phone: tabs, bell, profile picture => coach-menu
+Menu on a laptop: sidebar, search box, bell => coach-menu
+Change the language (English, Arabic) => coach-menu
+Refresh saved data => coach-menu
+Put the portal on the Home Screen => open-both
+# Portal, coach: Overview
+The page Overview: who needs you, on track, not logging => overview
+The reasons in the list => overview-reasons
+The bell: what waits for you => overview-bell
+Orders and refunds waiting for you: decide => overview-orders
+# Portal, coach: clients
+Clients: search, chips and colours => clients
+Add a client by hand => add-client
+Copy the access details of a new client => add-client
+Client page: its parts, open and close => client-page
+Write to a client from their page => client-page
+Edit details, targets and check-in day => targets
+Busy Day targets of a client => targets
+Give or change plans => change-plans
+Supplements of one client: edit, reorder, remove, add => client-supplements
+Scores, measurements, charts and photos of a client => client-progress
+Add a measurement or a photo for a client => client-measure
+Health: see a problem, mark as seen, answer or note => client-health
+Health: add a problem for a client => client-health-add
+Intake answers: read, keep mine or use the intake => client-intake
+Intake: reopen it => client-intake
+Package, status and end date; add months => client-package
+Country and time zone of a client => client-package
+History of access: add days => access-history
+History of access: change the last day => access-history
+History of access: undo the last change => access-history
+History of access: switch now to the next package => flow-renew
+History of access: when access starts by itself => flow-emails
+Private notes => private-notes
+Recovery email of a client => client-login
+Issue a new start password => client-login
+See the portal as this client => view-as
+Pause a client and start again => flow-leaves
+Archive a client => flow-leaves
+Delete a client and all data => flow-leaves
+# Portal, coach: messages and check-ins
+Messages: read and answer => messages
+Messages: older messages => messages
+Check-ins to review: open, reply, mark as reviewed => reviews
+Private note on a check-in => reviews
+# Portal, coach: plans
+Plans: the page with all kinds of plans => plans
+Training plan: make a new one => plan-training
+Training plan: days, exercises, warm-up, order, remove => plan-training-days
+Change, duplicate, take back or publish a plan => plan-cards
+Earlier versions of a plan => plan-cards
+Cardio plan => plan-cardio
+Nutrition plan: targets, meals, foods, recipes => plan-nutrition
+Supplement templates: make, change, copy, publish, give to a client => plan-supplements
+Calorie calculator: calculate and use the result => calculator
+# Portal, coach: library
+Exercises: search, filters, muscle map, favourites => lib-exercises
+Exercises: hide and show again => lib-exercises
+Exercises: add or change one => lib-exercise-edit
+Cardio exercises => lib-exercises
+Recipes: search and categories => lib-recipes
+Recipes: give to clients, add to a meal plan, take back => lib-recipe-assign
+Recipes: add or change one => lib-recipe-edit
+Foods: search, add, change => lib-foods
+Guides and content: articles, add, change, publish => lib-articles
+Strategy sections, reader view, roadmap => lib-strategy
+Supplement references => lib-references
+# Portal, coach: business and account
+Packages: create, change, archive => packages
+Invoices: create, change, print or save as PDF => invoices
+Contact details for clients => contact-details
+Settings: your experience, account, saved data, time zone => coach-settings
+Settings: notifications of the coach => coach-notifications
+Change your own password => coach-password
+# Portal, client
+What each package shows => client-packages
+First sign-in with the setup link => client-first
+First sign-in with a start password => client-first
+Intake questions: save, go on, send => client-intake-form
+First-week card => client-first
+Today: tick meals, training, steps and habits => client-today
+Today: sleep, energy, water and more => client-today
+Busy Day, yesterday, undo => client-busy
+Train: today's workout, log sets, week, print => client-train
+Effort guide => client-train
+Cardio => client-cardio
+Exercise guides => client-guides-ex
+Eat: meals, food details, swaps, grocery list => client-eat
+Recipes => client-recipes
+Supplements => client-supps
+Progress: weight, photos, measurements => client-progress-tab
+Daily records: steps, water, sleep => client-records
+Coach: write a message => client-chat
+Weekly check-in and the answer => client-checkin
+Report a problem, update, resolve => client-health-log
+Guides to read => client-reading
+Profile, roadmap, package, contact => client-profile
+Reminders, meal reminders, pauses, Ramadan => client-reminders
+Notifications on and off => client-notifications
+Language, pictures, password, sign out, data export => client-settings
+Access ends soon, has ended, is paused => client-ended
+# Website: signing in and security
+Sign in with password and code => web-signin
+First sign-in: set up the code app, recovery codes => web-2fa
+Forgot the admin password => web-password
+Security page: new recovery codes => web-security
+Login history => web-logs
+Activity log => web-logs
+Dashboard, menu and alerts => web-dashboard
+Sign out => web-dashboard
+# Website: orders
+Orders: list, filter, search => web-orders
+One order: items, status, customer => web-order
+Coaching portal box: send a new setup link => web-order-portal
+Coaching portal box: retry now, mark resolved, start now => web-order-portal
+Downloads: resend, new link, revoke, allow again, reset count => web-downloads
+Refund in Stripe, full and partial => web-refund
+Disputes => web-dispute
+# Website: what you sell
+Prices of Starter, Pro and Elite; publish a duration => web-prices
+Texts, modules, badge and picture of a coaching tier => web-tier
+Module texts => web-modules
+Coaching portal mapping => web-mapping
+Packages outside the three tiers => web-packages
+Products: add, change, hide, delete, order => web-products
+# Website: what visitors read
+Transformations: add, change, publish, delete => web-results
+Blog posts: write, publish, schedule, change, delete => web-blog
+Blog categories => web-categories
+Pages: terms, privacy, refund policy => web-pages
+How It Works: steps and questions => web-how
+# Website: people who write to you
+Enquiries: read, reply, status, notes, delete => web-enquiries
+Meeting requests: confirm, change, cancel, status, delete => web-meetings
+# Website: settings
+Notifications: where alerts go => web-set-alerts
+Contact details, social links, announcement bar, author => web-set-contact
+Shop, coaching portal, portal emails, renewals and refunds => web-set-portal
+Enquiries and meetings, counters, home page numbers => web-set-inbox
+Currencies: symbol, on or off, order, add, delete => web-currencies
+All emails that the website sends => web-emails
+# Flows
+A client buys on the website => flow-buy
+The coach adds a client by hand => flow-add
+The first week => flow-first-week
+A normal day => flow-day
+The weekly check-in => flow-checkin
+Renewal, package change and refund => flow-renew
+Emails before access ends and the 14-day start rule => flow-emails
+A client leaves => flow-leaves
+# When something goes wrong
+A client got no email => help-email
+A client forgot the password => help-forgot
+You forgot your own password => help-coach-password
+Wrong end date => help-date
+No notifications => help-push
+A client cannot sign in => help-signin
+Paid, but no account => help-paid
+Something is not saved or looks old => help-save
+Who to contact => help-contact
+Daily and weekly checklist to print => checklist
