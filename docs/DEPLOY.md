@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 48 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 49 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 48 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 49 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -370,6 +370,16 @@ Migration 048, for clients whose package includes check-ins (Elite). No key, sch
 
 **Live test on dev (`npm run test:live:checkin:dev`).** Never on production. Same needs as the Today screen's live test. It creates a temporary coach and two clients, checks the time zone at the first sign-in and when travelling, fills in half a check-in, finds it again in another browser, sends it, answers it as the coach, checks what the database saved, and removes everything again. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
 
+## 4l. View as client
+
+Migration 049. No key, schedule or switch.
+
+On a client's page, "View as client" shows the coach that client's own pages.
+
+- **Clearly marked:** a bar with "You are viewing the portal of ..." stays at the top of every page, with "Back to coach".
+- **Read-only:** the buttons that add, change or remove something are hidden, and the portal refuses every save, upload and health-log change while the view is open. To change a measurement or a photo, the coach uses the client's page (Measurements, Photos).
+- **Logged:** each view is written down before it opens (who, which client, when). If that fails, the view does not open. The coach sees the newest 20 on the client's page, under "Viewed as this client". The client does not see the log.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -500,6 +510,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 **Updating to the intake's own answers (migration 046).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-accounts` function, which now accepts a new client without age, height and weight). Database first: without the migration a client cannot save step 1 of the intake in the new app. The older app keeps working with the migration in place. It changes two functions of 023 (`validate_client_intake`, `guard_client_intake`), adds two, and changes no table and no existing row. It stops with "review migration 046" and changes nothing if 025, 026 or 032 is missing. After any re-run of 023, re-run 025, 026, 032 and then 046. Safe to re-run.
 
 **Updating to the short check-in (migration 048).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. Database first: without the migration the new form cannot be sent. The older app keeps working with the migration in place, so a client with an old page open can still send the old form. It adds two functions (`panda_private.checkin_numbers`, `public.panda_checkin_week`) and `panda_private.validate_checkin`, patches `panda_save()`, and changes no table and no existing record. It stops with "review migration 048" and changes nothing if 043 is missing. After any re-run of a migration that replaces `panda_save()`, re-run 048. Safe to re-run.
+
+**Updating to the log of "View as client" (migration 049).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. Database first: without the migration "View as client" does not open in the new app. The older app keeps working with the migration in place, but does not write the log. It adds one table (`panda_private.client_views`) and two functions, and changes nothing that exists. Safe to re-run.
 
 **Updating to the time zone from the client's device (migration 047).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration asks nothing. It adds two columns to `panda_accounts` and one function, patches `sync_client_access()` of 022, and changes no existing row. It stops with "review migration 047" and changes nothing if 022 is missing. After any re-run of 022, re-run 047. Safe to re-run.
 
@@ -845,6 +857,16 @@ How it works from then on:
   - "Health and intake" → `الصحة والاستبيان`
   - "Contact, messages, invoices and login" → `التواصل والرسائل والفواتير وتسجيل الدخول`
   - "Only you see these" → `أنت وحدك تراها`
+  - "You are viewing the portal of" → `أنت تعرض بوابة`
+  - "You can look at everything. Nothing can be changed here." → `يمكنك رؤية كل شيء. لا يمكن تغيير أي شيء هنا.`
+  - "Back to coach" → `العودة إلى المدرب`
+  - "Add a measurement" → `إضافة قياس`
+  - "Add a photo" → `إضافة صورة`
+  - "Viewed as this client" → `مرات عرض البوابة كهذا العميل`
+  - "Not opened yet." → `لم تُفتح بعد.`
+  - "When" → `متى`
+  - "Who" → `من`
+  - "Only you see this list." → `أنت وحدك ترى هذه القائمة.`
   - "Last check-in" → `آخر متابعة`
   - "No plan yet" → `لا توجد خطة بعد`
   - "Edit profile" → `تعديل الملف`

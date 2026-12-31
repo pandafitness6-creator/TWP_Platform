@@ -34,7 +34,7 @@ function backend(db,saves,user=ids.coach,{zone=false}={}){
    return [200,(await coach(()=>db.query('select kind,id,owner_id,data,revision::int revision from panda_records where ($3=\'\' or ($3=\'neq.activity\' and kind<>\'activity\') or ($3=\'eq.activity\' and kind=\'activity\')) and ($4=\'\' or \'eq.\'||owner_id=$4) order by kind,id limit $1 offset $2',[limit,offset,kind,own]))).rows];}
   if(p==='/rest/v1/panda_events'||p.startsWith('/rest/v1/rpc/panda_chat_'))return [200,[]];
   // The health log (migration 040), the Today card (043), reminders (044), the overview (045) and the recovery email (037): the real functions.
-  if(/^\/rest\/v1\/rpc\/panda_(health_|today|reminders|overview$|client_scores$|client_plans$|recovery_email$|checkin_week$)/.test(p)||zone&&p.endsWith('/panda_device_timezone')){const k=Object.keys(body||{});
+  if(/^\/rest\/v1\/rpc\/panda_(health_|today|reminders|overview$|client_scores$|client_plans$|client_views$|view_open$|recovery_email$|checkin_week$)/.test(p)||zone&&p.endsWith('/panda_device_timezone')){const k=Object.keys(body||{});
    try{return [200,(await coach(()=>one(db,`select ${p.split('/').pop()}(${k.map((x,i)=>x+'=>$'+(i+1)).join(',')}) r`,k.map(x=>body[x]&&typeof body[x]==='object'?JSON.stringify(body[x]):body[x])))).r];}
    catch(e){return [e.code==='42501'?403:400,{code:e.code,message:e.message}];}}
   if(p==='/rest/v1/rpc/panda_access_status')return [200,(await coach(()=>one(db,'select panda_access_status() s'))).s];

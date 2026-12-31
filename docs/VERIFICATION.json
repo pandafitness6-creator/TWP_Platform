@@ -1,7 +1,7 @@
 {
   "date": "2026-10-02",
   "checks": [
-    "All 48 migrations install into a fresh PostgreSQL test database",
+    "All 49 migrations install into a fresh PostgreSQL test database",
     "No customer or coach accounts seeded",
     "All three v0.9.16 training articles seeded",
     "RLS enabled; anonymous record reads denied",
@@ -213,6 +213,7 @@
     "Migration 048 stops without 043, changes no record and re-runs; the numbers of a week are for signed-in accounts only",
     "The short check-in holds only how the client feels, a note, and which photos and weight belong to it; the coach can answer but not change it, there is one a week, and the first form is still accepted with its own rules",
     "The numbers of a week come from the daily log: meals of those answered, supplements of the days they were ticked, steps of the days with steps, workouts done of planned; what nobody logged is marked as such, never 0%, and only the client and the coach can read them",
+    "Migration 049: each time the coach opens the portal as a client is logged with who, whom and when; only the coach can add to the log or read it, a client is never told, and the log goes with the account",
     "Latest source initializes without JS runtime errors and without a backend connection",
     "Expiry rules in the browser: 7/3/1-day tiers, wording, zone labels, and end instants identical to Postgres in every tested zone (DST included)",
     "Expired login shows the expired message with the coach support contact and leaves no session behind",
@@ -374,7 +375,11 @@
     "Weight and photos are saved once: the weight goes into today's measurement and leaves the rest of it, a photo is in Progress at once, and the check-in only points at them; earlier check-ins stay readable in full",
     "A draft that was started in the first form is not lost: its answers are in the note, its weight in the weight",
     "The check-in is in Arabic (DRAFT, every string listed in DEPLOY.md); on a phone of 360 and 390 px every text is at least 14 px and every button 48 px, and nothing is wider than the screen",
-    "The coach reads a check-in on one page: this week next to last week, the photos side by side, health changes and what the client wrote; after the reply the next one that is waiting opens, and the client sees the reply but never the private note"
+    "The coach reads a check-in on one page: this week next to last week, the photos side by side, health changes and what the client wrote; after the reply the next one that is waiting opens, and the client sees the reply but never the private note",
+    "In a real browser, on a phone and a laptop, in English and Arabic: the bar and \"Back to coach\" stay in view and can be pressed wherever the page is scrolled",
+    "\"See the portal as this client\" opens only after its log entry is saved; a refresh adds no second entry",
+    "While viewing, the bar with the client's name and \"Back to coach\" is on every page in English and Arabic; the buttons that change something are not shown, and every save, upload, health entry and daily tick is refused before anything is sent",
+    "The page of one client has \"Add a measurement\", \"Add a photo\", Edit and Remove for that client, whoever was viewed last, and the list of the coach's own views"
   ],
   "limits": [
     "No live deployment performed",

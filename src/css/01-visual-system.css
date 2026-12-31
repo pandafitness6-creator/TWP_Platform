@@ -482,8 +482,15 @@ dialog::backdrop { background:#020505b8; backdrop-filter:blur(3px); }
 .sync-state { display:inline-flex; align-items:center; gap:8px; font-size:13px; color:var(--muted); }
 .sync-state[data-state="error"] { color:var(--danger); }
 .sync-state[data-state="saved"] { color:var(--success); }
-.coach-preview-bar { position:relative; z-index:5; isolation:isolate; display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3); padding:var(--space-4); margin-bottom:var(--space-5); border:1px solid var(--line); border-radius:var(--radius); background:var(--surface-2); font-size:14px; }
-.coach-preview-bar .text-link { margin-left:auto; min-height:44px; }
+/* The coach looks at a client's portal: the bar stays in view, and whatever would change something is not shown (the save
+   itself is refused in 16-cloud.js). */
+.coach-preview-bar { position:sticky; top:0; z-index:20; display:flex; flex-wrap:nowrap; align-items:center; gap:var(--space-3); padding:var(--space-3) var(--space-4); margin-bottom:var(--space-5); border:2px solid var(--warning); border-radius:var(--radius); background:var(--surface-2); font-size:1rem; }
+.coach-preview-bar p { flex:1; min-width:0; margin:0; line-height:1.4; }
+.coach-preview-bar small { display:block; font-size:.875rem; color:var(--muted); }
+.coach-preview-bar .icon { flex:none; width:24px; height:24px; color:var(--warning); }
+.coach-preview-bar .btn { flex:none; min-height:48px; font-size:1rem; }
+@media (max-width:640px) { .coach-preview-bar { padding:var(--space-2) var(--space-3); } .coach-preview-bar small { display:none; } }
+body.is-viewing :is([data-action=weight-entry],[data-action=photo],[data-action=measurement],[data-action=delete-record],[data-action=activity-entry],[data-action=day-extra],[data-action=water-entry],[data-action=favorite],[data-action=article-read],[data-action=client-edit],[data-action=first-skip]) { display:none!important; }
 /* Coaching week: a real schedule, distinct from workout completion. */
 .coaching-week { display:flex; flex-direction:column; container-type:inline-size; }
 .week-intro { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); margin-bottom:var(--space-5); }

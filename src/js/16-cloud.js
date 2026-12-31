@@ -131,6 +131,7 @@ function storageMessage(code,data){
 }
 async function storage(method,path,{json,blob}={}){
  if(mode==='demo'||!connected)throw Error('Photos are available in your coaching portal.');
+ if(blob)notViewing();
  await validSession();
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),blob?60000:20000);
  const headers={apikey:config.publishableKey,Authorization:'Bearer '+session.access_token,...(json!==undefined?{'Content-Type':'application/json'}:{}),...(blob?{'Content-Type':blob.type||'image/jpeg','x-upsert':'false','cache-control':'max-age=31536000'}:{})};
@@ -154,6 +155,11 @@ async function list(table,filter=''){
 // The daily activity of every client is by far the most rows, and the coach's pages do not show it: the scores come from
 // the database (25-overview.js). The coach's browser holds it only for the client whose portal is being previewed.
 const previewed=()=>{const p=connected&&PandaServices.online?PandaServices.preferences():null;return p?.role==='client'?p.client_id:'';};
+// "View as client" only shows: every way this browser saves something for a client stops here while it is open, whatever
+// button led to it. The view itself is logged first (migration 049); without the log it does not open.
+const viewing=()=>account?.role==='coach'&&!!previewed();
+const VIEW_ONLY='You are only viewing. Go back to the coach pages to make a change.';
+const notViewing=()=>{if(viewing())throw Error(VIEW_ONLY);};
 const activityFilter=id=>'&kind=eq.activity'+(id==='all'?'':'&owner_id=eq.'+encodeURIComponent(id));
 async function records(){
  if(account.role!=='coach')return list('panda_records');
@@ -383,7 +389,8 @@ async function commit(before,after,label){
  for(const [id,rec]of a)if(!b.has(id))changes.push({...rec,data:null,revision:revisions.get(id)||0});
  // A preview opens: load that client's activity. Only now, when the changes are known: rows that arrive are put in the
  // state `before` points to, and would otherwise look like rows this save deletes.
- if(account.role==='coach'&&after.preferences.role==='client'&&after.preferences.client_id!==previewed()){await openActivity(after.preferences.client_id);if(busy)throw Error('A save is already in progress. Please wait.');}
+ if(account.role==='coach'&&before.preferences.role==='client'&&changes.length)throw Error(VIEW_ONLY);
+ if(account.role==='coach'&&after.preferences.role==='client'&&after.preferences.client_id!==previewed()){await api('/rest/v1/rpc/panda_view_open',{method:'POST',body:{p_client:after.preferences.client_id}});await openActivity(after.preferences.client_id);if(busy)throw Error('A save is already in progress. Please wait.');}
  if(before.preferences.reduced_motion!==after.preferences.reduced_motion)try{localStorage.setItem('panda:reduced-motion',String(after.preferences.reduced_motion));}catch{}
  if(!changes.length)return;
  // client_intake after clients: at submission the intake trigger copies the profile into submitted_profile,
@@ -513,6 +520,7 @@ const healthOn=()=>connected&&access?.health_log===true;
 const healthCommands=new Set(['log','board','report','update','resolve','return','mistake','seen','note']);
 async function healthRPC(command,args={}){
  if(!connected||!healthCommands.has(command))throw Error('Sign in before opening the health log.');
+ if(!['log','board'].includes(command))notViewing();
  try{return await api('/rest/v1/rpc/panda_health_'+command,{method:'POST',body:args});}
  catch(err){if(err.code==='PHOFF'&&access){access={...access,health_log:false};window.dispatchEvent(new CustomEvent('panda:health'));}throw err;}
 }
@@ -520,6 +528,7 @@ async function healthRPC(command,args={}){
 // the server; its new copy and revision replace this browser's, so the Activity and Nutrition pages stay in step.
 async function todayRPC(command,args){
  if(!session||!account||account.must_change_password||!['load','save'].includes(command))throw Error('Please sign in.');
+ if(command==='save')notViewing();
  const who=account.user_id;
  if(command==='load')return api('/rest/v1/rpc/panda_today',{method:'POST',body:args});
  const answer=await api('/rest/v1/rpc/panda_today_save',{method:'POST',body:args,keepalive:true});
@@ -538,10 +547,10 @@ async function checkinWeek(client,day){
 }
 // The coach's overview and client pages (migration 045, 25-overview.js and 25-client.js). Read only.
 async function overviewRPC(command,args={}){
- if(!connected||account?.role!=='coach'||!['overview','client_scores','client_plans'].includes(command))throw Error('Coach access required.');
+ if(!connected||account?.role!=='coach'||!['overview','client_scores','client_plans','client_views'].includes(command))throw Error('Coach access required.');
  return api('/rest/v1/rpc/panda_'+command,{method:'POST',body:args});
 }
-window.PandaCloud={chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
+window.PandaCloud={get viewing(){return viewing();},chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,zoneName,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();
