@@ -652,6 +652,7 @@ How it works from then on:
 
 **Arabic text awaiting a native speaker's check before launch.** These Arabic strings are drafts, marked DRAFT in the code. They have not been verified:
 
+- The column with the sum on Invoices (`src/js/26-portal.js`): "Amount" → `المبلغ`. It said `الكمية`, which means a quantity.
 - The weekly check-in (`AR` in `src/js/25-checkin.js`):
   - "Weekly check-in" → `المتابعة الأسبوعية`
   - "It takes about a minute." → `تستغرق نحو دقيقة.`

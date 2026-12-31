@@ -162,6 +162,21 @@ async function sizes(page,language){
   await page.eval('new Promise(done=>{addEventListener("popstate",()=>done(true),{once:true});setTimeout(()=>done(true),400);PandaUI.close();})');
  }
 }
+// Foods, Check-ins and Invoices are cards on a small screen: nothing scrolls sideways at any width, every value stands under
+// its column's name in the reader's language, and the search still hides what does not match.
+async function cards(page,language){
+ for(const route of ['foods','reviews','invoices']){
+  await page.go(route);for(const width of [360,390,480,600,768,900,960,961,1024])await page.size(width).then(async()=>assert.deepEqual(await page.inspect('#main','.table-wrap'),[],`${route}, ${language}, ${width} px`));
+  if(route==='reviews'){assert.deepEqual(await page.eval("[document.querySelectorAll('#main table').length,document.querySelectorAll('#main [data-checkin-row]').length>1]"),[0,true]);continue;}
+  const read=()=>page.eval("(()=>{const row=document.querySelector('#main .table-cards tbody tr');return {head:document.querySelector('#main .table-cards thead').checkVisibility(),row:getComputedStyle(row).display,names:[...document.querySelectorAll('#main .table-cards th')].map(x=>x.textContent.trim()).slice(1,-1),labels:[...row.querySelectorAll('td[data-label]')].map(x=>x.dataset.label),shown:[...row.querySelectorAll('td[data-label]')].map(x=>getComputedStyle(x,'::before').content.replace(/^\"|\"$/g,''))};})()");
+  await page.size(390);let x=await read();assert.deepEqual([x.head,x.row],[false,'grid'],route);assert.equal(x.labels.length,route==='foods'?7:3);assert.deepEqual(x.shown,x.labels);assert.deepEqual(x.labels,x.names,'the names of the columns');
+  if(language==='ar')assert.doesNotMatch(x.labels.join(' '),/[A-Za-z]/);else assert(x.labels.includes(route==='foods'?'Protein':'Amount'));
+  await page.size(1290);x=await read();assert.deepEqual([x.head,x.row],[true,'table-row'],route+' on a wide screen');assert(x.shown.every(v=>v==='none'));
+ }
+ await page.go('foods');await page.size(390);
+ const rows=find=>page.eval(`(()=>{const q=document.querySelector('[data-table-search="food-table"]');q.value=${JSON.stringify(find)};q.dispatchEvent(new Event('input',{bubbles:true}));const all=[...document.querySelectorAll('#food-table tbody tr')],seen=all.filter(r=>r.checkVisibility());return [all.length,seen.length,seen.every(r=>r.textContent.toLowerCase().includes(${JSON.stringify(find)}))];})()`);
+ const [all,some,match]=await rows(language==='ar'?'توفو':'tofu');assert(some>0&&some<all&&match,`the search shows ${some} of ${all}`);assert.deepEqual((await rows('')).slice(0,2),[all,all]);
+}
 // A window that opens in the same moment as another one closes: the browser reports the closing later. The start password
 // of a new client must still be there, and must be gone when its own window closes.
 async function secret(page){
@@ -183,7 +198,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    // Each of the five tabs at the bottom of the coach's phone opens the page it names ("Plans" opened Messages).
    await page.size(390);for(const [name,route] of [['Clients','clients'],['Messages','messages'],['Plans','all-plans'],['Library','sources'],['Overview','coach']]){const word={Clients:'العملاء',Messages:'الرسائل',Plans:'الخطط',Library:'المكتبة',Overview:'نظرة عامة'};
     await page.eval(`[...document.querySelectorAll('#mobile-nav a')].find(a=>a.innerText.trim()===${JSON.stringify(language==='ar'?word[name]:name)}).click()`);await page.until(`PandaPortal.getRoute()==='${route}'`,`the ${name} tab opens ${route}`);}
-   await sizes(page,language);if(language==='en')await secret(page);
+   await sizes(page,language);await cards(page,language);if(language==='en')await secret(page);
    // The coloured list, and one client's page with every part open, from a phone to a wide screen.
    const some=[360,390,600,768,900,1024,1290,1440,1920];
    await page.go('coach',"document.querySelectorAll('#main [data-client-row]').length===2");
@@ -202,6 +217,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    }
   }
   pass('In a real browser, English and Arabic: on a phone the coach\'s five tabs open the page they name');
+  pass('In a real browser, English and Arabic: Foods, Check-ins and Invoices never scroll sideways from 360 to 1024 px; up to 960 px each food and invoice is a card with its columns named, and the food search works on the cards');
   pass('In a real browser: the start password of a new client is shown when the form before it has just closed, and is wiped when its own window closes');
   pass('In a real browser on a phone, English and Arabic: every coach page, the page of one client, the plan editors and the dialogs have text of at least 14 px and controls of at least 48 px, Save plan stays in view, and arrows point the way the language reads');
   pass('In a real browser, English and Arabic: no client row overlaps, is cut off or widens the page from 360 to 1920 px');

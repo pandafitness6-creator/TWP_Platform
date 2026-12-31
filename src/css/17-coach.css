@@ -75,3 +75,20 @@
  .phase-edit-row { grid-template-columns:auto minmax(0,1fr); }
  .phase-edit-row>.actions { grid-column:1/-1; justify-content:flex-end; }
 }
+/* Foods and Invoices: on a small screen each row is a card with its columns in pairs, so nothing scrolls sideways. */
+@media (max-width:960px) {
+ #main .panel:has(>.table-cards) { padding:0; border:0; background:none; box-shadow:none; }
+ #main .table-cards { max-height:none; overflow:visible; border:0; }
+ #main .table-cards :is(table,tbody) { display:block; min-width:0; width:100%; }
+ #main .table-cards thead { display:none; }
+ #main .table-cards tr:not([hidden]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3) var(--space-4); padding:var(--space-4); border:1px solid var(--line); border-radius:var(--radius-small); background:var(--surface-1); }
+ #main .table-cards tr+tr { margin-top:var(--space-3); }
+ #main .table-cards td { display:block; min-width:0; max-width:none; padding:0; border:0; white-space:normal; text-align:start; font-size:1rem; }
+ #main .table-cards td:first-child { grid-column:1/-1; font-weight:700; }
+ #main .table-cards td[data-label]::before { content:attr(data-label); display:block; color:var(--muted); font-size:.875rem; }
+ #main .table-cards td.cell-wide { grid-column:1/-1; }
+ #main .table-cards td:last-child { align-self:end; }
+ #main .table-cards td:last-child .btn { width:100%; }
+ #main .table-cards td.table-actions { grid-column:1/-1; display:flex; }
+ #main .table-cards td.table-actions .btn { flex:1 1 0; width:auto; }
+}

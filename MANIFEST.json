@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 178011,
-      "sha256": "749f42e8ef0676750f5aba58bcc5554295e71c7af2715dac9d9dba091013c2fa"
+      "bytes": 178151,
+      "sha256": "6670fa550bc281b0c5e070aca386b1dbfd1a69a0541916ac22cd2dd58d464ed1"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -358,8 +358,8 @@
     },
     {
       "path": "src/css/17-coach.css",
-      "bytes": 6187,
-      "sha256": "56aa5868dd32250834dfa8142d88ab3c58458c02b1b8cb2b616c9398e05d7675"
+      "bytes": 7587,
+      "sha256": "2ddb4ed8574f5bb0451001b67b9279b06e9f8f31f1f663b55e90be97a6af42fa"
     },
     {
       "path": "src/css/18-checkin.css",
@@ -683,8 +683,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 360843,
-      "sha256": "ed6bf6d4f7eef643c59b2f8fb2219814d648aaa50e47218fefc8b6cd97dfc013"
+      "bytes": 361606,
+      "sha256": "80270bad1966dc1214f80f61468567a268e6b4290c714930545b599847dc2ded"
     },
     {
       "path": "src/js/manifest.json",
@@ -13613,8 +13613,8 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 23984,
-      "sha256": "a87abf30a4948659f04d5b694bd3505d12a6aa01bf69006419af84313fed6196"
+      "bytes": 26681,
+      "sha256": "7f5fea09375b9d607b43b50872b5ca73d16d47ea9a63347028db0ec938f674fd"
     },
     {
       "path": "tests/live-checkin-dev.mjs",
