@@ -45,7 +45,8 @@ button.nav-link { width:100%; border:0; background:none; font-family:inherit; cu
 .page-main span { min-width:0; }
 .page-main strong,.page-main small { display:block; line-height:1.35; overflow-wrap:anywhere; }
 .page-main strong { font-size:1.125rem; }
-.page-main small,.btn.primary.page-main small { font-size:.9375rem; font-weight:600; color:#0c2f06; }
+.page-main small { font-size:.9375rem; font-weight:600; color:var(--muted); }
+.btn.primary.page-main small { color:#0c2f06; }
 .page-main .icon { flex:none; width:24px; height:24px; }
 .page-main.is-done { background:var(--surface-2); border-color:var(--green); color:var(--text); }
 .page-main.is-done small { color:var(--muted); }

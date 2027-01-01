@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {helpers:{as,one,install,filled}}=require('./client-intake.cjs');
 const {helpers:{setup,today,S,P,E,COACH,shift}}=require('./today.cjs');
-const {stage}=require('./layout.cjs');
+const {stage,faint}=require('./layout.cjs');
 
 // Addresses are never removed: they are in bookmarks, in chat messages and in notifications that were already sent.
 const ADDRESSES=['','dashboard','training','training?day=0','cardio','nutrition','recipes','library','library?type=Strength','progress','checkins','health','activity','supplements','education','roadmap','profile','messages','contact','settings','intake','intake?step=2'];
@@ -263,6 +263,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     assert.equal(await page.eval("!!document.querySelector('#main .empty a[href=\"#/library\"].btn')&&!document.querySelector('#main .panel')"),WITHOUT[name].includes(want),at(address+': in the package?'));
     for(const width of [360,390]){await page.size(width,844);assert.equal(await wide(page),'',at(`${address} at ${width} px`));}
     if(want!=='intake')assert.deepEqual(await page.eval(`(${small})('#main')`),[],at(address+': large enough'));
+   assert.deepEqual(await page.eval(`(${faint})('body')`),[],at(address+': every button can be read'));
    }
    for(const address of NOTIFICATIONS){
     if(address==='#/checkins'&&WITHOUT[name].includes('checkins'))continue;

@@ -278,8 +278,8 @@
     },
     {
       "path": "src/css/01-visual-system.css",
-      "bytes": 189141,
-      "sha256": "0482c05fec1a3c9591e0a9b22e2fd32181c4f2431cfad7ee39589077f2f406f2"
+      "bytes": 189271,
+      "sha256": "a2fe4c635987ee3ba6421fc2c6838a4db5d270cd2f82729544e8e82777a96f51"
     },
     {
       "path": "src/css/02-presentation-arabic.css",
@@ -353,8 +353,8 @@
     },
     {
       "path": "src/css/16-tabs.css",
-      "bytes": 17365,
-      "sha256": "c290a9dcb81683031309eaafd71d94f7d8886039b524481df4c47269185afe76"
+      "bytes": 17389,
+      "sha256": "79b9d7bc309130ff5f09c5c2cff79b49bc16afad5a7b0cec1055cbb59f72d854"
     },
     {
       "path": "src/css/17-coach.css",
@@ -13638,8 +13638,8 @@
     },
     {
       "path": "tests/layout.cjs",
-      "bytes": 26749,
-      "sha256": "111df1b6ae50d8918f3c264608a0642b84acd83f370a566e2c53d170af6fcf26"
+      "bytes": 30210,
+      "sha256": "3be9f0905793de48fb5a768a082132f4f9d221a5fe192b489919a03a7e01ca36"
     },
     {
       "path": "tests/live-checkin-dev.mjs",
@@ -13743,8 +13743,8 @@
     },
     {
       "path": "tests/phone.cjs",
-      "bytes": 44752,
-      "sha256": "4079a3a861d30ca4a82d8aa9c56cd9b3a0db2b37a6e0f4ef2abdb8cd48bbc765"
+      "bytes": 44862,
+      "sha256": "3dbd5ee28fc16b9ffcda2882a41422c51edc9185a0b96aad583c4212f9f03001"
     },
     {
       "path": "tests/plans.cjs",
