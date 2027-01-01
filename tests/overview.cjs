@@ -205,7 +205,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   assert.match(await c.part('contact',()=>/Recovery email/.test(c.text('[data-client-section="contact"]'))),/\+971501234567/);await until(()=>c.calls('recovery_email')===1,'recovery email');
   assert.match(await c.part('access'),/Includes.*Weekly check-in/);await c.part('intake',()=>c.$('[data-client-section="intake"] [data-intake-coach]'));
   await c.part('health',()=>/No current problems/.test(c.text('[data-client-section="health"]')));assert.equal(c.calls('panda_health_log'),1);
-  assert.match(await c.part('plans',()=>/Current/.test(c.text('[data-client-section="plans"]'))),/Now.*Training.*History/);
+  assert.match(await c.part('plans',()=>/Current/.test(c.text('[data-client-section="plans"]'))),/Training.*Edit plan.*Cardio.*History/);
   assert.match(await c.part('checkins'),/No check-ins yet/);assert.match(await c.part('measurements'),/81\.5 kg/);assert.match(await c.part('photos'),/No progress photos/);assert.match(await c.part('invoices'),/TWP-77.*500 AED/);
   assert.equal(c.calls('chat_history'),inbox+1,'only the part with the messages asks for them');assert.match(await c.part('messages',()=>/Hi coach/.test(c.text('[data-client-section="messages"]'))),/Hello!/);assert.equal(c.calls('chat_mark_read'),0,'reading here does not mark as read');
   // Private notes: shown to the coach, saved to the private record only.

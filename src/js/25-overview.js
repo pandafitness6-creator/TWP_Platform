@@ -8,7 +8,8 @@ const C=PandaCloud,U=PandaUI,{esc:e,icon,btn,date}=U;
 // ARABIC: a DRAFT awaiting a native speaker's check, listed in docs/DEPLOY.md.
 const AR={
  'Overview':'نظرة عامة','Needs you today':'يحتاجونك اليوم','Nobody needs you today.':'لا أحد يحتاجك اليوم.','See all clients':'عرض كل العملاء','Check-in reviews':'مراجعات المتابعة','Waiting for you':'بانتظارك','All reviewed':'تمت مراجعة الكل','More':'المزيد','Clients':'العملاء',
- 'Health answer to check':'إجابة صحية تحتاج مراجعة','No log for {n} days':'أيام بلا تسجيل: {n}','Behind: {n}% this week':'متأخر: {n}% هذا الأسبوع','Slipping: {n}% this week':'يتراجع: {n}% هذا الأسبوع','On track: {n}% this week':'على المسار: {n}% هذا الأسبوع','Check-in to review':'متابعة تنتظر المراجعة','Access has ended':'انتهى الوصول','Access ends today':'ينتهي الوصول اليوم','Access ends tomorrow':'ينتهي الوصول غداً','Access ends in {n} days':'أيام حتى انتهاء الوصول: {n}',
+ 'Health answer to check':'إجابة صحية تحتاج مراجعة','Health answer: check the plan':'إجابة صحية: راجع الخطة','Needs a nutrition plan':'يحتاج إلى خطة تغذية',
+ 'Read these before you continue':'اقرأ هذه قبل المتابعة','Health answers in the intake':'الإجابات الصحية في الاستبيان','All answers of the intake':'كل إجابات الاستبيان','I have read these answers.':'قرأت هذه الإجابات.','Assign and make active':'تخصيص وتفعيل العميل','The client already has a plan. Check it against these answers.':'لدى العميل خطة بالفعل. راجعها وفق هذه الإجابات.','No log for {n} days':'أيام بلا تسجيل: {n}','Behind: {n}% this week':'متأخر: {n}% هذا الأسبوع','Slipping: {n}% this week':'يتراجع: {n}% هذا الأسبوع','On track: {n}% this week':'على المسار: {n}% هذا الأسبوع','Check-in to review':'متابعة تنتظر المراجعة','Access has ended':'انتهى الوصول','Access ends today':'ينتهي الوصول اليوم','Access ends tomorrow':'ينتهي الوصول غداً','Access ends in {n} days':'أيام حتى انتهاء الوصول: {n}',
  'Red':'أحمر','Yellow':'أصفر','Green':'أخضر','Grey':'رمادي','ends':'تنتهي في','ended':'انتهت في','no end date':'بدون تاريخ انتهاء','Review':'مراجعة','Active':'نشط','Paused':'موقوف','Archived':'مؤرشف','Checking…':'جار التحقق…','Intake to check':'استبيان بانتظار المراجعة','Intake checked, make active':'راجعت الاستبيان، فعّل العميل','Make active':'تفعيل العميل','The client is active now.':'العميل نشط الآن.','Fill in what is missing. An active client needs these numbers.':'املأ ما ينقص. يحتاج العميل النشط إلى هذه الأرقام.','The client answered yes to a health question. Read the answers before you continue.':'أجاب العميل بنعم على سؤال صحي. اقرأ الإجابات قبل المتابعة.','Read the answers':'قراءة الإجابات','This client has no intake to check now.':'لا يوجد استبيان للمراجعة لهذا العميل الآن.','The intake and the profile differ':'الاستبيان والملف مختلفان','Intake not finished':'لم يكتمل الاستبيان','Checking the last 7 days…':'جار التحقق من آخر 7 أيام…',
  'All':'الكل','Needs you':'يحتاجونك','Show':'عرض','No clients yet.':'لا يوجد عملاء بعد.',
  'Not logging':'لا يسجّل','Logging, but behind':'يسجّل لكنه متأخر','Slipping':'يتراجع','On track':'على المسار','New':'جديد','Nothing planned':'لا شيء مخطط','The plans ask for nothing to log':'الخطط لا تطلب تسجيل شيء',
@@ -87,14 +88,15 @@ const message=(c,primary=false)=>`<a class="btn ${primary?'primary':''}" href="#
 const fill=(text,n)=>t(text).replace('{n}',n);
 const coached=c=>['active','onboarding'].includes(c.status),daysLeft=c=>window.PandaClientPage.daysLeft(c);
 // The reasons, worst first: health before anything else, then who is lost, then what waits for the coach.
-const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,intake:7,plan:8,slipping:9,ending:10};
+const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,intake:7,plan:8,food:9,slipping:10,ending:11};
 function facts(){
  const s=last.state(),health=new Map(),review=new Map();
  for(const x of PandaHealth.attentionItems())if(x.client&&!health.has(x.client))health.set(x.client,x.short);
  for(const x of s.checkins)if(x.status==='submitted'&&(!review.has(x.client_id)||x.week<review.get(x.client_id).week))review.set(x.client_id,x);
  return {s,health,review};
 }
-const ready=(s,c)=>c.status==='onboarding'&&PandaIntake.find(s,c.id)?.status==='submitted';
+// The answers are in and there is no plan to wait for. Without one, assigning the first plan makes the client active.
+const ready=(s,c)=>c.status==='onboarding'&&PandaIntake.find(s,c.id)?.status==='submitted'&&!PandaPlans.missing(s,c);
 const activate=c=>btn('client-activate',e(t('Intake checked, make active')),true,`data-id="${e(c.id)}" aria-label="${e(t('Intake checked, make active')+' · '+c.name)}"`);
 // One client: the colour, one short reason, and what the button does. key: '' = nothing to do today.
 function entry(c,f){
@@ -102,15 +104,19 @@ function entry(c,f){
  if(coached(c)){
   if(f.health.has(c.id))add('health','red',f.health.get(c.id),{part:'health'});
   const x=PandaIntake.find(f.s,c.id);
-  if(PandaIntake.flagged(x)&&(c.status==='onboarding'||x.submitted_at&&Date.now()-Date.parse(x.submitted_at)<7*864e5))add('flag','red',t('Health answer to check'),{part:'health'});
+  // Until the coach has confirmed reading these answers (intake_read). While the client is set up and has a plan already, every health answer counts.
+  const planned=PandaIntake.planned(c),fresh=c.status==='onboarding'||x?.submitted_at&&Date.now()-Date.parse(x.submitted_at)<7*864e5;
+  if(x&&fresh&&!(x.submitted_at&&c.intake_read===x.submitted_at)&&(PandaIntake.flagged(x)||planned&&c.status==='onboarding'&&x.status==='submitted'&&PandaIntake.concerns(x).length))add('flag',PandaIntake.flagged(x)?'red':'yellow',t(planned?'Health answer: check the plan':'Health answer to check'),{part:'health'});
   if(l?.risk||l?.why==='not_logging')add('not_logging','red',l.quiet>=30&&!l.last_log?t('No log in the last 30 days'):fill('No log for {n} days',l.quiet),{part:'progress'});
   else if(l?.why==='behind')add('behind','red',fill('Behind: {n}% this week',l.average),{part:'progress'});
   else if(l?.why==='slipping')add('slipping','yellow',fill('Slipping: {n}% this week',l.average),{part:'progress'});
   if(f.review.has(c.id))add('review','yellow',t('Check-in to review'),{review:f.review.get(c.id).id});
   // No training plan yet (migration 056): until the coach assigns one.
   if(PandaPlans.missing(f.s,c))add('plan','yellow',PandaPlans.waiting(f.s,c,l),{part:'plans'});
-  // The answers are in: the client stays here until the coach has checked them and makes the client active.
-  if(ready(f.s,c))add('intake','yellow',t('Intake to check'),{part:'health',ready:true});
+  // A package with more in it, after an upgrade for example: training is there, something to eat by is not.
+  if(PandaClientPlans.needsNutrition(f.s,c))add('food','yellow',t('Needs a nutrition plan'),{part:'plans'});
+  // The answers are in: the client stays here until the coach has read them, and assigns a plan or makes the client active.
+  if(c.status==='onboarding'&&x?.status==='submitted')add('intake','yellow',t('Intake to check'),{part:'health',ready:ready(f.s,c)});
   else if(PandaIntake.differences(x,c).length)add('intake','yellow',t('The intake and the profile differ'),{part:'health'});
   if(c.access_expires_on&&d<0)add('ended','red',t('Access has ended'),{part:'access'});
   else if(c.access_expires_on&&d<=7)add('ending','yellow',d===0?t('Access ends today'):d===1?t('Access ends tomorrow'):fill('Access ends in {n} days',d),{part:'access'});
@@ -129,7 +135,7 @@ function entry(c,f){
  return rest('none',t('Nothing planned'));
 }
 function entries(){
- const f=facts(),worst=(a,b)=>(RANK[a.key]||11)-(RANK[b.key]||11)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
+ const f=facts(),worst=(a,b)=>(RANK[a.key]||12)-(RANK[b.key]||12)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
  return f.s.clients.map(c=>entry(c,f)).sort(worst);
 }
 // Everything about one client that asks for the coach, or else the one line that the list shows.

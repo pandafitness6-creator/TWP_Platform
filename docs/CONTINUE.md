@@ -35,7 +35,7 @@ An online bodybuilding coach (Coach Panda). Two systems:
 **Left to build with Claude: only the backup (Prompt 7) and the full guide (Prompt 8).** The rest is the list "By hand" in section 3.
 
 ### Live on production
-- **Portal: everything up to migration 055**, said by the owner on 1 January. The next `db:push:prod` confirms it: its dry run must list only 056
+- **Portal: everything up to migration 055**, said by the owner on 1 January. The next `db:push:prod` confirms it: its dry run must list only 056 and 057, or only 057 if 056 was released meanwhile
 - **Meal reminders (migration 055)**, steps in `docs/DEPLOY.md`, section 4g. Pro and Elite with a nutrition plan, off until the client switches them on. At most 3 a day, apart from the 2 of the other reminders, and "Pause for Ramadan" stops all of them between two dates. Not tried on a real iPhone or Android phone. Still open: a native speaker checks the Arabic
 - Foods and Invoices are cards on a phone. The coach's sentences in plan and supplement notes, and hidden articles, are no longer sent to a client's browser (migration 054)
 - Today screen, health log, reminders, the coach's overview and client pages, the simpler portal for clients and coach, the short weekly check-in, the time zone from the client's device
@@ -60,10 +60,17 @@ All five were off on 31 December, on both sides. The switches on production were
 | 5. The 14-day rule | Access starts 14 days after the payment without a password | **A lawyer approves the texts** |
 
 ### On dev, waiting for the owner's OK
-Branch `fix/handbook-findings`, not merged, not on production. **The portal problems found while the coach's handbook was written**, steps in `docs/DEPLOY.md`, section 4q. One new migration: 056
+Branch `feat/client-plans`, not merged, not on production. **Plans from the client's page**, steps in `docs/DEPLOY.md`, section 4r. One new migration: 057
+- Choose, copy or create a training, cardio, nutrition or supplement plan on the client's page. The first plan makes the client active
+- A plan can belong to one client: "For: [name]", filters and a search in Plans. Nobody else can get it, and it goes when the client is deleted. Plans from before are only suggested, nothing was marked
+- Goal weight is optional. Plans can be deleted. What is typed in a plan survives a closed page, and two devices don't overwrite each other
+- Still open: a native speaker checks the new Arabic
+- Release: merge and push `main`, then `npm run db:push:prod`, then `npm run deploy:prod` right after it. Then reload every open coach page
+
+**Before that, merged to `main`, production not confirmed: the portal problems found while the coach's handbook was written**, steps in `docs/DEPLOY.md`, section 4q. One new migration: 056
 - "Create plan" starts empty, and a copy never carries a client's name, description or notes
 - New clients start without any plan, in every package. They see "Your coach is preparing your plan", and nothing counts as missed. The coach sees "Needs a plan" and how long the client has waited
-- "Intake checked, make active" on Overview and on the client's page. The client stays in "Needs you today" until then
+- "Intake checked, make active" on Overview and on the client's page (since 057 only for a client who needs no plan or has one already)
 - The editor of a shared plan shows who uses it, with "Make a copy for this client"
 - Plans lists who still has one of the two standard plans. Foods lists the copies that recipes left behind. Nothing was deleted
 - Smaller ones: buttons that could not be read, the text on Contact details, the website link when access has ended, missing fields in the exercise form, the order of the nutrition targets

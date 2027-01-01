@@ -127,7 +127,7 @@ const PARTS={
   // The client sends it: the empty fields are filled in the same save, the coach's weight stays.
   const d={...filled(A),personal:{neck_cm:35,waist_cm:80,...mine}},p=await record(db,'clients',A);assert.deepEqual({...t.w.PandaIntake.fill(d,p.data)},{sex:'Female',age:33,height:168,goal:'Run 5 km'});
   await save(db,A,[{kind:'clients',id:A,data:{...p.data,...t.w.PandaIntake.fill(d,p.data)},revision:p.revision},{kind:'client_intake',id:A,data:d,revision:0}],'Updated intake questionnaire');
-  await refresh();await t.go('#/coach',()=>t.$(`[data-client-row="${A}"]`));assert.equal(line(),'Intake to check');assert.match(t.text('.need-list h2'),/Needs you today/);await clientPage(t.w,A);
+  await refresh();await t.go('#/coach',()=>t.$(`[data-client-row="${A}"]`));assert.match(line(),/^Health answer: check the plan/);assert.match(t.text('.need-list h2'),/Needs you today/);await clientPage(t.w,A);
   assert.deepEqual(t.all('[data-intake-compare] [data-field].intake-choice').map(x=>x.dataset.field),['weight']);assert.match(t.text('[data-intake-compare]'),/On the profile70 kgIn the intake64 kg/);
   await t.click('#main [data-action="client-plans"]',()=>t.$('#modal form'));assert(!t.$('#modal [data-intake-missing]'),'nothing is missing');await t.shut();
   // Keep mine: remembered, nothing else changes. After the next submission the question is asked again.
@@ -138,22 +138,24 @@ const PARTS={
   pass('The intake fills only empty profile fields; where the coach entered something else, both values are shown and the coach keeps one; "Intake not finished" is in the list and on the client page; a plan made with details missing says which, and can still be saved');
 
   // "Intake checked, make active": on the Overview and the client page, until it is pressed.
+  await db.query("update panda_records set data=jsonb_set(jsonb_set(data,'{medical,conditions,back_pain}','false'),'{medical,injuries_past_5_years}','{\"present\":false,\"details\":\"\"}'),revision=revision+1 where kind='client_intake' and id=$1",[A]);
   const need=()=>!!t.$(`.need-list [data-client-row="${A}"]`),button=`[data-action="client-activate"][data-id="${A}"]`,flagOf=async yes=>{await db.query("update panda_records set data=jsonb_set(data,'{medical,conditions,chest_pain}',$2::jsonb),revision=revision+1 where kind='client_intake' and id=$1",[A,String(yes)]);await refresh();};
   await flagOf(false);await t.go('#/coach',need);assert.equal(t.$(`.need-list [data-client-row="${A}"] ${button}`).textContent,'Intake checked, make active');await clientPage(t.w,A);assert.equal(t.$('.client-reasons '+button).textContent,'Intake checked, make active');
-  // A plan, or taking it away, does not end it.
-  let r=await record(db,'clients',A);const plan=r.data.program_id;await save(db,COACH,[{kind:'clients',id:A,data:{...r.data,program_id:''},revision:r.revision}]);await refresh();await t.go('#/coach',need);assert.match(line(),/^Intake to check · Needs a plan/);assert(t.$(`.need-list ${button}`));
+  // Without a plan there is nothing to press: the first plan makes the client active (tests/client-plans.cjs).
+  let r=await record(db,'clients',A);const plan=r.data.program_id;await save(db,COACH,[{kind:'clients',id:A,data:{...r.data,program_id:''},revision:r.revision}]);await refresh();await t.go('#/coach',need);assert.match(line(),/^Intake to check · Needs a plan/);assert(!t.$(button));
   r=await record(db,'clients',A);await save(db,COACH,[{kind:'clients',id:A,data:{...r.data,program_id:plan},revision:r.revision}]);await refresh();await t.go('#/coach',need);assert.equal(line(),'Intake to check');
-  // The goal weight is the coach's to set: it is asked for, and nothing is saved without it.
-  await t.click(`.need-list ${button}`,()=>t.$('#modal [data-form="client-activate"]'));assert.deepEqual(t.all('#modal input').map(x=>x.name),['goal_weight']);assert(!t.$('[data-activate-flag]'));assert(!t.$('#modal form').checkValidity());await t.shut();assert.equal((await row()).status,'onboarding');
+  // What neither the profile nor the intake has is asked for, and nothing is saved without it. The goal weight never is.
+  await db.query("update panda_records set data=jsonb_set(data,'{age}','null'),revision=revision+1 where kind='clients' and id=$1",[A]);await db.query("update panda_records set data=jsonb_set(data,'{personal}','{\"neck_cm\":35,\"waist_cm\":80}'),revision=revision+1 where kind='client_intake' and id=$1",[A]);await refresh();await t.go('#/coach',need);
+  await t.click(`.need-list ${button}`,()=>t.$('#modal [data-form="client-activate"]'));assert.deepEqual(t.all('#modal input').map(x=>x.name),['age']);assert(!t.$('[data-activate-flag]'));assert(!t.$('#modal form').checkValidity());await t.shut();assert.equal((await row()).status,'onboarding');
   // A health answer is pointed out first, with a way to read it.
-  await flagOf(true);await t.go('#/coach',need);assert.equal(line(),'Health answer to check');await t.click(`.need-list ${button}`,()=>t.$('#modal [data-activate-flag]'));assert(t.$('#modal [data-activate-flag] [data-action="client-intake"]'));
-  t.$('#modal [name="goal_weight"]').value='60';t.send(t.$('#modal form'));await until(()=>!t.$('#modal').open&&!t.w.PandaCloud.busy,'active');const on=await row();assert.deepEqual([on.status,on.goal_weight,on.weight,on.program_id],['active',60,64,plan]);
+  await flagOf(true);await t.go('#/coach',need);assert.match(line(),/^Health answer: check the plan/);await t.click(`.need-list ${button}`,()=>t.$('#modal [data-activate-flag]'));assert.match(t.text('#modal [data-activate-flag]'),/Chest pain/i);assert(t.$('#modal [data-intake-coach]'),'all answers are there to read');
+  t.$('#modal [name="age"]').value='33';assert(!t.$('#modal form').checkValidity(),'not confirmed yet');t.$('#modal [name="read"]').checked=true;t.send(t.$('#modal form'));await until(()=>!t.$('#modal').open&&!t.w.PandaCloud.busy,'active');const on=await row();assert.deepEqual([on.status,on.age,on.goal_weight,on.weight,on.program_id],['active',33,null,64,plan]);
   await refresh();await flagOf(false);await t.go('#/coach');await until(()=>!need(),'no longer here');await clientPage(t.w,A);assert(!t.$(button));
   // With everything there, one tap is enough.
   r=await record(db,'clients',A);await save(db,COACH,[{kind:'clients',id:A,data:{...r.data,status:'onboarding'},revision:r.revision}]);await refresh();await clientPage(t.w,A);await t.click('.client-reasons '+button,()=>!t.$(button),'active again');assert.equal((await row()).status,'active');assert(!t.$('#modal').open);
   // Not before the intake is there.
   assert.equal(t.w.PandaOverview.ready(t.w.PandaServices.get(),{id:'none',status:'onboarding'}),false);
-  pass('"Intake checked, make active" is on the Overview and the client page from the moment the intake is sent until the coach presses it, whatever happens to the plan; missing numbers are asked for, a health answer is pointed out first, and with nothing missing one tap is enough');
+  pass('"Intake checked, make active" is on the Overview and the client page for a client who has a plan already, until the coach presses it; missing numbers are asked for, never the goal weight; health answers are listed first and the coach confirms to have read them; with nothing missing one tap is enough');
  },
  // The plan editor: folded days, one "Save plan" that is always there.
  async editor(t,pass,{db}){

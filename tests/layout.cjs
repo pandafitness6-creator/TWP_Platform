@@ -169,7 +169,7 @@ async function stage({PGlite,bootstrap,migrations,root},html,{data=database,rout
 
 // On a phone everything the coach taps is at least 48 px and every text at least 14 px: each page, one client with every
 // part open, the editors with every day open, and the dialogs. Arrows that mean "go on" and "back" follow the language.
-const DIALOGS=[['clients','client-new'],['all-plans','plan-kind'],['foods','food-edit'],['packages','package-edit'],['invoices','invoice-edit'],['supplements','supplement-edit'],['all-plans','calculator'],['client?id='+id(1),'client-plans'],['client?id='+id(1),'client-edit'],['client?id='+id(1),'account-access']];
+const DIALOGS=[['clients','client-new'],['all-plans','plan-kind'],['foods','food-edit'],['packages','package-edit'],['invoices','invoice-edit'],['supplements','supplement-edit'],['all-plans','calculator'],['client?id='+id(1)+'&part=plans','client-plans'],['client?id='+id(1)+'&part=plans','plan-choose'],['client?id='+id(1)+'&part=plans','plan-copy-choose'],['client?id='+id(1)+'&part=plans','plan-own-new][data-kind=supplements'],['client?id='+id(1),'client-edit'],['client?id='+id(1),'account-access']];
 async function sizes(page,language){
  const {helpers:{small}}=require('./phone.cjs'),ok=async(scope,where)=>{assert.deepEqual(await page.eval(`(${small})(${JSON.stringify(scope)})`),[],`${where}, ${language}, on a phone`);assert.deepEqual(await page.eval(`(${faint})(${JSON.stringify(scope)})`),[],`${where}, ${language}: every button can be read`);};
  const open=scope=>page.eval(`document.querySelectorAll('${scope} details').forEach(d=>{d.open=true;})`);
@@ -182,6 +182,10 @@ async function sizes(page,language){
   await page.go(route,"!!document.querySelector('#main [data-action=plan-edit]')");await page.eval("document.querySelector('#main [data-action=plan-edit]').click()");await page.until("!!document.querySelector('[data-editor-day]')",'the editor');await open('#main');await ok('#main','editor of '+route);
   assert.equal(await page.eval("(()=>{scrollTo(0,document.documentElement.scrollHeight/2);const r=document.querySelector('[data-action=editor-save]').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()"),true,'Save plan is in view in the middle of '+route);
  }
+ // A plan for one client: who it is for stays above, both ways to save stay below.
+ {await page.go('client?id='+id(1)+'&part=plans',"!!document.querySelector('[data-action=plan-own-new][data-kind=training]')");await page.eval("document.querySelector('[data-action=plan-own-new][data-kind=training]').click()");await page.until("!!document.querySelector('[data-plan-client]')",'the editor for a client');await ok('#main','editor for a client');
+  assert.deepEqual(await page.eval("(()=>{scrollTo(0,document.documentElement.scrollHeight/2);return ['[data-plan-client]','[data-action=editor-draft]','[data-action=editor-assign],[data-action=editor-draft]'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;});})()"),[true,true,true],'the client and the buttons stay in view');
+  await page.eval("window.confirm=()=>true;true");}
  for(const [route,action] of DIALOGS){
   await page.go(route,`!!document.querySelector('[data-action=${action}]')`);await page.eval(`document.querySelector('[data-action=${action}]').click()`);await page.until("document.querySelector('#modal').open",action);await open('#modal');await ok('#modal','dialog '+action);// Closing goes one step back in the browser's history: wait for it before the next page.
   await page.eval('new Promise(done=>{addEventListener("popstate",()=>done(true),{once:true});setTimeout(()=>done(true),400);PandaUI.close();})');

@@ -315,8 +315,9 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  await save(db,cid,[own,{kind:'client_intake',id:cid,data:filled(cid),revision:0}],'Updated intake questionnaire');
  assert.deepEqual((await record(db,'client_intake',cid)).data.submitted_profile,{name:'Buyer 10',sex:'Not specified',age:34,height:168,weight:71.5,goal:''});
  const still=await clientRow();still.data={...still.data,status:'active'};
- await assert.rejects(()=>save(db,COACH,[still]),/Invalid client measurements/);
- still.data.goal_weight=65;await save(db,COACH,[still]);
+ // The goal weight is optional (migration 057); the other three are not.
+ await assert.rejects(()=>save(db,COACH,[{...still,data:{...still.data,height:null}}]),/Invalid client measurements/);
+ assert.equal(still.data.goal_weight,null);await save(db,COACH,[still]);
  assert.equal((await record(db,'clients',cid)).data.status,'active');
  const archived=await record(db,'clients',(await accountRow(db,viaOld.body.username)).user_id);
  await save(db,COACH,[{kind:'clients',id:archived.data.id,data:{...archived.data,status:'archived'},revision:archived.revision}]);
@@ -395,7 +396,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
    assert(S.validate(S.get()));
    await S.commit(s=>{s.brand={...s.brand,coach:'Coach After Signup'};},'Updated brand');
    assert.equal((await record(db,'settings','brand')).data.coach,'Coach After Signup');
-   assert.throws(()=>S.validate({...S.get(),clients:S.get().clients.map(x=>x.id===uid?{...x,status:'active'}:x)}),/Add the client’s age, height, current weight and goal weight before setting them to active/);
+   assert.throws(()=>S.validate({...S.get(),clients:S.get().clients.map(x=>x.id===uid?{...x,status:'active'}:x)}),/Add the client’s age, height and current weight before setting them to active/);
    assert.deepEqual(t.errors,[]);
   }finally{await tick(300);t.close();}
   pass('A website-created client (null measurements) loads into the coach portal and passes PandaServices.validate, so the coach can keep saving; validate refuses to activate it before the measurements are set');

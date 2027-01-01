@@ -197,6 +197,8 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  assert.deepEqual(t.errors,[]);t.close();
 
  // 6. A client: intake steps have addresses; a coach page typed in the address bar does not trap Back.
+ // Without a plan: with one, Home would open and only remind (tests/client-plans.cjs).
+ await db.query("update panda_records set data=data||'{\"program_id\":\"\",\"nutrition_id\":\"\"}' where kind='clients' and id=$1",[kai]);
  t=open({user:kai,net:client});
  await until(()=>t.w.location.hash==='#/intake?step=1'&&t.$('[data-form="intake"]'),'intake step 1');
  const step=()=>Number(t.$('[data-form="intake"]')?.dataset.step);

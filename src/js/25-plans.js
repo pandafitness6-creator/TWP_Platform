@@ -62,16 +62,16 @@ function standardCard(s){
  const {esc:e}=PandaUI,rows=s.clients.filter(c=>c.status!=='archived').map(c=>[c,[['program_id','programs','training'],['nutrition_id','nutrition_plans','nutrition']].filter(([k,,part])=>STANDARD.includes(c[k])&&/* Only what the package shows the client. */s.packages.find(p=>p.id===c.package_id)?.features.includes(part)).map(([k,type])=>s[type].find(p=>p.id===c[k])?.name).filter(Boolean)]).filter(([,names])=>names.length).sort(([a],[b])=>a.name.localeCompare(b.name));
  return rows.length?`<details class="panel section" data-standard-plans data-no-translate><summary>${e(t('Clients with a standard plan'))} (${rows.length})</summary><p class="caption section">${e(t('They still have the plan that every new client used to get by itself. New clients start without one.'))}</p>${rows.map(([c,names])=>`<a class="list-row" href="#/client?id=${encodeURIComponent(c.id)}&amp;part=plans"><span><strong><bdi>${e(c.name)}</bdi></strong><small class="caption"> · ${names.map(x=>`<bdi>${e(x)}</bdi>`).join(' · ')}</small></span></a>`).join('')}</details>`:'';
 }
-// In the editor: who has this plan, and a way to change it for one of them only.
+// In the editor: who has this plan, and a way to change it for one of them only. Above a client's own plan stands the client.
 function users(s,p){
- const {esc:e,btn}=PandaUI,list=usedBy(s,p.id);if(!list.length)return '';
+ const {esc:e,btn}=PandaUI,list=p.client_id?[]:usedBy(s,p.id);if(!list.length)return '';
  // The names are always there. A long list of buttons is folded, so the plan itself stays in reach.
  const many=list.length>4,fold=x=>many?`<details class="section"><summary>${e(t('Make a copy for this client'))}</summary>${x}</details>`:x;
  return `<div class="notice ${list.length>1?'warning':''} section" data-plan-users data-no-translate><p><strong>${e(t('This plan is used by'))}${list.length>1?` (${list.length})`:''}: ${list.map(c=>`<bdi>${e(c.name)}</bdi>`).join(arabic()?'، ':', ')}</strong></p><p>${e(t(list.length>1?'Your changes apply to all of them when you save.':'Your changes apply to this client when you save.'))}</p>${list.length>1?fold(list.map(c=>`<div class="list-row"><div class="spacer"><strong><bdi>${e(c.name)}</bdi></strong></div>${btn('plan-copy-for',e(t('Make a copy for this client')),false,`data-id="${e(c.id)}" aria-label="${e(t('Make a copy for this client')+' · '+c.name)}"`)}</div>`).join('')+`<p class="caption section">${e(t('The copy keeps the changes you made here. It is assigned to this client at once, and the others keep the plan as it was saved.'))}</p>`):''}</div>`;
 }
 const usedBy=(s,id)=>s.clients.filter(c=>[c.program_id,c.cardio_id,c.nutrition_id].includes(id));
 // Made for one person: then also the cues in it can be about that person.
-const personal=(s,p,names)=>!!p.calorie_calculation||/^individual/i.test(p.origin||'')||/individual copy/i.test(p.name)||TARGETS.test(p.name)||names(p.name)||names(p.name_ar)||usedBy(s,p.id).length===1;
+const personal=(s,p,names)=>!!p.client_id||!!p.calorie_calculation||/^individual/i.test(p.origin||'')||/individual copy/i.test(p.name)||TARGETS.test(p.name)||names(p.name)||names(p.name_ar)||usedBy(s,p.id).length===1;
 // "Ada · Balanced" → "Balanced". A client who was deleted is not in the list: in front of "Nutrition targets" is always a name.
 function plainName(p,key,names){
  const name=p[key]||'',parts=name.split(' · ');if(!name||readyMade(name))return name;
@@ -100,7 +100,7 @@ function clean(x,names,forOne,hidden=()=>false){
 function duplicate(s,type,source){
  const names=namer(s.clients),p=copy(source),one=personal(s,source,names),top=Object.fromEntries(NOTES.map(k=>[k,p[k]]));
  p.id=S.id({programs:'plan',nutrition_plans:'nutrition',supplement_templates:'supp_template'}[type]);p.status='draft';p.version=type==='supplement_templates'?1:0;if(type!=='supplement_templates')p.versions=[];
- delete p.calorie_calculation;delete p.origin;delete p._restricted;
+ delete p.calorie_calculation;delete p.origin;delete p._restricted;delete p.client_id;
  const hidden=one?unread(s,source,names):()=>false,plain=k=>{const v=plainName(source,k,names);return readyMade(v)?v:v.split(' · ').filter(x=>!hidden(x)).join(' · ');};
  const name=plain('name')||{nutrition_plans:'Nutrition plan',supplement_templates:'Supplement plan'}[type]||(source.plan_type==='cardio'?'Cardio plan':'Training plan'),ar=plain('name_ar');
  clean(p,names,one,hidden);
@@ -108,17 +108,18 @@ function duplicate(s,type,source){
  for(const k of NOTES)if(top[k]!==undefined)p[k]=readyMade(top[k])?top[k]:'';
  return p;
 }
-// A copy for one client who already has the plan. They see the same text as before, except where it is about somebody else.
+// A copy for one client. They see the same text as before, except where it is about somebody else. The copy belongs to them
+// (client_id, migration 057); their name is not in its title.
 function forClient(s,type,source,client){
  const about=namer(s.clients.filter(c=>c.id!==client.id),client),p=copy(source);
  const client_notes=new Map();(function keep(x){if(!x||typeof x!=='object')return;for(const k of FOR_CLIENT)if(x[k])client_notes.set(x,{...client_notes.get(x),[k]:x[k]});for(const k of ['sessions','exercises','warmup','cooldown','variants','meals'])if(Array.isArray(x[k]))x[k].forEach(keep);})(p);
  clean(p,about,false);for(const [x,notes] of client_notes)for(const [k,v] of Object.entries(notes))x[k]=about(v)?'':v;
  for(const k of NOTES)if(about(p[k]))p[k]='';
  if(usedBy(s,source.id).some(c=>c.id!==client.id))delete p.calorie_calculation;
- const any=namer(s.clients),base=plainName(source,'name',any),ar=plainName(source,'name_ar',any),first=client.name.trim().split(/\s+/)[0];
- p.id=S.id(type==='programs'?'plan':'nutrition');p.name=(first+' · '+(base||(type==='nutrition_plans'?'Nutrition plan':source.plan_type==='cardio'?'Cardio plan':'Training plan'))).slice(0,120);
- if(ar)p.name_ar=(first+' · '+ar).slice(0,120);else delete p.name_ar;
- p.origin='Individual plan';p.version=1;p.versions=[];p.status='published';return p;
+ const any=namer(s.clients),base=plainName(source,'name',any),ar=plainName(source,'name_ar',any);
+ p.id=S.id({programs:'plan',nutrition_plans:'nutrition',supplement_templates:'supp_template'}[type]);p.name=(base||{nutrition_plans:'Nutrition plan',supplement_templates:'Supplement plan'}[type]||(source.plan_type==='cardio'?'Cardio plan':'Training plan')).slice(0,120);
+ if(ar)p.name_ar=ar.slice(0,120);else delete p.name_ar;
+ p.client_id=client.id;p.version=1;p.status='published';if(type!=='supplement_templates'){p.origin='Individual plan';p.versions=[];}return p;
 }
 // The foods that recipes left behind in Foods until this was fixed: one line for each name. Only a list; plans may still use them.
 function recipeCopies(s){
@@ -128,5 +129,6 @@ function recipeCopies(s){
  return copies.length?`<details class="panel section" data-recipe-copies data-no-translate><summary>${e(t('Copies from recipes'))} (${copies.length})</summary><p class="caption section">${e(t('Adding a recipe to a meal plan used to make a new food for every ingredient. It no longer does. Nothing was deleted: plans still use some of these.'))}</p><ul class="section">${[...rows].sort(([a],[b])=>a.localeCompare(b)).map(([name,x])=>`<li><bdi>${e(name)}</bdi> · ${e(t('copies'))}: ${x.n} · ${e(t('used in plans'))}: ${x.plans.size}</li>`).join('')}</ul></details>`:'';
 }
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,WATER,STANDARD,blank,duplicate,forClient,usedBy,missing,waiting,standardCard,recipeCopies,users};
+return {AR,t,WATER,STANDARD,blank,duplicate,forClient,usedBy,missing,waiting,standardCard,recipeCopies,users,
+ personal:(s,p,except)=>personal(s,p,namer(s.clients,except)),names:(p,c)=>{const n=namer([c]);return n(p.name)||n(p.name_ar);}};
 })();

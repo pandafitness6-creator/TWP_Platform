@@ -164,8 +164,8 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   for(const [client,text,kept] of [['Will Smith','You will feel it',true],['Will Smith','As Will did',false],['Ada','Adaptation week',true],['Ada','ADA: lighter',false],['أحمد علي','مثل أحمد تماماً',false],['ada lovelace','ask Ada Lovelace',false],['Jo','Joint friendly',true],['Jo','Ask Jo',false],['R. (Bo) [x','Nothing here',true]])assert.equal(named(client,text)===text,kept,client+': '+text);
   // For one client: their own text stays, text about somebody else goes.
   const marisol=state.clients[0],two=structuredClone(state);two.clients[1].name='Otto Zimmer';const q=two.programs.find(x=>x.id===id.program);q.sessions[0].exercises[0].client_note='Otto: rest more';
-  const hers=P.forClient(two,'programs',q,marisol);assert.equal(hers.description,q.description);assert.equal(hers.sessions[0].exercises[0].notes,q.sessions[0].exercises[0].notes);assert.equal(hers.sessions[0].exercises[0].client_note,'');assert.equal(hers.name,'Marisol · Strength');
-  const his=P.forClient(two,'programs',q,two.clients[1]);assert.doesNotMatch(his.name,SECRET);assert.equal(his.name,'Otto · Strength');
+  const hers=P.forClient(two,'programs',q,marisol);assert.equal(hers.description,q.description);assert.equal(hers.sessions[0].exercises[0].notes,q.sessions[0].exercises[0].notes);assert.equal(hers.sessions[0].exercises[0].client_note,'');assert.equal(hers.name,'Strength');assert.equal(hers.client_id,marisol.id,'the client is a link, not part of the title');
+  const his=P.forClient(two,'programs',q,two.clients[1]);assert.doesNotMatch(his.name,SECRET);assert.equal(his.name,'Strength');assert.equal(his.client_id,two.clients[1].id);
   pass('A copy of a ready-made plan keeps its own description, guidance and cues; of the coach\'s own plan it keeps cues that name nobody; names are found as names and not inside other words; a copy for one client keeps their own text and drops text about somebody else');
   assert.deepEqual(p.errors,[]);
  }finally{await tick(60);p.close();}
@@ -210,12 +210,12 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   const c=await sign(COACH,'coach'),[EL]=NEW.elite,[PR]=NEW.pro,[ST]=NEW.starter,row=id=>c.$(`#main [data-client-row="${id}"]`),why=id=>row(id)?.querySelector('.client-why').textContent;
   await c.go('#/coach',()=>row(EL)&&/3 days/.test(why(EL)));assert.equal(why(EL),'Needs a plan · waiting 3 days');assert.equal(row(EL).dataset.why,'plan');assert.match(why(ST),/^Needs a plan · since today/);assert.match(why(PR),/Needs a plan · since today/,'also while the client is still onboarding');assert(!why(S)?.includes('Needs a plan'));
   await c.go('#/client?id='+EL,()=>c.$('.client-reasons [data-why=plan]'));assert.match(c.text('.client-reasons'),/Needs a plan · waiting 3 days/);assert.doesNotMatch(c.text('[data-client-page]'),/undefined|NaN/);
-  await c.click('.client-reasons [data-action="client-plans"]',()=>c.$('#modal [data-form="client-plans"]'));const f=c.$('#modal form'),pick=(k,v)=>{const s=f.elements.namedItem(k);s.value=v;s.dispatchEvent(new c.w.Event('change',{bubbles:true}));};
+  await c.go('#/client?id='+EL+'&part=plans',()=>c.$('#main [data-action="client-plans"]'));await c.click('#main [data-action="client-plans"]',()=>c.$('#modal [data-form="client-plans"]'));const f=c.$('#modal form'),pick=(k,v)=>{const s=f.elements.namedItem(k);s.value=v;s.dispatchEvent(new c.w.Event('change',{bubbles:true}));};
   assert.deepEqual([f.elements.namedItem('program_id').value,f.elements.namedItem('nutrition_id').value],['','']);
   // A nutrition plan alone is not what the client waits for.
   pick('nutrition_id','nutrition_balanced');c.send(f);await until(()=>!c.$('#modal').open&&!c.w.PandaCloud.busy,'saved');assert.equal((await record(db2,'clients',EL)).data.nutrition_id,'nutrition_balanced');
   await c.go('#/coach',()=>row(EL));assert.match(why(EL),/Needs a plan/);
-  await c.go('#/client?id='+EL,()=>c.$('.client-reasons [data-action="client-plans"]'));await c.click('.client-reasons [data-action="client-plans"]',()=>c.$('#modal [data-form="client-plans"]'));{const g=c.$('#modal form');g.elements.namedItem('program_id').value='plan_strength';c.send(g);}
+  await c.go('#/client?id='+EL,()=>c.$('.client-reasons [data-action="plan-choose"]'));await c.click('.client-reasons [data-action="plan-choose"]',()=>c.$('#modal [data-plan-chooser=training]'));c.$('#modal [data-action="plan-give"][data-id=plan_strength]').click();
   await until(()=>!c.$('#modal').open&&!c.w.PandaCloud.busy,'saved');assert.equal((await record(db2,'clients',EL)).data.program_id,'plan_strength');await until(()=>!c.$('.client-reasons [data-why=plan]'),'no longer waiting');
   assert((await queued(db2,EL)).some(x=>x.pages.includes('training')),'the client is told that the plan is ready');
   await c.go('#/coach',()=>row(ST));assert(!/Needs a plan/.test(why(EL)||''));
@@ -235,7 +235,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   const plansBefore=c.S.get().programs.length;await c.click(`[data-action="plan-copy-for"][data-id="${EL}"]`,()=>c.S.get().programs.length>plansBefore&&!c.w.PandaCloud.busy);
   const mine=(await record(db2,'clients',EL)).data.program_id,copy_=(await record(db2,'programs',mine)).data;assert.notEqual(mine,'plan_strength');assert.equal(copy_.sessions[0].name,'Only for Elite');assert.equal(copy_.status,'published');
   assert.deepEqual((await record(db2,'programs','plan_strength')).data,was,'the shared plan is as it was');for(const id of users.filter(x=>x!==EL))assert.equal((await record(db2,'clients',id)).data.program_id,'plan_strength');
-  await until(()=>c.$('[data-plan-users]')&&!c.text('[data-plan-users]').includes(names(ST)),'now editing the copy');assert(c.text('[data-plan-users]').includes(names(EL)));assert.match(c.text('[data-plan-users]'),/apply to this client/);assert.equal(c.all('[data-action="plan-copy-for"]').length,0);c.w.PandaPortal.resetView(false);
+  await until(()=>c.$('[data-plan-client]'),'now editing the copy');assert.equal(copy_.client_id,EL);assert.equal(copy_.name,was.name,'the title has no name in it');assert(c.text('[data-plan-client]').includes(names(EL)));assert(!c.$('[data-plan-users]'));assert.match(c.text('[data-plan-owner]'),/The client sees this plan/);assert.equal(c.all('[data-action="plan-copy-for"]').length,0);c.w.PandaPortal.resetView(false);
   // The exercise form names every field that is missing, and keeps what was typed.
   await c.go('#/library');const had=Object.keys(c.S.get().exercise_edits||{}).length;{const host=c.w.document.createElement('div');host.innerHTML=button('exercise-edit',{});c.w.document.body.append(host);host.firstElementChild.click();await until(()=>c.$('#modal [data-form="exercise-edit"]'),'the form');host.remove();}
   {const f=c.$('#modal form'),el=k=>f.elements.namedItem(k),missing=()=>[...f.querySelectorAll('.field-error')].map(x=>x.id),said=()=>f.querySelector('.form-error').textContent;
@@ -273,4 +273,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('Every Arabic text about plans is on the DRAFT list in DEPLOY.md');
  }finally{await tick(200);for(const t of open)t.close();await db2.close();}
 }
-module.exports={sql,ui};
+module.exports={sql,ui,helpers:{demo,button,newClient,assign,queued}};
