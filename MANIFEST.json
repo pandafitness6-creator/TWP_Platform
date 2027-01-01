@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 191094,
-      "sha256": "8c242c3653828378e6dc44961f5294a0ce204ad613141f1519a87ab6e215e2e4"
+      "bytes": 191314,
+      "sha256": "c81a253028ac1e7fa2d60685c0ae746bb73e6d420d4d2bfdd98642d1f661c1f3"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -688,8 +688,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 366273,
-      "sha256": "751026b701b5079ce320494668166b7e791ebd81c182b6a3ba0aa8f19c6ea7d1"
+      "bytes": 366565,
+      "sha256": "10cf1184c88d6b3cfd9e5f01793e6704b10efba02e92f53f5294998a700d138f"
     },
     {
       "path": "src/js/manifest.json",
@@ -13748,8 +13748,8 @@
     },
     {
       "path": "tests/plans.cjs",
-      "bytes": 37813,
-      "sha256": "34e0680750e87325726cd4f0cf95be4f2bd58536522766eee55d90b4eac9f073"
+      "bytes": 39654,
+      "sha256": "fd9e25872c97c78a6f0de86128025811118d599d3ad7114f590d35f14dd0569c"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
