@@ -521,6 +521,7 @@ Migration 056. No switch: it works as soon as the database and the page are rele
 - **What the client sees.** "Your coach is preparing your plan." on Today, Train and Eat, with a button to message the coach. Library, steps, water, Health and messages work. Without a nutrition plan the water target is 3 liters.
 - **Nothing is missed.** A day without a plan asks for no workout and no meals. The days of waiting do not count in the coach's overview, also not afterwards.
 - **What the coach sees.** "Needs a plan · waiting 3 days" on Overview and on the client's page, until a training plan is assigned (in a package without training: a nutrition plan). The client then gets the notification "plan is ready".
+- **"Intake checked, make active".** When a client has sent the intake, they stay in "Needs you today" until you press this button, on Overview or on the client's page. It asks for numbers that are still missing (often the goal weight) and points out a health answer first.
 - **Choosing a plan.** "Choose a plan" on the client's page. All ready-made plans and templates are still there: assign one, or press "Duplicate", change the copy and assign that.
 - **A plan that several clients use.** The editor shows who uses it. "Make a copy for this client" gives one client a copy with your changes; the others keep the plan as it was saved.
 - **Who still has a standard plan:** Plans > "Clients with a standard plan". These are the two plans that every new client used to get.
@@ -906,9 +907,16 @@ How it works from then on:
   - "Show" → `عرض`
   - "No clients yet." → `لا يوجد عملاء بعد.`
   - "The plans ask for nothing to log" → `الخطط لا تطلب تسجيل شيء`
-  - "Intake sent. Set up the plan" → `وصل الاستبيان. جهّز الخطة`
   - "The intake and the profile differ" → `الاستبيان والملف مختلفان`
   - "Intake not finished" → `لم يكتمل الاستبيان`
+  - "Intake to check" → `استبيان بانتظار المراجعة`
+  - "Intake checked, make active" → `راجعت الاستبيان، فعّل العميل`
+  - "Make active" → `تفعيل العميل`
+  - "The client is active now." → `العميل نشط الآن.`
+  - "Fill in what is missing. An active client needs these numbers." → `املأ ما ينقص. يحتاج العميل النشط إلى هذه الأرقام.`
+  - "The client answered yes to a health question. Read the answers before you continue." → `أجاب العميل بنعم على سؤال صحي. اقرأ الإجابات قبل المتابعة.`
+  - "Read the answers" → `قراءة الإجابات`
+  - "This client has no intake to check now." → `لا يوجد استبيان للمراجعة لهذا العميل الآن.`
 - The coach's orders, refunds and history of access (`AR` in `src/js/25-access.js`, migration 050). The words for days follow the Arabic number forms:
   - "Orders and refunds waiting for you" → `طلبات ومبالغ مستردة بانتظارك`
   - "Order" → `الطلب`

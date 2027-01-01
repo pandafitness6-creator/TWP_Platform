@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 188796,
-      "sha256": "6a5c60e58798ca23221146784ac54c5f186828ea285331d99146c926d8b49684"
+      "bytes": 189820,
+      "sha256": "afad7d389feed28651560357c8611204646146a6c6d8958cfcd76ae4f3c3d843"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -358,8 +358,8 @@
     },
     {
       "path": "src/css/17-coach.css",
-      "bytes": 7587,
-      "sha256": "2ddb4ed8574f5bb0451001b67b9279b06e9f8f31f1f663b55e90be97a6af42fa"
+      "bytes": 7752,
+      "sha256": "c58d3c1619a813fd7805fef1b0adba2051800af1dd2e579c8cfd4dfb961517a2"
     },
     {
       "path": "src/css/18-checkin.css",
@@ -643,8 +643,8 @@
     },
     {
       "path": "src/js/25-client.js",
-      "bytes": 28942,
-      "sha256": "92e1cc0c07b17428a357f8723b6e8b0a179311d978bb0344c89c98c3ed1e53f2"
+      "bytes": 28964,
+      "sha256": "d33fc3e0fb826633457265f82b8342a6877cf7572c02fa78a5299fe04394af9e"
     },
     {
       "path": "src/js/25-coach.js",
@@ -663,8 +663,8 @@
     },
     {
       "path": "src/js/25-overview.js",
-      "bytes": 21860,
-      "sha256": "013ac53cd62c71031aa07555d2b77f75400d79972046c7f61644df4bae708743"
+      "bytes": 22883,
+      "sha256": "1fe6175b58d876aef9da8bd81bbf0a88d5e2015aaffe7fdd6b96ee13beb37fa3"
     },
     {
       "path": "src/js/25-plans.js",
@@ -688,8 +688,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 362693,
-      "sha256": "2d0ab0870a470ba72069c5e67754adb75f8fcfe6de5007f04171fe77bbc81f36"
+      "bytes": 364785,
+      "sha256": "b4a6b2e385a82af331532020d8dafce792efdd58dd760a142b5ad08be2ca1405"
     },
     {
       "path": "src/js/manifest.json",
@@ -13593,8 +13593,8 @@
     },
     {
       "path": "tests/coach.cjs",
-      "bytes": 29997,
-      "sha256": "0cd40839895e9790f57261d394f11fa7334e2c28fca7374a37780b18d332a284"
+      "bytes": 33211,
+      "sha256": "6c9b4272aa8f81e1518a09eb22869cc7ae4f5aa92a618dfd95e5a1ec117674ed"
     },
     {
       "path": "tests/device-zone.cjs",
