@@ -129,7 +129,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await packageCredit.ui({PGlite,bootstrap,migrations,root},html,pass);
  await startRule.ui({PGlite,bootstrap,migrations,root},html,pass);
  await coachTexts.ui({PGlite,bootstrap,migrations},html,pass);
- await plans.ui({PGlite,bootstrap,migrations},html,pass);
+ await plans.ui({PGlite,bootstrap,migrations,root},html,pass);
  const report={date:'2026-10-02',checks,limits:['No live deployment performed','Hosted Auth, Edge Function and two-client browser acceptance require customer accounts','Local DOM checks are not visual desktop/mobile testing']};
  fs.mkdirSync(path.join(root,'docs'),{recursive:true});fs.writeFileSync(path.join(root,'docs/VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');
 })().catch(e=>{console.error(e.message);process.exitCode=1});

@@ -222,7 +222,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('The coach sees "Needs a plan" and how many days the client has waited, on Overview and on the client page with a button to choose one; a nutrition plan alone does not end it, a training plan does, and the client gets the alert');
 
   // Who still has one of the two standard plans.
-  await c.go('#/all-plans',()=>c.$('[data-standard-plans]'));const names=id=>c.S.get().clients.find(x=>x.id===id).name,std=c.S.get().clients.filter(x=>x.program_id==='plan_strength'||x.nutrition_id==='nutrition_balanced');
+  await c.go('#/all-plans',()=>c.$('[data-standard-plans]'));const names=id=>c.S.get().clients.find(x=>x.id===id).name,std=c.S.get().clients.filter(x=>x.program_id==='plan_strength'||x.nutrition_id==='nutrition_balanced'&&x.package_id!=='essential');assert(std.length>1&&std.length<c.S.get().clients.length);
   assert.equal(c.all('[data-standard-plans] a').length,std.length);assert(c.text('[data-standard-plans]').includes(names(EL)));assert(!c.text('[data-standard-plans]').includes(names(ST)));
   pass('Plans lists the clients who still have a standard plan, with a link to each');
 

@@ -668,8 +668,8 @@
     },
     {
       "path": "src/js/25-plans.js",
-      "bytes": 15722,
-      "sha256": "c2603d0f2b0e1ee31d63b4bb89f577237ff1c993c63b7d7810f22aa5e5cabde8"
+      "bytes": 16069,
+      "sha256": "0651e9120a44d433f96bf44f1639d3ded6d90e8c95a7a395987c28e4e2a84acc"
     },
     {
       "path": "src/js/25-reminders.js",
@@ -688,8 +688,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 366565,
-      "sha256": "10cf1184c88d6b3cfd9e5f01793e6704b10efba02e92f53f5294998a700d138f"
+      "bytes": 366581,
+      "sha256": "68c0fd9109c4c1da1a02d3b63308046988150c56e312cbd7312078fc3b5521f9"
     },
     {
       "path": "src/js/manifest.json",
@@ -13748,8 +13748,8 @@
     },
     {
       "path": "tests/plans.cjs",
-      "bytes": 39654,
-      "sha256": "fd9e25872c97c78a6f0de86128025811118d599d3ad7114f590d35f14dd0569c"
+      "bytes": 39740,
+      "sha256": "2da572587c30277645422673b8e8f9b3fcc84d6f302161d924a052b97807e6cb"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
@@ -13803,8 +13803,8 @@
     },
     {
       "path": "tests/verify.cjs",
-      "bytes": 11432,
-      "sha256": "7919d194452d87c3bfa67f9de3f86ed62c1e96701a5e29cf221055e30518fc73"
+      "bytes": 11437,
+      "sha256": "858247a0aa9c13996014aa6afbee0cc419f944b57730e06094d8873a4950dc8a"
     },
     {
       "path": "tests/view-client.cjs",
