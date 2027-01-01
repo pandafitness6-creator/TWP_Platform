@@ -184,6 +184,8 @@ p+p { margin-top:var(--space-3); }
 .select-error { margin-top:var(--space-2); color:var(--danger); font-size:.8125rem; }
 .field:focus-within>span { color:#ebf8e7; }
 .field-error,.form-error { font-size:.875rem; color:var(--danger); margin-top:var(--space-4); white-space:pre-line; }
+.field .field-error { margin-top:6px; }
+.field :is(input,textarea)[aria-invalid=true] { border-color:var(--danger); }
 .form-error:empty { margin:0; }
 .form-actions { display:flex; align-items:center; justify-content:flex-end; gap:var(--space-3); flex-wrap:wrap; border-top:1px solid var(--line); padding-top:var(--space-5); margin-top:var(--space-6); }
 .check-label { display:flex; align-items:center; gap:var(--space-3); min-height:44px; font-size:.875rem; line-height:1.5; color:#cdd7d5; }

@@ -1612,6 +1612,7 @@ How it works from then on:
   - "Missing" → `ناقص`
   - "Male" → `ذكر`
   - "Female" → `أنثى`
+- The exercise form, when a field is missing (`src/js/26-portal.js`): "Not saved. Missing: " → `لم يتم الحفظ. الناقص: `, "Exercise name" → `اسم التمرين`, "Muscle groups" → `مجموعات العضلات`, "Equipment" → `المعدات`, "Instructions" → `التعليمات`, "Fill this in" → `املأ هذا الحقل`.
 - The plan editor and the answers of an older check-in (`rt(…)` in `src/js/26-portal.js`):
   - "Day variant" → `قائمة يوم`
   - "Training day" → `يوم تدريب`
