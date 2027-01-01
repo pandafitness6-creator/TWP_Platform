@@ -96,6 +96,12 @@
     "file": "25-overview.js"
   },
   {
+    "file": "25-plans.js"
+  },
+  {
+    "file": "25-client-plans.js"
+  },
+  {
     "file": "25-access.js"
   },
   {

@@ -154,17 +154,32 @@ window.PandaRecipes=(()=>{
  async function assign(id,clients,servings,time,note){coach();if(!clients.length)fail('Select at least one client.');await PandaServices.commit(s=>{const r=s.recipes.find(x=>x.id===id);if(!r)fail('Recipe not found.');for(const cid of new Set(clients))assignment(s,r,cid,servings,time,note);},'Assigned recipe to '+clients.length+' client(s)');}
  async function unassign(id){coach();await PandaServices.commit(s=>{s.recipe_assignments=s.recipe_assignments.filter(a=>a.id!==id);},'Removed recipe assignment');}
  async function archive(id,restore=false){coach();await PandaServices.commit(s=>{const r=s.recipes.find(x=>x.id===id);if(!r)fail('Recipe not found.');r.status=restore?'draft':'archived';r.updated_at=PandaSeed.day();},restore?'Restored recipe draft':'Archived recipe');}
+ // The foods of a recipe, for a meal. Every ingredient that came with the portal is in Foods already ("ingredient_…"), and so is one
+ // that an earlier meal brought along: the meal points to it. Only an ingredient that is nowhere in Foods, with these values, is added, once.
+ const grams=f=>/^(g|grams?)$/i.test(String(f.unit||'').trim()),NUTRIENTS=['protein','carbs','fat','fiber'],plain=x=>String(x||'').trim().toLowerCase();
+ const alike=(f,x)=>grams(f)&&Number(f.portion)>0&&NUTRIENTS.every(k=>(f[k]==null)===(x[k]==null)&&Math.abs(Number(f[k]||0)*100/f.portion-Number(x[k]||0))<.005);
+ function foodOf(s,x){
+  const own=s.foods.find(f=>f.id==='ingredient_'+x.id),shipped=window.PANDA_RECIPE_INGREDIENTS.find(p=>p.id===x.id);
+  // Unchanged in the recipe: the coach's own food counts, also after the coach corrected its values.
+  if(own&&grams(own)&&shipped&&plain(shipped.name)===plain(x.name)&&NUTRIENTS.every(k=>shipped[k]===x[k]))return own;
+  const found=s.foods.filter(f=>plain(f.name)===plain(x.name)&&alike(f,x));return found.find(f=>!isCopy(f))||found[0]||null;
+ }
+ const isCopy=f=>String(f.id).startsWith('recipe_food');
+ function mealItems(s,r,servings){return r.ingredients.map(x=>{
+  let f=foodOf(s,x);if(!f){f={id:PandaServices.id('recipe_food'),name:x.name,name_ar:x.name_ar,portion:100,unit:'grams',protein:x.protein,carbs:x.carbs,fat:x.fat,fiber:x.fiber,category:'Recipe ingredient',reviewed:true,source:'Recipe snapshot · '+r.name+' · v'+r.version,source_rows:[]};s.foods.push(f);}
+  return {food_id:f.id,quantity:x.quantity/r.servings*Number(servings)};
+ });}
  async function place(id,cid,variant,slot,servings,time,note){coach();await PandaServices.commit(s=>{
-  const c=nutritionAccess(s,cid),r=s.recipes.find(x=>x.id===id);if(!r)fail('Recipe not found.');const original=s.nutrition_plans.find(p=>p.id===c.nutrition_id);if(!original||original._restricted)fail('Assign an editable nutrition plan first.');const p=clone(original),v=p.variants[variant];if(!v)fail('Choose an existing day variant.');if(slot!=='add'&&(!Number.isInteger(Number(slot))||!v.meals[Number(slot)]))fail('Choose a valid meal slot.');if(slot==='add'&&v.meals.length>=12)fail('This day already has 12 meals. Choose a meal to replace.');
-  p.id=PandaServices.id('nutrition');p.name=(c.name.split(' ')[0]+' · '+original.name.replace(/^.*? · /,'')).slice(0,120);p.version=1;p.versions=[];p.status='published';p.origin='Individual recipe plan';
-  const items=r.ingredients.map((x,i)=>{const fid=PandaServices.id('recipe_food');s.foods.push({id:fid,name:x.name,name_ar:x.name_ar,portion:100,unit:'grams',protein:x.protein,carbs:x.carbs,fat:x.fat,fiber:x.fiber,category:'Recipe ingredient',reviewed:true,source:'Recipe snapshot · '+r.name+' · v'+r.version,source_rows:[]});return {food_id:fid,quantity:x.quantity/r.servings*Number(servings)};});
+  const c=nutritionAccess(s,cid),r=s.recipes.find(x=>x.id===id);if(!r)fail('Recipe not found.');const original=s.nutrition_plans.find(p=>p.id===c.nutrition_id);if(!original||original._restricted)fail('Assign an editable nutrition plan first.');const p=PandaPlans.forClient(s,'nutrition_plans',original,c),v=p.variants[variant];if(!v)fail('Choose an existing day variant.');if(slot!=='add'&&(!Number.isInteger(Number(slot))||!v.meals[Number(slot)]))fail('Choose a valid meal slot.');if(slot==='add'&&v.meals.length>=12)fail('This day already has 12 meals. Choose a meal to replace.');
+  p.origin='Individual recipe plan';
+  const items=mealItems(s,r,servings);
   const meal={name:r.name,time:String(time||''),instructions:r.steps.join('\n\n'),items,image:r.image,recipe_snapshot:clone(r),recipe_servings:Number(servings),recipe_note:String(note||'')};
   if(slot==='add')v.meals.push(meal);else v.meals[Number(slot)]=meal;s.nutrition_plans.push(p);c.nutrition_id=p.id;assignment(s,r,cid,servings,time,note);
  },'Published individual recipe meal plan');}
  const image=path=>path?.startsWith('recipe-image:')?PandaServices.recipeImage(path):path;
  // Keep only upload images still referenced by masters, assignments or plan histories.
  function pruneImages(s){const used=new Set(),add=r=>{if(r?.image?.startsWith('recipe-image:'))used.add(r.image);};s.recipes.forEach(add);s.recipe_assignments.forEach(a=>add(a.recipe));for(const p of s.nutrition_plans)for(const plan of [p,...p.versions.map(v=>v.snapshot)])for(const v of plan.variants||[])for(const m of v.meals)add(m.recipe_snapshot||m);for(const k of Object.keys(s.recipe_images))if(!used.has(k))delete s.recipe_images[k];}
- return {cats,migrate,validate,validateRecipe,validImage,totals,allergenList,save,assign,unassign,archive,place,image,pruneImages};
+ return {cats,migrate,validate,validateRecipe,validImage,totals,allergenList,save,assign,unassign,archive,place,foodOf,mealItems,isCopy,image,pruneImages};
 })();
 function create(){const b=clone(PANDA_SEED_BASE);b.id='panda_portal_demo';b.created_at=new Date().toISOString();b.preferences={role:'client',client_id:'client_alex',reduced_motion:false};b.brand={name:'TRAIN WITH PANDA',coach:'Panda Coach',contact:'Ask your coach for their preferred contact details.',currency:'AED',email:'',phone:'',whatsapp:'',instagram:'',website:'',location:'',hours:'',contact_ar:'',hours_ar:''};
 b.packages=[{id:'essential',name:'Training Library',weeks:12,price:null,currency:'AED',features:['training','library','roadmap','education']},{id:'coaching',name:'Complete Coaching',weeks:12,price:null,currency:'AED',features:['training','library','nutrition','supplements','progress','checkins','activity','education','roadmap']},{id:'nutrition_only',name:'Nutrition Coaching',weeks:12,price:null,currency:'AED',features:['library','nutrition','supplements','progress','checkins','education','roadmap']}];

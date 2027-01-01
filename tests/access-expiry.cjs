@@ -239,11 +239,16 @@ async function ui(html,pass,reference){
   await signIn(t.w);await until(()=>t.w.document.querySelector('[data-access-blocked]'),label);
   const n=t.w.document.querySelector('[data-access-blocked]');assert.equal(n.querySelector('strong').textContent,expected);
   assert.equal(t.w.PandaCloud.ready,false);assert.equal(t.w.sessionStorage.getItem('panda:session:v1'),null);assert(t.w.document.querySelector('[data-auth-form="login"]'));
-  const result={links:[...n.querySelectorAll('a')].map(a=>a.getAttribute('href'))};assert.deepEqual(t.errors,[]);t.close();return result;
+  const result={text:n.textContent,links:[...n.querySelectorAll('a')].map(a=>a.getAttribute('href'))};assert.deepEqual(t.errors,[]);t.close();return result;
  };
  let r=await blockedCase({active:true,expires:zoneDay('Asia/Dubai',-1),timezone:'Asia/Dubai',status:state('expired',{expires_on:zoneDay('Asia/Dubai',-1),days_left:-1,timezone:'Asia/Dubai'})},'Your access has expired. If you have already paid, please contact the support team.','expired notice');
  assert(r.links.includes('mailto:coach@example.test'));assert(r.links.includes('https://wa.me/971500000000'));
  pass('Expired login shows the expired message with the coach support contact and leaves no session behind');
+ // No contact details at all, or only a name and hours: the link to the website, never a dead end.
+ const noContact=x=>({active:true,expires:zoneDay('Asia/Dubai',-1),timezone:'Asia/Dubai',status:state('expired',{expires_on:zoneDay('Asia/Dubai',-1),days_left:-1,timezone:'Asia/Dubai',support:x})});
+ for(const x of [null,{},{coach:'Coach Panda',hours:'Sunday to Thursday'}]){r=await blockedCase(noContact(x),'Your access has expired. If you have already paid, please contact the support team.','expired without contact details');assert.deepEqual(r.links,['https://trainwithpanda.com']);assert.match(r.text,/You can reach us through our website:/);assert.doesNotMatch(r.text,/Contact your coach directly/);}
+ {const t=portal(html);await tick(150);const f=t.w.PandaAccountUI.supportContact,link=x=>/href="([^"]*)"[^>]*data-support-website/.exec(f(x))?.[1];assert.deepEqual([link({website:'panda.example/coach'}),link({website:'javascript:alert(1)'}),link({website:'https://a.example'}),link({email:'a@b.test',website:'a.example'})],['https://panda.example/coach','https://trainwithpanda.com','https://a.example',undefined]);assert.deepEqual(t.errors,[]);t.close();}
+ pass('Expired login without contact details links to the website');
  await blockedCase({active:false,profileStatus:'paused',status:state('paused')},'Your account is temporarily paused. Please contact the support team.','paused notice');
  pass('Paused login shows the paused message');
  await blockedCase({active:false,profileStatus:'archived',status:state('archived')},'Your account has been archived and is no longer active. Please contact the support team to restore access.','archived notice');

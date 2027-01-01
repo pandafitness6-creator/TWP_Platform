@@ -2,7 +2,8 @@
 window.PANDA_TIMEZONES=/*@data src/data/panda-timezones.json*/null;
 /* Panda cloud adapter. Only publishable credentials belong in this file.
    Auth: Supabase password endpoints. Data: RLS + atomic revision-checked RPC.
-   No customer records or passwords are written to localStorage. The session itself goes there only when the
+   No customer records or passwords are written to localStorage, except a plan the coach typed and has not saved yet
+   (25-client-plans.js; removed when it is saved or discarded, and at sign-out). The session itself goes there only when the
    person ticks "Stay signed in on this device" (off by default); otherwise it lives in this tab. */
 (function () {
 'use strict';
@@ -293,7 +294,7 @@ function scheduleEnd(){clearTimeout(endTimer);endTimer=null;if(account?.role!=='
 // Dismissed for this browser session only. Signing in again shows it again.
 function dismissWarning(){dismissed=warningId();try{sessionStorage.setItem(warningKey,dismissed);}catch{}}
 function resetWarning(){dismissed='';try{sessionStorage.removeItem(warningKey);}catch{}}
-function blankProfile(){return {id:'',name:account?.username||'Coach',email:'',location:'',age:30,sex:'Not specified',height:170,weight:70,goal_weight:70,goal:'',occupation:'',activity_level:'',preferences:'',allergies:'',limitations:'',package_id:'coaching',program_id:'plan_strength',nutrition_id:'nutrition_balanced',status:'onboarding',start_date:PandaSeed.day(),end_date:PandaSeed.day(84),checkin_day:'Sunday',training_days:3,steps_target:8000,sleep_target:8,cardio_minutes:0,cardio_days:0,coach_notes:'',supplements:[],favorites:[],read_articles:[],onboarding:{profile:false,guidelines:false,plans:false}};}
+function blankProfile(){return {id:'',name:account?.username||'Coach',email:'',location:'',age:30,sex:'Not specified',height:170,weight:70,goal_weight:70,goal:'',occupation:'',activity_level:'',preferences:'',allergies:'',limitations:'',package_id:'coaching',program_id:'',nutrition_id:'',status:'onboarding',start_date:PandaSeed.day(),end_date:PandaSeed.day(84),checkin_day:'Sunday',training_days:3,steps_target:8000,sleep_target:8,cardio_minutes:0,cardio_days:0,coach_notes:'',supplements:[],favorites:[],read_articles:[],onboarding:{profile:false,guidelines:false,plans:false}};}
 /* Built-in plans carry sentences for the coach in their notes ("Coach template: review suitability…", "Adjust servings,
    targets and timing before publishing."). The record a client can read holds the note without them; the whole note is in
    plan_history (a plan) or client_private (a client's supplements), which only the coach can read. The database does the
@@ -412,7 +413,7 @@ async function commit(before,after,label){
  if(!changes.length)return;
  // client_intake after clients: at submission the intake trigger copies the profile into submitted_profile,
  // so a batch that edits both must save the profile first.
- const order=['foods','packages','programs','nutrition_plans','articles','settings','plan_history','clients','client_intake'];changes.sort((x,y)=>(order.includes(x.kind)?order.indexOf(x.kind):99)-(order.includes(y.kind)?order.indexOf(y.kind):99));
+ const order=['foods','packages','programs','nutrition_plans','supplement_templates','articles','settings','plan_history','clients','client_intake'];changes.sort((x,y)=>(order.includes(x.kind)?order.indexOf(x.kind):99)-(order.includes(y.kind)?order.indexOf(y.kind):99));
  busy=true;epoch++;signal('saving');
  const request=api('/rest/v1/rpc/panda_save',{method:'POST',body:{changes,label:label.slice(0,160)}});saving=request;
  try{
@@ -423,7 +424,7 @@ async function commit(before,after,label){
   // The server also changes things this save did not send: a client's status sets their sign-in
   // access, and the intake trigger fills in its own fields. Those screens need the server's copy.
   if(changes.some(c=>c.kind==='clients'||c.kind==='client_intake'))window.dispatchEvent?.(new CustomEvent('panda:cloud-stale'));
- }catch(err){signal('error');if(err.code==='42501')checkAccess();if(err.code==='40001')throw Error('Someone updated this record. Keep this form open, copy any unsaved text, then refresh the portal and retry.');throw err;}finally{busy=false;saving=null;epoch++;}
+ }catch(err){signal('error');if(err.code==='42501')checkAccess();if(err.code==='40001')throw Object.assign(Error('Someone updated this record. Keep this form open, copy any unsaved text, then refresh the portal and retry.'),{code:err.code});throw err;}finally{busy=false;saving=null;epoch++;}
 }
 async function restore(before,after){if(account.role!=='coach')throw Error('Ask your coach to restore a backup.');if(!equal(before.clients.map(x=>x.id).sort(),after.clients.map(x=>x.id).sort()))throw Error('This backup must contain the same customer accounts. Restore data only; accounts are managed separately.');
  // Intakes are never restored: they belong to the clients. The database refuses to delete them and
@@ -467,6 +468,11 @@ async function deleteClient(user_id,name){
  try{await window.PandaMedia.drop('progress-photos',files);}catch{result.files_left=files.length;}
  try{await snapshot();}catch(err){result.refresh_error=err.message;}
  return result;
+}
+// Delete a plan (migration 057): clients are those the coach was shown. If others use the plan by now, nothing is deleted.
+async function deletePlan(kind,id,clients){
+ if(account?.role!=='coach')throw Error('Coach access required.');notViewing();if(busy)throw Error('Wait for the current save to finish.');
+ const r=await api('/rest/v1/rpc/panda_delete_plan',{method:'POST',body:{p_kind:kind,p_id:id,p_clients:clients}});await snapshot();return r;
 }
 // Setup link: check_setup only reads; complete_setup consumes the token, sets the password and signs in.
 async function linkCommand(token,action,body={}){if(!configured())throw Error('The portal has not been connected yet.');if(!token)throw Error('This setup link is no longer available. Open the link from your email again.');return raw('/functions/v1/panda-signup',{method:'POST',body:{action,token,...body}},false);}
@@ -574,7 +580,7 @@ async function accessRPC(command,args={}){
  if(!['history','waiting'].includes(command))notViewing();
  return api('/rest/v1/rpc/panda_access_'+command,{method:'POST',body:args});
 }
-window.PandaCloud={clientText,get viewing(){return viewing();},accessRPC,chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
+window.PandaCloud={clientText,get viewing(){return viewing();},accessRPC,chatRPC,todayRPC,remindersRPC,checkinWeek,overviewRPC,openActivity,healthRPC,get healthOn(){return healthOn();},pushCall,setStay,get stay(){return stay;},get sessionId(){return sessionId();},watchChat,storage,configured,configure,publicConfig,start,signIn,signOut,signOutEverywhere,changePassword,createClient,resetPassword,deleteClient,deletePlan,get cleaning(){return cleaning;},checkSetup,completeSetup,clearSetup,get setupToken(){return setupToken;},checkReset,completeReset,clearReset,get resetToken(){return resetToken;},recoveryEmail,setRecoveryEmail,refresh:snapshot,sync,signupMapping,demo,blankProfile,generatePassword,checkAccess,accessWarning,dismissWarning,zoneQuestion,answerZone,
  expiry:{DEFAULT_TZ,defaultZone,validZone,localDay,addDays,endsAt,daysUntil,addMonths,warningLevel,warningText,endText,paidText,offsetLabel,cityName,countryName,zoneLabel,zoneName,countries,messages:accessMessages},get access(){return access?clone(access):null},get blocked(){return blocked?clone(blocked):null},
  get mode(){return mode},get ready(){return connected},get account(){return account?clone(account):null},get accounts(){return clone(accountRows)},get status(){return status},get busy(){return busy},get settings(){return {supabaseUrl:config.supabaseUrl,publishableKey:config.publishableKey,authDomain:config.authDomain,passwordResetUrl:config.passwordResetUrl||'',vapidPublicKey:config.vapidPublicKey||''}}};
 })();

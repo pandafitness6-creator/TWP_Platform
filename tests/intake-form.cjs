@@ -38,7 +38,7 @@ const clientRow=async(db,uid)=>(await record(db,'clients',uid)).data;
 
 async function ui({PGlite,bootstrap,migrations},html,pass){
  const db=await install(PGlite,bootstrap,migrations);
- await coachAccount(db);const full=await plans(db,'coaching');
+ await coachAccount(db);/* Without a plan yet: with one, Home opens and reminds (tests/client-plans.cjs). */const full={...await plans(db,'coaching'),prog:'',nut:''};
  await register(db,ids.kai,'kai',full,{age:null});await register(db,ids.lia,'lia',full,{goal:''});await register(db,ids.max,'max',full,{},true);
  const windows=[];
  try{

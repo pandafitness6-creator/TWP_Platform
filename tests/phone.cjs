@@ -4,7 +4,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const {helpers:{as,one,install,filled}}=require('./client-intake.cjs');
 const {helpers:{setup,today,S,P,E,COACH,shift}}=require('./today.cjs');
-const {stage}=require('./layout.cjs');
+const {stage,faint}=require('./layout.cjs');
 
 // Addresses are never removed: they are in bookmarks, in chat messages and in notifications that were already sent.
 const ADDRESSES=['','dashboard','training','training?day=0','cardio','nutrition','recipes','library','library?type=Strength','progress','checkins','health','activity','supplements','education','roadmap','profile','messages','contact','settings','intake','intake?step=2'];
@@ -205,9 +205,8 @@ async function first(name,language,at,s,uid){
  const keep=(await s.run(()=>s.db.query("select kind,id,owner_id,data from panda_records where owner_id=$1 and kind in ('measurements','activity','photos')",[uid]))).rows,was=(await s.run(()=>one(s.db,"select data from panda_records where kind='clients' and id=$1",[uid]))).data;
  const put=x=>q("update panda_records set data=data||$2::jsonb where kind='clients' and id=$1",uid,JSON.stringify(x)),now=(await s.run(()=>one(s.db,'select current_date::text d'))).d;
  await q("delete from panda_records where owner_id=$1 and kind in ('measurements','activity','photos')",uid);await q('delete from panda_days where client_id=$1',uid);
- // No plan is published yet: the page says so and offers the coach, on Home, Train and Eat.
- // (The database only assigns published plans; the coach can take one back afterwards.)
- await put({start_date:now,onboarding:{profile:false,guidelines:false,plans:false}});await q('set session_replication_role=replica');await put({program_id:'phone_none',nutrition_id:'phone_none_n'});await q('set session_replication_role=origin');page=await s.open(language,{...phone(uid),ready:"!!document.querySelector('#main .page-main')"});
+ // No plan is assigned yet (every new client since migration 056): the page says so and offers the coach, on Home, Train and Eat.
+ await put({start_date:now,onboarding:{profile:false,guidelines:false,plans:false}});await put({program_id:'',nutrition_id:''});page=await s.open(language,{...phone(uid),ready:"!!document.querySelector('#main .page-main')"});
  for(const r of ['dashboard','training',...(name==='starter'?[]:['nutrition'])]){await page.go(r);assert.match(await page.eval("document.querySelector('#main').innerText"),/Your coach is preparing your plan|مدربك يعدّ خطتك/,at(r));assert.deepEqual(await main(),['#/messages'],at(r+' without a plan'));await both(r+' without a plan');}
  await put({program_id:was.program_id,nutrition_id:was.nutrition_id});await reload();
  assert.equal(await state(),'plan 2/5',at('the intake was sent, the plan is next'));assert.deepEqual(await main(),['#/roadmap']);await both('first week, plan');assert.equal(await page.eval("document.querySelectorAll('.moved-note').length"),0,at('nothing about an old menu'));
@@ -264,6 +263,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     assert.equal(await page.eval("!!document.querySelector('#main .empty a[href=\"#/library\"].btn')&&!document.querySelector('#main .panel')"),WITHOUT[name].includes(want),at(address+': in the package?'));
     for(const width of [360,390]){await page.size(width,844);assert.equal(await wide(page),'',at(`${address} at ${width} px`));}
     if(want!=='intake')assert.deepEqual(await page.eval(`(${small})('#main')`),[],at(address+': large enough'));
+   assert.deepEqual(await page.eval(`(${faint})('body')`),[],at(address+': every button can be read'));
    }
    for(const address of NOTIFICATIONS){
     if(address==='#/checkins'&&WITHOUT[name].includes('checkins'))continue;
@@ -285,7 +285,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('Train and Eat on a phone: the plan first and one green button; a workout is marked done under its exercises, the meals of today are logged on Eat with the same answers as on Home, another menu is only used when the client says so, and the grocery list is a small button');
   pass('Progress on a phone: one green button and one number add the weight, a second weight or a waist on the same day goes into the same record, every measurement and daily record can be opened, and an old day is saved with numbers left out');
   pass('The Coach tab on a phone: the check-in (marked when it is due), a problem to report and the guides in one line, and the conversation with Send in sight; a problem is reported with one tap for each answer, nothing chosen beforehand, and the list opens instead when a problem is already on it');
-  pass('A new client is asked for one thing at a time: the intake, the plan with three separate confirmations, the first day, the first weight, the first photo (the last two can wait), a due check-in goes ahead of them, and without a published plan Home, Train and Eat say that the coach is preparing it');
+  pass('A new client is asked for one thing at a time: the intake, the plan with three separate confirmations, the first day, the first weight, the first photo (the last two can wait), a due check-in goes ahead of them, and without a plan Home, Train and Eat say that the coach is preparing it');
   pass('In a real browser on a phone (360 and 390 px, English and Arabic): every address the portal ever had still opens for Starter, Pro and Elite, no page is wider than the screen, and outside the intake every text is at least 14 px and every button 48 px');
   pass('In a real browser on a phone: a tap on every kind of notification opens its page, with the portal open or closed');
  }finally{await s.close();}

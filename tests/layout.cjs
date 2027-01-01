@@ -10,6 +10,7 @@ const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,install,coachAccount,profile,plans,filled,save}}=require('./client-intake.cjs');
 const {backend}=require('./intake-restore.cjs');
 const {helpers:{days,old}}=require('./overview.cjs');
+const {helpers:{longAgo}}=require('./today.cjs');
 const COACH='00000000-0000-4000-9000-000000000001',API='https://test.supabase.co';
 const id=n=>'00000000-0000-4000-9600-'+String(n).padStart(12,'0');
 const EDGE=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge','/usr/bin/microsoft-edge'];
@@ -45,7 +46,7 @@ async function database({PGlite,bootstrap,migrations}){
   await db.query("insert into panda_records(kind,id,owner_id,data) values('invoices',$1,$2,$3)",[inv,uid,JSON.stringify({id:inv,number:'TWP-2026-00'+(i+1),client_id:uid,date:'2026-12-0'+(i+1),currency:'AED',lines:[{name:'Coaching',quantity:1,price:1250}],discount:0,tax:5,notes:''})]);
  }
  // Two weeks behind them, with a log or without: the overview shows a group for each, with every kind of day.
- await old(db);await db.query("update panda_records set data=data||'{\"start_date\":\"2026-01-02\",\"phone\":\"+971501234567\",\"timezone\":\"UTC\"}' where kind='clients'");
+ await old(db);await longAgo(db);await db.query("update panda_records set data=data||'{\"start_date\":\"2026-01-02\",\"phone\":\"+971501234567\",\"timezone\":\"UTC\"}' where kind='clients'");
  const today=(await one(db,'select current_date::text d')).d;await days(db,id(1),[null,null,null,null,40,100,'skip'],today);await days(db,id(2),[95,100,85,90,88,92,100],today);await days(db,id(4),[20,35,40,30,null,45,10],today);
  // The health log on, as npm run health:on:dev sets it, and one new report: the row shows its warning and button.
  await one(db,'select panda_private.health_log_switch(true,true) r');
@@ -102,6 +103,30 @@ function inspect({scope,noScroll}){
  return [...out];
 }
 
+// Runs in the page: buttons and links whose words do not stand out from what is behind them (WCAG AA: 4.5 to 1, large or bold
+// words and icons 3 to 1). A gradient counts as its least readable colour; a control on a photo is left out.
+function faint(scope){
+ const root=document.querySelector(scope);if(!root)return ['missing '+scope];
+ // A page that is still fading in is measured as it will be.
+ for(const a of document.getAnimations())try{a.finish();}catch{/* One without an end. */}
+ const parse=x=>{const m=/rgba?\(([^)]+)\)/.exec(x);if(!m)return [0,0,0,0];const v=m[1].split(/[\s,/]+/).filter(Boolean).map(Number);return [v[0],v[1],v[2],v[3]??1];};
+ const over=(a,b)=>[0,1,2].map(i=>a[i]*a[3]+b[i]*(1-a[3])),light=c=>{const [r,g,b]=c.map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4;});return .2126*r+.7152*g+.0722*b;};
+ const ratio=(a,b)=>{const [x,y]=[light(a),light(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05);};
+ const behind=el=>{const up=[];for(let p=el;p;p=p.parentElement)up.unshift(getComputedStyle(p));let seen=[[255,255,255]];
+  for(const s of up){const c=parse(s.backgroundColor);seen=seen.map(x=>over(c,x));const image=s.backgroundImage;if(image==='none')continue;if(/url\(/.test(image)){seen=null;break;}
+   const stops=(image.match(/rgba?\([^)]+\)/g)||[]).map(parse);if(stops.length)seen=stops.flatMap(c=>seen.map(x=>over(c,x)));seen.sort((a,b)=>light(a)-light(b));if(seen.length>2)seen=[seen[0],seen.at(-1)];}
+  return seen;};
+ const out=new Set();
+ for(const el of root.querySelectorAll('button,a[href],summary,[role=button]')){
+  if(el.disabled||el.matches('[aria-disabled=true],.select-native')||!el.checkVisibility({opacityProperty:true,visibilityProperty:true}))continue;
+  const parts=[...new Set([...el.querySelectorAll('*')].concat(el).filter(x=>!x.closest('svg')&&[...x.childNodes].some(n=>n.nodeType===3&&n.data.trim())&&x.checkVisibility()&&x.getBoundingClientRect().width>1))];
+  for(const x of parts.length?parts:[el]){const back=behind(x);if(!back)continue;const s=getComputedStyle(x),c=parse(s.color);let fade=1;for(let p=x;p;p=p.parentElement)fade*=Number(getComputedStyle(p).opacity);c[3]*=fade;
+   const px=parseFloat(s.fontSize),big=!parts.length||px>=24||px>=18.5&&Number(s.fontWeight)>=700,worst=Math.min(...back.map(b=>ratio(over(c,b),b)));
+   if(worst<(big?3:4.5))out.add(`${worst.toFixed(1)} ${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${(x.innerText||el.getAttribute('aria-label')||'').trim().slice(0,40)}"`);}
+ }
+ return [...out];
+}
+
 // A person signed in, in a real browser: the coach, or options.user. open(language) returns a page with size(), go(),
 // inspect() and shot(). options.data makes the database, options.route answers a request before the usual backend does.
 async function stage({PGlite,bootstrap,migrations,root},html,{data=database,route:answer}={}){
@@ -144,9 +169,9 @@ async function stage({PGlite,bootstrap,migrations,root},html,{data=database,rout
 
 // On a phone everything the coach taps is at least 48 px and every text at least 14 px: each page, one client with every
 // part open, the editors with every day open, and the dialogs. Arrows that mean "go on" and "back" follow the language.
-const DIALOGS=[['clients','client-new'],['all-plans','plan-kind'],['foods','food-edit'],['packages','package-edit'],['invoices','invoice-edit'],['supplements','supplement-edit'],['all-plans','calculator'],['client?id='+id(1),'client-plans'],['client?id='+id(1),'client-edit'],['client?id='+id(1),'account-access']];
+const DIALOGS=[['clients','client-new'],['all-plans','plan-kind'],['foods','food-edit'],['packages','package-edit'],['invoices','invoice-edit'],['supplements','supplement-edit'],['all-plans','calculator'],['client?id='+id(1)+'&part=plans','client-plans'],['client?id='+id(1)+'&part=plans','plan-choose'],['client?id='+id(1)+'&part=plans','plan-copy-choose'],['client?id='+id(1)+'&part=plans','plan-own-new][data-kind=supplements'],['client?id='+id(1),'client-edit'],['client?id='+id(1),'account-access']];
 async function sizes(page,language){
- const {helpers:{small}}=require('./phone.cjs'),ok=async(scope,where)=>assert.deepEqual(await page.eval(`(${small})(${JSON.stringify(scope)})`),[],`${where}, ${language}, on a phone`);
+ const {helpers:{small}}=require('./phone.cjs'),ok=async(scope,where)=>{assert.deepEqual(await page.eval(`(${small})(${JSON.stringify(scope)})`),[],`${where}, ${language}, on a phone`);assert.deepEqual(await page.eval(`(${faint})(${JSON.stringify(scope)})`),[],`${where}, ${language}: every button can be read`);};
  const open=scope=>page.eval(`document.querySelectorAll('${scope} details').forEach(d=>{d.open=true;})`);
  const arrows=async where=>{const seen=await page.eval("[...document.querySelectorAll('#main .icon-flip,#modal .icon-flip')].filter(x=>x.checkVisibility()).map(x=>getComputedStyle(x).transform)");assert(seen.every(x=>x===(language==='ar'?'matrix(-1, 0, 0, 1, 0, 0)':'none')),where+': '+[...new Set(seen)]);return seen.length;};
  let turned=0;
@@ -157,6 +182,10 @@ async function sizes(page,language){
   await page.go(route,"!!document.querySelector('#main [data-action=plan-edit]')");await page.eval("document.querySelector('#main [data-action=plan-edit]').click()");await page.until("!!document.querySelector('[data-editor-day]')",'the editor');await open('#main');await ok('#main','editor of '+route);
   assert.equal(await page.eval("(()=>{scrollTo(0,document.documentElement.scrollHeight/2);const r=document.querySelector('[data-action=editor-save]').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;})()"),true,'Save plan is in view in the middle of '+route);
  }
+ // A plan for one client: who it is for stays above, both ways to save stay below.
+ {await page.go('client?id='+id(1)+'&part=plans',"!!document.querySelector('[data-action=plan-own-new][data-kind=training]')");await page.eval("document.querySelector('[data-action=plan-own-new][data-kind=training]').click()");await page.until("!!document.querySelector('[data-plan-client]')",'the editor for a client');await ok('#main','editor for a client');
+  assert.deepEqual(await page.eval("(()=>{scrollTo(0,document.documentElement.scrollHeight/2);return ['[data-plan-client]','[data-action=editor-draft]','[data-action=editor-assign],[data-action=editor-draft]'].map(q=>{const r=document.querySelector(q).getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight;});})()"),[true,true,true],'the client and the buttons stay in view');
+  await page.eval("window.confirm=()=>true;true");}
  for(const [route,action] of DIALOGS){
   await page.go(route,`!!document.querySelector('[data-action=${action}]')`);await page.eval(`document.querySelector('[data-action=${action}]').click()`);await page.until("document.querySelector('#modal').open",action);await open('#modal');await ok('#modal','dialog '+action);// Closing goes one step back in the browser's history: wait for it before the next page.
   await page.eval('new Promise(done=>{addEventListener("popstate",()=>done(true),{once:true});setTimeout(()=>done(true),400);PandaUI.close();})');
@@ -209,6 +238,11 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     await page.until("document.querySelectorAll('[data-client-part]').length===6&&[...document.querySelectorAll('[data-part-body]')].every(x=>x.innerHTML&&!/Loading…|جار/.test(x.textContent))&&!!document.querySelector('.score-chart')",'every part open');
     for(const width of some){await page.size(width);assert.deepEqual(await page.inspect('body',width<1024?'':'.table-wrap'),[],`client page ${n}, ${language}, ${width} px`);}
    }
+   // The same for the contrast check: a green button without its green.
+   if(language==='en'){
+    await page.go('supplements');assert.deepEqual(await page.eval(`(${faint})('#main')`),[]);await page.eval("(()=>{const s=document.createElement('style');s.id='pale';s.textContent='.panel-head>.btn.primary{background:transparent!important}';document.head.append(s);})()");
+    const pale=await page.eval(`(${faint})('#main')`);assert(pale.some(x=>/New plan template/.test(x)),'the check must see it, found: '+JSON.stringify(pale));await page.eval("document.querySelector('#pale').remove()");
+   }
    // The check itself: a button pushed over the name must be reported.
    if(language==='en'){
     await page.go('clients',"!!document.querySelector('[data-client-row]')");await page.size(390);
@@ -216,6 +250,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
     const old=await page.inspect('#main');assert(old.some(x=>/^overlap: /.test(x)),'the check must see the overlap, found: '+JSON.stringify(old));
    }
   }
+  pass('In a real browser, English and Arabic: the words of every button and link of the coach stand out from what is behind them (4.5 to 1), on every page, in the editors, on a client\'s page and in the dialogs');
   pass('In a real browser, English and Arabic: on a phone the coach\'s five tabs open the page they name');
   pass('In a real browser, English and Arabic: Foods, Check-ins and Invoices never scroll sideways from 360 to 1024 px; up to 960 px each food and invoice is a card with its columns named, and the food search works on the cards');
   pass('In a real browser: the start password of a new client is shown when the form before it has just closed, and is wiped when its own window closes');
@@ -225,4 +260,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('In a real browser, English and Arabic: every coach page at 1024, 1290 and 1440 px has no overlapping or cut-off controls, no table that scrolls sideways, and a tooltip and a name on every icon button');
  }finally{await s.close();}
 }
-module.exports={ui,stage,PAGES,COACH};
+module.exports={ui,stage,faint,PAGES,COACH};

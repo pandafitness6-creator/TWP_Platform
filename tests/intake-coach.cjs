@@ -90,8 +90,8 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
  const needs=()=>t.$$('#main [data-client-row]').map(x=>[x.dataset.clientRow,x.dataset.why]);
  assert.deepEqual(needs()[0],[ids.cara,'flag'],'the flagged client is first');assert(!needs().some(([id,why])=>id===ids.dev&&why==='flag'));
  const items=t.w.PandaAttention.derive(S.get(),new Date().toISOString().slice(0,10)).items;
- assert.equal(items[0].id,'health:'+ids.cara);assert.equal(items.filter(x=>x.id.startsWith('health:')).length,1);assert.match(items[0].detail,/chest pain, pregnancy\. Medical clearance is needed before a plan is written\./);
- assert.match(t.$('#main').textContent,/Health answer to check/);
+ assert.equal(items[0].id,'health:'+ids.cara);assert.equal(items.filter(x=>x.id.startsWith('health:')).length,1);assert.match(items[0].detail,/chest pain, pregnancy\. The client already has a plan\. Check it against the answers\./);
+ assert.match(t.$('#main').textContent,/Health answer: check the plan/);
  pass('A health flag shows a warning at the top of the intake naming the declared conditions and asking for medical clearance before a plan; flagged clients get a marker on the Clients page, are first on the Overview and come first in the coach\'s attention items (none of this appears for an unflagged intake)');
 
  // 4. The coach cannot edit answers: no form in the coach UI, and the coach's own intake route shows none.

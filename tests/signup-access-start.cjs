@@ -97,7 +97,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  const trig=await triggers();assert.equal(trig.length,1);assert.match(trig[0],/AFTER UPDATE OF must_change_password, session_cutoff ON public\.panda_accounts FOR EACH ROW WHEN/);
  for(const role of ['anon','authenticated','service_role'])for(const f of ours)assert.equal((await one(db,'select has_function_privilege($1,$2,$3) ok',[role,f,'execute'])).ok,false,role+' '+f);
  await db.exec(text);
- for(const prefix of ['202611130023','202611150025','202611160026','202611290027','202612170032','202612310046'])await db.exec(byPrefix(prefix));
+ for(const prefix of ['202611130023','202611150025','202611160026','202611290027','202612170032','202612310046','202701010056'])await db.exec(byPrefix(prefix));
  assert.deepEqual(await defs(db,watched),fullDefs);assert.deepEqual(await defs(db,ours),ourDefs);assert.deepEqual(await triggers(),trig);
  pass('Migration 027 re-creates or patches no existing function (setup_finish, extend_access, register_client, panda_save, the 026 patches and ready() are byte-identical), adds a trigger nobody can call directly, and re-runs, including a 023 → 025 → 026 → 027 re-run, without changes');
 

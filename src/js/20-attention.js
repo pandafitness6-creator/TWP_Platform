@@ -21,7 +21,8 @@ function derive(state,today){
  // The intake questionnaire comes first while it is due or reopened (25-intake.js).
  const intake=['active','onboarding'].includes(client.status)&&window.PandaIntake?.attention(state,client);if(intake)items.push(intake);
  if(['active','onboarding'].includes(client.status)){
-  const remaining=['profile','guidelines','plans'].filter(key=>!client.onboarding[key]);
+  // Without a plan there is none to review yet.
+  const remaining=['profile','guidelines','plans'].filter(key=>!client.onboarding[key]&&(key!=='plans'||!PandaPlans.missing(state,client)));
   if(remaining.length)items.push({id:'onboarding',kind:'action',icon:'list',title:'Complete your setup',detail:remaining.length+(remaining.length===1?' confirmation':' confirmations')+' left in your coaching roadmap.',cta:'Continue setup',route:'roadmap'});
   if(checkin&&['draft','action'].includes(checkin.kind))items.push({id:'checkin',kind:checkin.kind,icon:checkin.icon,title:checkin.kind==='draft'?'Finish your weekly check-in':'Your weekly check-in is due',detail:checkin.detail,cta:checkin.kind==='draft'?'Continue check-in':'Complete check-in',route:'checkins'});
  }else if(checkin&&!record)checkin={kind:'reference',label:'Coaching '+client.status,icon:'info',detail:'Your coach can confirm your next steps.'};

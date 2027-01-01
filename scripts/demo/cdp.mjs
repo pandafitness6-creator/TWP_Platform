@@ -23,9 +23,9 @@ export async function launchChrome(){
   '--force-color-profile=srgb','--autoplay-policy=no-user-gesture-required','--disable-renderer-backgrounding','--disable-background-timer-throttling','--disable-backgrounding-occluded-windows',
   'about:blank'],{stdio:'ignore'});
  const portFile=path.join(profile,'DevToolsActivePort');
- let lines=null;for(let i=0;i<200&&!lines;i++){try{const t=fs.readFileSync(portFile,'utf8').trim().split('\n');if(t.length>=2)lines=t;}catch{}if(!lines)await sleep(100);}
- if(!lines){proc.kill();throw Error('Chrome did not open its DevTools port.');}
- const conn=await Connection.open(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
+ // A connection that is refused is tried again with what the file says by then: it may have been read while Chrome was still writing it.
+ let conn=null,failure=Error('Chrome did not open its DevTools port.');for(let i=0,tries=0;i<200&&!conn&&tries<10;i++){let t=[];try{t=fs.readFileSync(portFile,'utf8').trim().split('\n');}catch{}if(t.length>=2)try{tries++;conn=await Connection.open(`ws://127.0.0.1:${t[0]}${t[1]}`);}catch(err){failure=err;}if(!conn)await sleep(100);}
+ if(!conn){proc.kill();throw failure;}
  conn.close=async()=>{try{await conn.send('Browser.close');}catch{}proc.kill();await sleep(500);try{fs.rmSync(profile,{recursive:true,force:true});}catch{}};
  return conn;
 }

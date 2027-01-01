@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 55 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 57 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 55 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 57 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -130,7 +130,7 @@ POST
 " + hex(SHA-256(exact body bytes))`. In PHP: `hash_hmac('sha256', $canonical, base64_decode($key))`.
 - Branch on the response's `code` and `retryable`, never on `message`. `created` (201) and `already_created` (200) are success; send the email with `setup_url`. Retry `retryable: true` responses (409/429/5xx, honour `Retry-After`) with a new nonce; a timeout is also safe to retry. `email_exists`, `unknown_package` and `order_conflict` need a person. With renewals and refunds switched on there are more answers, and the action `refund_order`: section 4m.
 
-Rotate the signing key by adding a new id in front, for example on production `PANDA_SIGNUP_HMAC_KEYS="prod2:NEW,prod1:OLD"`, switching the website to prod2, then removing prod1. The package mapping lives in the `panda_signup_products` table (slug, package, default plans, check-in day, access days); edit it in the Supabase table editor or SQL. An unknown or inactive slug is refused, never given a default package. The website slugs are `starter-`, `pro-` and `elite-` followed by `1-month`, `3-months`, `6-months` or `12-months` (migration 028); the older `level-*` slugs are inactive from migration 031 and are refused. The coach sees the mapping, read-only, on the Packages page.
+Rotate the signing key by adding a new id in front, for example on production `PANDA_SIGNUP_HMAC_KEYS="prod2:NEW,prod1:OLD"`, switching the website to prod2, then removing prod1. The package mapping lives in the `panda_signup_products` table (slug, package, check-in day, access days; the plan columns are unused since migration 056); edit it in the Supabase table editor or SQL. An unknown or inactive slug is refused, never given a default package. The website slugs are `starter-`, `pro-` and `elite-` followed by `1-month`, `3-months`, `6-months` or `12-months` (migration 028); the older `level-*` slugs are inactive from migration 031 and are refused. The coach sees the mapping, read-only, on the Packages page.
 
 ## 4c. Forgot password and the coach's daily email
 
@@ -513,6 +513,43 @@ Then switch on "Start coaching 14 days after the payment" in the website (Admin 
 
 **What the website sends and gets.** `create_client` may have `start_rule: true`. The answers `created`, `already_created` and `resent` then have `starts_on`. `claim_notice` for `setup_3`, `setup_7`, `setup_12` and `started` answers with `setup_url`, `setup_expires_at`, `username`, `order_ref`, `starts_on` and `expires_on`. The link is a credential: never store or log it.
 
+## 4q. Plans: new clients start without one
+
+Migration 056. No switch: it works as soon as the database and the page are released.
+
+- **No automatic plan.** A new client has no training, cardio, nutrition or supplement plan, in every package, from the website or from "Add client". Clients from before keep what they have.
+- **What the client sees.** "Your coach is preparing your plan." on Today, Train and Eat, with a button to message the coach. Library, steps, water, Health and messages work. Without a nutrition plan the water target is 3 liters.
+- **Nothing is missed.** A day without a plan asks for no workout and no meals. The days of waiting do not count in the coach's overview, also not afterwards.
+- **What the coach sees.** "Needs a plan · waiting 3 days" on Overview and on the client's page, until a training plan is assigned (in a package without training: a nutrition plan). The client then gets the notification "plan is ready".
+- **The first plan makes the client active**, when the intake is in (section 4r). "Intake checked, make active" is there only for a client who needs no plan, or who got one before the intake was in.
+- **Choosing a plan.** On the client's page, see section 4r.
+- **A plan that several clients use.** The editor shows who uses it. "Make a copy for this client" gives one client a copy with your changes; the others keep the plan as it was saved.
+- **Who still has a standard plan:** Plans > "Clients with a standard plan". These are the two plans that every new client used to get.
+- **New and copied plans are clean.** "Create plan" starts empty. "Duplicate" keeps the days, exercises, meals and targets, and leaves out the client's name, the description, the notes and the calorie calculation. Texts that came with the portal stay.
+- **Recipes in a meal plan** use the foods that are in Foods. They no longer add a copy for every ingredient. Older copies are listed under Foods > "Copies from recipes"; none is deleted.
+
+**Live test on dev (`npm run test:live:plans:dev`).** Never on production. Same needs as the Today screen's live test. It creates a temporary coach and clients of all three packages without a plan, checks their pages and the coach's, assigns a plan, makes a copy of a shared plan for one client, checks what the database saved, and removes everything again, the copy too. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
+
+## 4r. Plans from the client's page
+
+Migration 057. No switch: it works as soon as the database and the page are released.
+
+- **On the client's page, under Plans:** training, cardio, nutrition and supplements each have "Choose a plan", "Copy and change" and "Create new plan". Only what the package has is offered. The client's name and a short summary of the intake stay above the editor.
+- **"Save and assign"** gives the plan to the client and goes back to the client. **"Save as draft"** does not assign: the client never sees a draft.
+- **Whose plan it is.** A plan can belong to one client. The link is `client_id` in the plan, not the name in the title. In Plans it says "For: [name]" or "Template", with the filters All, Templates, Client plans and Drafts, and a search by plan or client.
+- **A client's plan is for that client only.** The database refuses it for anybody else. "Make a clean copy" leaves out names, notes and numbers, and so does "Also save as a template".
+- **Plans from before.** Nothing was marked. Where one client uses a plan, the portal offers "Mark as client plan".
+- **The first plan makes the client active**, if the intake is in: training, or nutrition in a package without training. Age, height and weight come from the intake; only what is really missing is asked. Health answers are listed first, and the coach confirms to have read them.
+- **No intake yet:** the plan is assigned and visible, and the client stays in onboarding. Today reminds them to finish the questions. When the intake is in, the coach presses "Intake checked, make active".
+- **A health answer after the plan:** the Overview and the client's page say "Health answer: check the plan", until the coach has confirmed it, or for 7 days if the client is active already.
+- **Goal weight is optional**, in the intake too. Empty shows "Not set". Intakes that were sent before stay as they are.
+- **After an upgrade** that adds nutrition, the coach sees "Needs a nutrition plan".
+- **Deleting a plan.** "Delete plan" shows who uses it and asks first. Supplements that a client has stay with the client. Plans that came with the portal cannot be deleted, only set to draft.
+- **"Delete client and all data"** also deletes the plans made for that client, with their versions and notes. Templates, shared plans and personal plans that were never marked stay; the window names the last ones.
+- **Nothing typed is lost.** Unsaved changes of a plan stay on that device (in the browser's storage) until they are saved or discarded, at most 30 days, and are removed at sign-out. If the plan was saved on another device meanwhile, nothing is overwritten: the coach keeps the changes as a separate draft or opens the newer plan.
+
+**Live test on dev (`npm run test:live:client-plans:dev`).** Never on production. Same needs as the one in section 4q. It creates a temporary coach and four clients, goes through all of this on a phone-sized page, counts the taps, checks the database, and removes everything again. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -658,6 +695,10 @@ Each run copies files that are new or whose size changed, under `progress-photos
 
 **Updating to meal reminders (migration 055).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-push` function, which has the new text, and the service worker, which knows the new address). Database first: without the migration the new app shows no meals and no Ramadan pause. The older app keeps working with the migration in place. No meal reminder is sent until a client chooses one, and reminders that are on stay as they are. `push:keys` and `push:schedule` do not have to run again. It adds three columns to `reminder_settings`, replaces functions of 044 and 045, and changes no existing row. It stops with "review migration 055" and changes nothing if 045 is missing. After any re-run of 044 or 045, re-run 055. A re-run of 045 stops, and changes nothing, while a meal reminder of the last 30 days is on record: first run `delete from panda_private.reminder_sent where kind like 'meal:%';`. Safe to re-run.
 
+**Updating to "no automatic plans" (migration 056).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` right after it; then reload every open coach page. The migration changes no client, plan or template. Between the two steps the older page cannot show a client without a plan, so do both in one go. Re-run 056 after any re-run of 003, 009, 010, 012, 014, 016, 023 to 026, 028, 033, 043, 045, 048 or 055.
+
+**Updating to plans made for one client (migration 057).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` right after it; then reload every open coach page. The migration changes no client, plan or intake. The older page keeps working with the migration in place, but does not know whose plan a plan is and still asks for a goal weight. It stops with "review migration 057" and changes nothing if 035, 039, 046, 054 or 056 is missing. Re-run 057 after any re-run of 026, 039 or 046. Safe to re-run.
+
 **Updating to the time zone from the client's device (migration 047).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration asks nothing. It adds two columns to `panda_accounts` and one function, patches `sync_client_access()` of 022, and changes no existing row. It stops with "review migration 047" and changes nothing if 022 is missing. After any re-run of 022, re-run 047. Safe to re-run.
 
 How it works from then on:
@@ -789,6 +830,7 @@ How it works from then on:
 - Counts (`counted` in `src/js/26-portal.js`). Arabic nouns change form with the number, so these are written "noun: number" (for example `الأسابيع المتبقية: 1` for "1 week remaining"), which stays correct for every number. The nouns: `الحصص المخصصة` (servings assigned), `الوصفات` (recipes), `الحصص` (servings), `وصفات اختارها المدرب` (coach-selected recipes), `الخطوات` (steps), `الجلسات في الأسبوع` (sessions per week), `الأسابيع المتبقية` (weeks remaining), `الأيام في الأسبوع` (days per week), `أيام التدريب` (training days), `التمارين` (exercises), `أنواع الأيام` (day variants), `الأسابيع` (weeks), `العملاء المخصصون` (assigned clients), `الوجبات` (meals), `الأيام` (days), `الساعات` (hours), `الفصول` (chapters), `الجلسات المخططة` (planned sessions), `المقاطع` (blocks), `الحركات` (moves); and `المدة بالأسابيع` ("N week programme", "N week plan"). In the same style: `الأدلة المنشورة: N · الموضوعات: N` (education page), `أطعمة تحتاج إلى قيمة الألياف: N` (coach food page), and in `src/js/09-i18n.js` `التمارين المطابقة: N`, `القياسات المسجلة: N` and `الأقسام المكتملة: N من N`.
 - The profile and contact captions, now without the sentence about chat: "Support details are set by your coach." → `يحدد مدربك بيانات الدعم.`, on the contact card `يحدد مدربك بيانات التواصل.`
 - The progress chart caption for packages without check-ins: "Your recorded trend." → `اتجاه قياساتك المسجلة.`
+- The message after access has ended, when the coach has no contact details (`src/js/24-account-ui.js`): "You can reach us through our website:" → `يمكنك التواصل معنا عبر موقعنا:`.
 - The meal and food windows, the grocery list and the notifications window (same dictionary block in `src/js/24-account-ui.js`):
   - "Quantities for one planned meal" → `كميات لوجبة واحدة مخططة`
   - "Open an ingredient to compare its planned portion with the food reference." → `افتح أحد المكونات لمقارنة حصته المخططة بمرجع الطعام.`
@@ -891,9 +933,16 @@ How it works from then on:
   - "Show" → `عرض`
   - "No clients yet." → `لا يوجد عملاء بعد.`
   - "The plans ask for nothing to log" → `الخطط لا تطلب تسجيل شيء`
-  - "Intake sent. Set up the plan" → `وصل الاستبيان. جهّز الخطة`
   - "The intake and the profile differ" → `الاستبيان والملف مختلفان`
   - "Intake not finished" → `لم يكتمل الاستبيان`
+  - "Intake to check" → `استبيان بانتظار المراجعة`
+  - "Intake checked, make active" → `راجعت الاستبيان، فعّل العميل`
+  - "Make active" → `تفعيل العميل`
+  - "The client is active now." → `العميل نشط الآن.`
+  - "Fill in what is missing. An active client needs these numbers." → `املأ ما ينقص. يحتاج العميل النشط إلى هذه الأرقام.`
+  - "The client answered yes to a health question. Read the answers before you continue." → `أجاب العميل بنعم على سؤال صحي. اقرأ الإجابات قبل المتابعة.`
+  - "Read the answers" → `قراءة الإجابات`
+  - "This client has no intake to check now." → `لا يوجد استبيان للمراجعة لهذا العميل الآن.`
 - The coach's orders, refunds and history of access (`AR` in `src/js/25-access.js`, migration 050). The words for days follow the Arabic number forms:
   - "Orders and refunds waiting for you" → `طلبات ومبالغ مستردة بانتظارك`
   - "Order" → `الطلب`
@@ -1141,6 +1190,7 @@ How it works from then on:
   - "Cardio days per week" → `أيام الكارديو في الأسبوع`
   - "See the portal as this client" → `عرض البوابة كما يراها العميل`
   - "The newest 12 are shown. See the portal as this client for all of them." → `تظهر أحدث 12 صورة. افتح البوابة لرؤيتها كلها.`
+  - "Choose a plan" → `اختيار خطة`
 - Reminders (`AR` in `src/js/25-reminders.js`, migrations 044 and 055):
   - "After two quiet days you may get one friendly hello." → `بعد يومين هادئين قد تصلك تحية لطيفة واحدة.`
   - "Reminders" → `التذكيرات`
@@ -1586,6 +1636,8 @@ How it works from then on:
   - "Missing" → `ناقص`
   - "Male" → `ذكر`
   - "Female" → `أنثى`
+- The exercise form, when a field is missing (`src/js/26-portal.js`): "Not saved. Missing: " → `لم يتم الحفظ. الناقص: `, "Exercise name" → `اسم التمرين`, "Muscle groups" → `مجموعات العضلات`, "Equipment" → `المعدات`, "Instructions" → `التعليمات`, "Fill this in" → `املأ هذا الحقل`.
+- The note under the calorie calculator (`src/js/26-portal.js`): only the order of the words changed, "calories, protein, carbs and fat" → `السعرات والبروتين والكربوهيدرات والدهون`.
 - The plan editor and the answers of an older check-in (`rt(…)` in `src/js/26-portal.js`):
   - "Day variant" → `قائمة يوم`
   - "Training day" → `يوم تدريب`
@@ -1636,14 +1688,12 @@ How it works from then on:
   - "Add client" → `إضافة العميل`
   - "The client was added, but the email for password links was not saved. Set it on the client page under More." → `تمت إضافة العميل، لكن لم يُحفظ بريد روابط كلمة المرور. أضفه في صفحة العميل ضمن المزيد.`
   - "Choose the date on which access ends." → `اختر تاريخ انتهاء الوصول.`
-  - "Publish one training plan and one nutrition plan first." → `انشر خطة تدريب وخطة تغذية أولاً.`
   - "Changes are saved when you select Save plan." → `تُحفظ التغييرات عند اختيار «حفظ الخطة».`
   - "Build a training programme" → `إنشاء برنامج تدريبي`
   - "Build a nutrition strategy" → `إنشاء خطة تغذية`
   - "Back to plans" → `العودة إلى الخطط`
   - "Plan name" → `اسم الخطة`
   - "Coach guidance / notes" → `إرشادات المدرب / ملاحظات`
-  - "Changes to a shared plan affect every assigned client when saved. Duplicate the plan first for an individual version." → `عند الحفظ، تنطبق التغييرات في خطة مشتركة على كل عميل مخصصة له. أنشئ نسخة من الخطة أولاً إذا أردت نسخة لعميل واحد.`
   - "Session name" → `اسم الجلسة`
   - "Weekday" → `يوم الأسبوع`
   - "Load guidance" → `إرشادات الوزن`
@@ -1686,6 +1736,151 @@ How it works from then on:
   - "Reference" → `المرجع`
   - "Access has ended." → `انتهى الوصول.`
   - "Last day of access today." → `اليوم هو آخر يوم وصول.`
+- Plans: new, copied and shared (`AR` in `src/js/25-plans.js`):
+  - "A clean copy. Names of clients, the description and all notes were left out. Write your own, or leave them empty." → `نسخة نظيفة. لم تُنسخ أسماء العملاء ولا الوصف ولا الملاحظات. اكتب نصك أو اتركها فارغة.`
+  - "Enter the calorie target before you publish this plan." → `أدخل هدف السعرات قبل نشر هذه الخطة.`
+  - "Needs a plan" → `يحتاج إلى خطة`
+  - "since today" → `منذ اليوم`
+  - "waiting 1 day" → `ينتظر منذ يوم واحد`
+  - "waiting {n} days" → `أيام الانتظار: {n}`
+  - "No training plan" → `بدون خطة تدريب`
+  - "No nutrition plan" → `بدون خطة تغذية`
+  - "This client has no nutrition plan yet. Assign one first." → `ليس لهذا العميل خطة تغذية بعد. خصص له خطة أولاً.`
+  - "No client has a nutrition plan yet. Assign one first." → `لا يوجد عميل لديه خطة تغذية بعد. خصص خطة أولاً.`
+  - "Your coach has not assigned this plan yet." → `لم يخصص مدربك هذه الخطة بعد.`
+  - "This plan is used by" → `هذه الخطة يستخدمها`
+  - "Your changes apply to all of them when you save." → `تنطبق تغييراتك عليهم جميعاً عند الحفظ.`
+  - "Your changes apply to this client when you save." → `تنطبق تغييراتك على هذا العميل عند الحفظ.`
+  - "Make a copy for this client" → `إنشاء نسخة لهذا العميل`
+  - "The copy keeps the changes you made here. It is assigned to this client at once, and the others keep the plan as it was saved." → `تحتفظ النسخة بالتغييرات التي أجريتها هنا. تُخصص لهذا العميل فوراً، ويحتفظ الآخرون بالخطة كما حُفظت.`
+  - "The copy is assigned. You are now editing the plan of" → `تم تخصيص النسخة. أنت الآن تعدّل خطة`
+  - "Clients with a standard plan" → `عملاء لديهم خطة قياسية`
+  - "They still have the plan that every new client used to get by itself. New clients start without one." → `ما زالت لديهم الخطة التي كان كل عميل جديد يحصل عليها تلقائياً. يبدأ العملاء الجدد الآن بدون خطة.`
+  - "Copies from recipes" → `نسخ من الوصفات`
+  - "Adding a recipe to a meal plan used to make a new food for every ingredient. It no longer does. Nothing was deleted: plans still use some of these." → `كانت إضافة وصفة إلى خطة وجبات تنشئ طعاماً جديداً لكل مكوّن. لم يعد ذلك يحدث. لم يُحذف شيء: ما زالت بعض الخطط تستخدمها.`
+  - "copies" → `عدد النسخ`
+  - "used in plans" → `خطط تستخدمها`
+
+- Plans from the client's page (`AR` in `src/js/25-client-plans.js`):
+  - "Training" → `التدريب`
+  - "Cardio" → `الكارديو`
+  - "Nutrition" → `التغذية`
+  - "Supplements" → `المكملات`
+  - "For" → `لـ`
+  - "Template" → `قالب`
+  - "Templates" → `القوالب`
+  - "Client plans" → `خطط العملاء`
+  - "Drafts" → `المسودات`
+  - "All" → `الكل`
+  - "Draft" → `مسودة`
+  - "Show" → `عرض`
+  - "Search by plan or client" → `ابحث باسم الخطة أو العميل`
+  - "No plans match." → `لا توجد خطط مطابقة.`
+  - "Choose a plan" → `اختيار خطة`
+  - "Copy and change" → `نسخ وتعديل`
+  - "Create new plan" → `إنشاء خطة جديدة`
+  - "Assign" → `تخصيص`
+  - "Current" → `الحالية`
+  - "None" → `لا يوجد`
+  - "Edit plan" → `تعديل الخطة`
+  - "Continue" → `متابعة`
+  - "Package" → `الباقة`
+  - "Not in package" → `غير مشمول بالباقة`
+  - "Choose a training plan" → `اختيار خطة تدريب`
+  - "Choose a cardio plan" → `اختيار خطة كارديو`
+  - "Choose a nutrition plan" → `اختيار خطة تغذية`
+  - "Choose a supplement plan" → `اختيار خطة مكملات`
+  - "Copy a training plan" → `نسخ خطة تدريب`
+  - "Copy a cardio plan" → `نسخ خطة كارديو`
+  - "Copy a nutrition plan" → `نسخ خطة تغذية`
+  - "Copy a supplement plan" → `نسخ خطة مكملات`
+  - "No published plan yet. Create one, or copy one and change it." → `لا توجد خطة منشورة بعد. أنشئ خطة أو انسخ خطة وعدّلها.`
+  - "No plan to copy yet." → `لا توجد خطة لنسخها بعد.`
+  - "Plans of other clients" → `خطط عملاء آخرين`
+  - "They cannot be assigned. A clean copy leaves out names, notes and numbers." → `لا يمكن تخصيصها. النسخة النظيفة تستبعد الأسماء والملاحظات والأرقام.`
+  - "Make a clean copy" → `إنشاء نسخة نظيفة`
+  - "A supplement plan replaces the supplements this client has now." → `تستبدل خطة المكملات المكملات الحالية لهذا العميل.`
+  - "Only {name} uses this plan." → `{name} فقط يستخدم هذه الخطة.`
+  - "Mark as client plan" → `تحديد كخطة عميل`
+  - "Marked as a client plan. It is deleted together with the client." → `تم التحديد كخطة عميل. تُحذف مع العميل.`
+  - "Plan for" → `خطة لـ`
+  - "Intake not finished" → `لم يكتمل الاستبيان`
+  - "Goal weight" → `الوزن المستهدف`
+  - "Not set" → `غير محدد`
+  - "Goal" → `الهدف`
+  - "Age" → `العمر`
+  - "Height" → `الطول`
+  - "Weight" → `الوزن`
+  - "Training time" → `وقت التدريب`
+  - "days" → `أيام`
+  - "min" → `دقيقة`
+  - "Focus" → `التركيز`
+  - "Equipment" → `المعدات`
+  - "Health answers" → `الإجابات الصحية`
+  - "None reported" → `لم يُذكر شيء`
+  - "Allergies" → `الحساسية`
+  - "Food preferences" → `تفضيلات الطعام`
+  - "Limitations" → `القيود`
+  - "Everything from the intake" → `كل ما ورد في الاستبيان`
+  - "Save as draft" → `حفظ كمسودة`
+  - "Save and assign" → `حفظ وتخصيص`
+  - "Save plan" → `حفظ الخطة`
+  - "Also save as a template" → `حفظ كقالب أيضاً`
+  - "Saved as a template under Plans, as a draft and without the client’s name, notes and numbers." → `حُفظت كقالب ضمن الخطط، كمسودة ومن دون اسم العميل وملاحظاته وأرقامه.`
+  - "Back to client" → `العودة إلى العميل`
+  - "Draft saved. The client does not see it." → `حُفظت المسودة. لا يراها العميل.`
+  - "Plan saved." → `حُفظت الخطة.`
+  - "This kind of plan is not in the package of this client. You can save a draft." → `هذا النوع من الخطط غير مشمول بباقة هذا العميل. يمكنك حفظ مسودة.`
+  - "The client sees this plan. Your changes are visible when you save." → `يرى العميل هذه الخطة. تظهر تغييراتك عند الحفظ.`
+  - "The client sees this plan after “Save and assign”." → `يرى العميل هذه الخطة بعد «حفظ وتخصيص».`
+  - "Plan assigned. The client is active now:" → `تم تخصيص الخطة. العميل نشط الآن:`
+  - "Plan assigned. The client becomes active when the intake is in and you choose “Make active”:" → `تم تخصيص الخطة. يصبح العميل نشطاً عند وصول الاستبيان واختيارك «تفعيل العميل»:`
+  - "Plan assigned:" → `تم تخصيص الخطة:`
+  - "This plan belongs to another client. Make a clean copy instead." → `هذه الخطة تخص عميلاً آخر. أنشئ نسخة نظيفة بدلاً من ذلك.`
+  - "Other clients use this plan. Make a clean copy instead." → `يستخدم عملاء آخرون هذه الخطة. أنشئ نسخة نظيفة بدلاً من ذلك.`
+  - "Unsaved plan changes on this device" → `تغييرات خطط غير محفوظة على هذا الجهاز`
+  - "They were kept when the page was closed or the connection was lost." → `حُفظت هنا عندما أُغلقت الصفحة أو انقطع الاتصال.`
+  - "Discard" → `تجاهل`
+  - "Discard these unsaved changes?" → `هل تريد تجاهل هذه التغييرات غير المحفوظة؟`
+  - "Your unsaved changes are back. Save the plan to keep them." → `عادت تغييراتك غير المحفوظة. احفظ الخطة للاحتفاظ بها.`
+  - "Discard my changes" → `تجاهل تغييراتي`
+  - "Signing out removes the unsaved plan changes on this device. Sign out?" → `يؤدي تسجيل الخروج إلى إزالة تغييرات الخطط غير المحفوظة على هذا الجهاز. هل تريد الخروج؟`
+  - "This plan was changed on another device. Nothing was overwritten, and your changes are still here." → `تم تغيير هذه الخطة على جهاز آخر. لم يُستبدل شيء، وتغييراتك ما زالت هنا.`
+  - "Keep mine as a separate draft" → `الاحتفاظ بنسختي كمسودة منفصلة`
+  - "Open the newer plan" → `فتح الخطة الأحدث`
+  - "Your changes are now a separate draft. The newer plan is unchanged." → `أصبحت تغييراتك مسودة منفصلة. لم تتغير الخطة الأحدث.`
+  - "Something else was changed on another device. It is loaded now. Save again." → `تم تغيير شيء آخر على جهاز آخر. تم تحميله الآن. احفظ مرة أخرى.`
+  - "Delete plan" → `حذف الخطة`
+  - "Delete this plan?" → `هل تريد حذف هذه الخطة؟`
+  - "Nobody uses this plan." → `لا أحد يستخدم هذه الخطة.`
+  - "This plan is used by" → `هذه الخطة يستخدمها`
+  - "They have no plan of this kind until you assign another one." → `لن تكون لديهم خطة من هذا النوع حتى تخصص خطة أخرى.`
+  - "They keep the supplements they have now." → `يحتفظون بالمكملات الحالية.`
+  - "Its earlier versions are deleted too. This cannot be undone." → `تُحذف إصداراتها السابقة أيضاً. لا يمكن التراجع عن ذلك.`
+  - "Plan deleted." → `تم حذف الخطة.`
+  - "Cancel" → `إلغاء`
+  - "Plans made for this client are deleted too:" → `تُحذف أيضاً الخطط المخصصة لهذا العميل:`
+  - "These plans look personal but are not marked as a client plan. They stay:" → `تبدو هذه الخطط شخصية لكنها غير محددة كخطة عميل. ستبقى:`
+  - "Your coach still needs a few answers from you." → `ما زال مدربك يحتاج إلى بعض إجاباتك.`
+  - "Finish the questions" → `أكمل الأسئلة`
+  - "Nutrition targets" → `أهداف التغذية`
+  - "Supplement plan" → `خطة المكملات`
+  - "Draft opened. Check it, then choose “Save and assign”." → `فُتحت المسودة. راجعها ثم اختر «حفظ وتخصيص».`
+- Assigning the first plan, and the goal weight in the intake (`AR` in `src/js/25-overview.js`, `25-client.js` and `25-intake.js`):
+  - "Health answer: check the plan" → `إجابة صحية: راجع الخطة`
+  - "Needs a nutrition plan" → `يحتاج إلى خطة تغذية`
+  - "Read these before you continue" → `اقرأ هذه قبل المتابعة`
+  - "Health answers in the intake" → `الإجابات الصحية في الاستبيان`
+  - "All answers of the intake" → `كل إجابات الاستبيان`
+  - "I have read these answers." → `قرأت هذه الإجابات.`
+  - "Assign and make active" → `تخصيص وتفعيل العميل`
+  - "The client already has a plan. Check it against these answers." → `لدى العميل خطة بالفعل. راجعها وفق هذه الإجابات.`
+  - "Goal weight · kg (optional)" → `الوزن المستهدف · كغ (اختياري)`
+  - "Enter a goal weight of 20–400 kg, or leave it empty." → `أدخل وزناً مستهدفاً بين 20 و400 كغ أو اتركه فارغاً.`
+  - "Goal weight at intake" → `الوزن المستهدف عند الاستبيان`
+  - "Goal weight · current profile" → `الوزن المستهدف · الملف الحالي`
+  - "The client already has a plan. Check it against the answers." → `لدى العميل خطة بالفعل. راجعها وفق الإجابات.`
+  - "Goal weight · kg (optional)" in the client form (`src/js/26-portal.js`) is the same text.
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

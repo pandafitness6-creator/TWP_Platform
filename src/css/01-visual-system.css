@@ -184,6 +184,8 @@ p+p { margin-top:var(--space-3); }
 .select-error { margin-top:var(--space-2); color:var(--danger); font-size:.8125rem; }
 .field:focus-within>span { color:#ebf8e7; }
 .field-error,.form-error { font-size:.875rem; color:var(--danger); margin-top:var(--space-4); white-space:pre-line; }
+.field .field-error { margin-top:6px; }
+.field :is(input,textarea)[aria-invalid=true] { border-color:var(--danger); }
 .form-error:empty { margin:0; }
 .form-actions { display:flex; align-items:center; justify-content:flex-end; gap:var(--space-3); flex-wrap:wrap; border-top:1px solid var(--line); padding-top:var(--space-5); margin-top:var(--space-6); }
 .check-label { display:flex; align-items:center; gap:var(--space-3); min-height:44px; font-size:.875rem; line-height:1.5; color:#cdd7d5; }
@@ -804,7 +806,7 @@ body[data-page=nutrition] .hero.has-art::after { background:linear-gradient(90de
 .hydration-amount { display:flex; align-items:center; gap:10px; }
 .hydration-amount strong { font-size:30px; line-height:1; font-weight:750; letter-spacing:-.04em; }
 .hydration-amount strong small { font-size:1.125rem; color:var(--text); }
-.water-symbol { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; color:#aeefff; background:radial-gradient(circle at 30% 25%,#469db7,#153746 70%); border:1px solid #39525b; border-color:#4e8195; box-shadow:inset 0 1px #b3f4ff44; }
+.water-symbol { display:grid; place-items:center; width:46px; height:46px; border-radius:50%; color:#aeefff; background:radial-gradient(circle at 30% 25%,#2f7f99,#153746 70%); border:1px solid #39525b; border-color:#4e8195; box-shadow:inset 0 1px #b3f4ff44; }
 .water-symbol .icon { width:34px; height:34px; }
 .water-bottles { display:flex; align-items:flex-end; gap:4px; margin-inline-start:auto; flex:none; }
 .water-bottle { display:block; position:relative; width:15px; height:46px; border:1px solid #688d9a; border-radius:4px 4px 5px 5px; background:#10252d; border-color:#49889f; }
@@ -1020,7 +1022,8 @@ body[data-page=checkins] .grid.wide { grid-template-columns:minmax(0,1fr); }
 .hero.home .hero-copy { padding-top:0; }
 .hero.home .greeting-symbol { width:30px; height:30px; display:inline-block; vertical-align:middle; margin-inline-start:12px; color:#dce4df; }
 .panel,.quick,.meal-card,.exercise-card { background:linear-gradient(145deg,#19212666,#09111566 70%),var(--surface-1); border-color:var(--line); box-shadow:inset 0 1px #c7f1ff06,0 5px 14px #0002; }
-.panel-head>.btn { font-size:12px; padding:3px 0; min-height:28px; border:0; background:transparent; box-shadow:none; }
+/* A plain button here is only words. The green one keeps its green: dark words on the dark page cannot be read. */
+.panel-head>.btn:not(.primary) { font-size:12px; padding:3px 0; min-height:28px; border:0; background:transparent; box-shadow:none; }
 .ring .value { stroke:var(--green); stroke-width:8; }
 .ring circle:not(.value) { stroke:#293237; stroke-width:8; }
 .milestone-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }

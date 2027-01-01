@@ -23,7 +23,10 @@ async function setup(db,{everyDay=true}={}){
  await make(S,'s','essential');await make(P,'p','nutrition_only');await make(E,'e','coaching');
  if(everyDay)for(const uid of [S,P,E]){const c=(await record(db,'clients',uid)).data;const p=(await record(db,'programs',c.program_id)).data;await set(db,'programs',c.program_id,{sessions:DAYS.map((d,i)=>({...p.sessions[0],id:'day_'+i,day:d}))});}
  for(const uid of [P,E])await db.query("insert into panda_records(kind,id,owner_id,data) values('supplements',$1,$2,$3) on conflict (kind,id) do update set data=excluded.data",[uid,uid,JSON.stringify({id:uid,items:PILLS})]);
+ await longAgo(db);
 }
+// As if the clients had their plans from the start: a day before a plan was assigned asks for none (migration 056).
+const longAgo=async db=>{if((await one(db,"select to_regclass('panda_private.plan_assignments') t")).t)await db.exec('delete from panda_private.plan_assignments where until_at is not null;update panda_private.plan_assignments set from_at=null');};
 // Every tap that a day asks for.
 const everything=(s,o={})=>[...(s.plan.supplements||[]).map(x=>({item:'supplement',key:x.k,value:true})),...(s.plan.meals||[]).map((k,i)=>({item:'meal',key:k,value:i%2?'swapped':'followed'})),...['steps','water'].filter(k=>s.plan[k]).map(k=>({item:k,value:s.plan[k]})),...(s.plan.workout?[{item:'workout',value:true}]:[])].map(x=>({id:uuid(),day:s.day,...x,...o}));
 
@@ -255,4 +258,4 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   pass('Without migration 043 the portal shows Home without the card');
  }finally{await tick(250);for(const x of windows)x.close?.();await db.close();}
 }
-module.exports={sql,ui,helpers:{setup,everything,today,send,PILLS,S,P,E,COACH,shift}};
+module.exports={sql,ui,helpers:{setup,longAgo,everything,today,send,PILLS,S,P,E,COACH,shift}};

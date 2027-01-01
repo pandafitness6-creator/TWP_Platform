@@ -129,7 +129,7 @@ async function sql({PGlite,bootstrap,migrations},pass){
 
 async function ui({PGlite,bootstrap,migrations},html,pass){
  const db=await install(PGlite,bootstrap,migrations);
- await coachAccount(db);const full=await plans(db,'coaching');
+ await coachAccount(db);const full={...await plans(db,'coaching'),prog:'',nut:''};
  for(const uid of [ids.gia,ids.hal,ids.ivo,ids.jon])await register(db,uid,full);
  // gia and hal have answered everything but consent; ivo submitted before 032; jon has a blank draft.
  for(const uid of [ids.gia,ids.hal])await write(db,uid,uid,{...filled(uid,'draft'),consent:{health_data:null,language:null,wording:null,given_at:null}});

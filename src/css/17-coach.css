@@ -14,6 +14,9 @@
 .client-why { font-size:1rem; }
 .client-row small { font-size:.875rem; color:var(--muted); }
 .client-row>.btn { flex:none; min-height:48px; min-width:72px; font-size:1rem; }
+.client-row.is-ready { flex-wrap:wrap; }
+.client-row.is-ready>a:first-child { flex:1 1 300px; }
+.client-row.is-ready>.btn.primary { flex:0 1 auto; }
 .light .icon { width:24px; height:24px; }
 .need-all { margin-top:var(--space-4); }
 [data-client-list] input[type=search] { width:100%; min-height:48px; margin-bottom:var(--space-3); font-size:1rem; }
@@ -24,7 +27,7 @@
 .client-page .page-top { margin-bottom:0; }
 .client-page .page-top h1 { hyphens:auto; }
 .client-reasons { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-2); }
-.client-reasons li { display:flex; align-items:center; gap:var(--space-3); min-height:32px; margin:0; font-size:1rem; }
+.client-reasons li { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-3); min-height:32px; margin:0; font-size:1rem; }
 .client-reasons .btn { min-height:48px; margin-inline-start:auto; font-size:1rem; }
 .client-actions { display:flex; flex-wrap:wrap; gap:var(--space-3); margin-bottom:var(--space-2); }
 .client-actions .btn { flex:1 1 160px; min-height:56px; font-size:1.0625rem; }
@@ -58,6 +61,47 @@
 .editor-save { display:flex; align-items:center; justify-content:space-between; gap:var(--space-4); margin-top:var(--space-5); border-top:1px solid var(--line); }
 .editor-save .form-save-state { margin:0; font-size:.875rem; }
 .editor-save .btn,.coach-view #main .editor-save .btn { flex:none; min-height:52px; min-width:150px; font-size:1.0625rem; white-space:nowrap; }
+/* A plan made for one client: who it is for stays in view above the editor, and opens to the intake in short. */
+.plan-client { position:sticky; top:0; z-index:6; margin-bottom:var(--space-4); padding:0 var(--space-4); border:1px solid var(--line); border-radius:var(--radius-small); background:var(--surface-2); }
+.plan-client>summary { min-height:56px; padding-block:var(--space-2); }
+.plan-client>summary>.summary-symbol { display:none; }
+.plan-client-text { display:grid; gap:2px; min-width:0; flex:1; }
+.plan-client>summary strong { font-size:1.0625rem; overflow-wrap:anywhere; }
+.plan-client>summary small { font-size:.875rem; font-weight:400; color:var(--muted); overflow-wrap:anywhere; }
+.plan-client:not([open]) .plan-client-more { display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; }
+.plan-client[open] { max-height:60vh; overflow:auto; }
+.plan-client .info-grid { padding-bottom:var(--space-4); }
+#modal .plan-client { position:static; }
+/* The plans on the client's page, and the window to choose one. */
+.plan-kind { padding-block:var(--space-4); border-top:1px solid var(--line); }
+.plan-kind:first-child { padding-top:0; border-top:0; }
+.plan-kind>h4 { margin:0 0 var(--space-2); font-size:1.0625rem; }
+.plan-now { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-2) var(--space-4); min-height:48px; }
+.plan-now>p { flex:1 1 200px; margin:0; overflow-wrap:anywhere; }
+.plan-actions { margin-top:var(--space-3); }
+.plan-suggest { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2) var(--space-4); margin-block:var(--space-2); }
+.plan-suggest>p { margin:0; }
+.plan-whose { margin:var(--space-1) 0 var(--space-2); font-size:.875rem; color:var(--muted); overflow-wrap:anywhere; }
+.plan-whose strong { color:var(--text); }
+.plan-chooser-top { display:flex; flex-wrap:wrap; gap:var(--space-3); margin-block:var(--space-4); }
+.plan-chooser-top input { flex:1 1 220px; min-height:48px; }
+.plan-option { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:var(--space-3); padding-block:var(--space-4); border-top:1px solid var(--line); }
+.plan-option>div:first-child { flex:1 1 220px; min-width:0; overflow-wrap:anywhere; }
+.plan-option .caption { margin:var(--space-1) 0 0; }
+.plan-option .btn,.plan-kind .btn,.plan-suggest .btn,.plan-kept .btn { min-height:48px; }
+.plan-filter { display:grid; gap:var(--space-3); margin-block:var(--space-4); }
+.plan-filter input { width:100%; max-width:480px; min-height:48px; }
+.plan-kept { margin-bottom:var(--space-4); }
+.plan-kept h3 { margin:0 0 var(--space-1); font-size:1.0625rem; }
+.editor-save>.actions { flex:none; }
+@media (max-width:768px) {
+ .editor-save:has(>.actions) { flex-wrap:wrap; gap:var(--space-2); }
+ .editor-save:has(>.actions)>.form-save-state { flex-basis:100%; }
+ .editor-save>.actions { display:flex; flex:1; gap:var(--space-2); }
+ .editor-save>.actions .btn,.coach-view #main .editor-save>.actions .btn { flex:1 1 0; min-width:0; white-space:normal; }
+ .plan-option>.actions { width:100%; }
+ .plan-option>.actions .btn { flex:1 1 0; }
+}
 /* Every arrow that points sideways, on both sides of the portal. */
 [dir=rtl] .icon-flip { transform:scaleX(-1); }
 /* On a phone: no text under 14 px and nothing to tap under 48 px, as on the client's side (16-tabs.css). */

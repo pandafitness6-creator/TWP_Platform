@@ -3,7 +3,7 @@
 //
 //   node scripts/target.mjs <action> <dev|prod>        (npm run deploy:dev, npm run db:push:prod, …)
 //
-// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, health-on, health-off, renewals-on, renewals-off, refunds-on, refunds-off, credit-on, credit-off, expiry-on, expiry-off, startrule-on, startrule-off, media-backup, live-test, live-health, live-today, live-reminders, live-overview, live-simple, live-coach, live-checkin,
+// Actions: db-push, deploy, preview, configure, bootstrap-coach, coach-reset, media-schedule, push-keys, push-schedule, health-on, health-off, renewals-on, renewals-off, refunds-on, refunds-off, credit-on, credit-off, expiry-on, expiry-off, startrule-on, startrule-off, media-backup, live-test, live-health, live-today, live-reminders, live-overview, live-simple, live-coach, live-checkin, live-plans, live-client-plans,
 // and the dev-only promo demo actions demo-seed, demo-clear, demo-capture and packages-match-prod.
 // Without a target it stops.
 //
@@ -34,7 +34,7 @@ import {fileURLToPath} from 'node:url';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const FILES={dev:'.env.local',prod:'.env.production'};
 const TEMPLATES={dev:'.env.example',prod:'.env.production.example'};
-const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','health-on':'health:on','health-off':'health:off','renewals-on':'renewals:on','renewals-off':'renewals:off','refunds-on':'refunds:on','refunds-off':'refunds:off','credit-on':'credit:on','credit-off':'credit:off','expiry-on':'expiry:on','expiry-off':'expiry:off','startrule-on':'startrule:on','startrule-off':'startrule:off','media-backup':'media:backup','live-test':'test:live','live-health':'test:live:health','live-today':'test:live:today','live-reminders':'test:live:reminders','live-overview':'test:live:overview','live-simple':'test:live:simple','live-coach':'test:live:coach','live-checkin':'test:live:checkin','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
+const ACTIONS={'db-push':'db:push',deploy:'deploy',preview:'preview',configure:'configure','bootstrap-coach':'bootstrap:coach','coach-reset':'coach:reset','media-schedule':'media:schedule','push-keys':'push:keys','push-schedule':'push:schedule','health-on':'health:on','health-off':'health:off','renewals-on':'renewals:on','renewals-off':'renewals:off','refunds-on':'refunds:on','refunds-off':'refunds:off','credit-on':'credit:on','credit-off':'credit:off','expiry-on':'expiry:on','expiry-off':'expiry:off','startrule-on':'startrule:on','startrule-off':'startrule:off','media-backup':'media:backup','live-test':'test:live','live-health':'test:live:health','live-today':'test:live:today','live-reminders':'test:live:reminders','live-overview':'test:live:overview','live-simple':'test:live:simple','live-coach':'test:live:coach','live-checkin':'test:live:checkin','live-plans':'test:live:plans','live-client-plans':'test:live:client-plans','demo-seed':'demo:seed','demo-clear':'demo:clear','demo-capture':'demo:capture','packages-match-prod':'packages:match-prod'};
 const FUNCTIONS=['panda-accounts','panda-signup','panda-media-sweep','panda-push'];
 const SUPABASE=path.join(root,'node_modules/supabase/dist/supabase.js');
 const WRANGLER=path.join(root,'node_modules/wrangler/bin/wrangler.js');
@@ -386,6 +386,10 @@ const liveSimple=t=>liveTest(t,'tests/live-simple-dev.mjs','five tabs');
 const liveCoach=t=>liveTest(t,'tests/live-coach-dev.mjs','coach side');
 // And of the weekly check-in and the client's time zone (tests/live-checkin-dev.mjs).
 const liveCheckin=t=>liveTest(t,'tests/live-checkin-dev.mjs','check-in');
+// And of clients without a plan, and a plan that several clients use (tests/live-plans-dev.mjs).
+const livePlans=t=>liveTest(t,'tests/live-plans-dev.mjs','plans');
+// And of plans made on the client's page (tests/live-client-plans-dev.mjs).
+const liveClientPlans=t=>liveTest(t,'tests/live-client-plans-dev.mjs','client plans');
 
 // Promo demo data and screen capture (scripts/demo/). Dev only: production is refused here and again in
 // scripts/demo/guard.mjs. Uses the dev secret key from .env.local, passed to the script only.
@@ -413,7 +417,7 @@ async function main(){
  say(`${target.toUpperCase()} · ${action} · Supabase ${t.ref} · Pages ${t.pages}${t.account?' · Cloudflare account '+t.account:''} · settings from ${t.file}`);
  if(['deploy','preview'].includes(action)&&['PANDA_SERVER_SECRET_KEY','PANDA_SERVER_SERVICE_ROLE_KEY','PANDA_BOOTSTRAP_PASSWORD'].some(k=>String(t.env[k]||'').trim()))
   say(`Warning: ${t.file} still holds the secret key or the coach's first password. Remove them once the coach exists; deploys do not need them.`);
- const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'health-on':t=>healthSwitch(t,true),'health-off':t=>healthSwitch(t,false),'renewals-on':t=>accessSwitch(t,'renewals',true),'renewals-off':t=>accessSwitch(t,'renewals',false),'refunds-on':t=>accessSwitch(t,'refunds',true),'refunds-off':t=>accessSwitch(t,'refunds',false),'credit-on':t=>accessSwitch(t,'credit',true),'credit-off':t=>accessSwitch(t,'credit',false),'expiry-on':t=>accessSwitch(t,'expiry',true),'expiry-off':t=>accessSwitch(t,'expiry',false),'startrule-on':t=>accessSwitch(t,'startrule',true),'startrule-off':t=>accessSwitch(t,'startrule',false),'media-backup':mediaBackup,'live-test':liveTest,'live-health':liveHealth,'live-today':liveToday,'live-reminders':liveReminders,'live-overview':liveOverview,'live-simple':liveSimple,'live-coach':liveCoach,'live-checkin':liveCheckin,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
+ const actions={'db-push':dbPush,deploy,preview,configure,'bootstrap-coach':bootstrapCoach,'coach-reset':coachReset,'media-schedule':mediaSchedule,'push-keys':pushKeys,'push-schedule':pushSchedule,'health-on':t=>healthSwitch(t,true),'health-off':t=>healthSwitch(t,false),'renewals-on':t=>accessSwitch(t,'renewals',true),'renewals-off':t=>accessSwitch(t,'renewals',false),'refunds-on':t=>accessSwitch(t,'refunds',true),'refunds-off':t=>accessSwitch(t,'refunds',false),'credit-on':t=>accessSwitch(t,'credit',true),'credit-off':t=>accessSwitch(t,'credit',false),'expiry-on':t=>accessSwitch(t,'expiry',true),'expiry-off':t=>accessSwitch(t,'expiry',false),'startrule-on':t=>accessSwitch(t,'startrule',true),'startrule-off':t=>accessSwitch(t,'startrule',false),'media-backup':mediaBackup,'live-test':liveTest,'live-health':liveHealth,'live-today':liveToday,'live-reminders':liveReminders,'live-overview':liveOverview,'live-simple':liveSimple,'live-coach':liveCoach,'live-checkin':liveCheckin,'live-plans':livePlans,'live-client-plans':liveClientPlans,'demo-seed':demoSeed,'demo-clear':demoClear,'demo-capture':demoCapture,'packages-match-prod':packagesMatchProd};
  await actions[action](t);
 }
 main().catch(err=>{

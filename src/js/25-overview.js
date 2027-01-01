@@ -8,8 +8,9 @@ const C=PandaCloud,U=PandaUI,{esc:e,icon,btn,date}=U;
 // ARABIC: a DRAFT awaiting a native speaker's check, listed in docs/DEPLOY.md.
 const AR={
  'Overview':'نظرة عامة','Needs you today':'يحتاجونك اليوم','Nobody needs you today.':'لا أحد يحتاجك اليوم.','See all clients':'عرض كل العملاء','Check-in reviews':'مراجعات المتابعة','Waiting for you':'بانتظارك','All reviewed':'تمت مراجعة الكل','More':'المزيد','Clients':'العملاء',
- 'Health answer to check':'إجابة صحية تحتاج مراجعة','No log for {n} days':'أيام بلا تسجيل: {n}','Behind: {n}% this week':'متأخر: {n}% هذا الأسبوع','Slipping: {n}% this week':'يتراجع: {n}% هذا الأسبوع','On track: {n}% this week':'على المسار: {n}% هذا الأسبوع','Check-in to review':'متابعة تنتظر المراجعة','Access has ended':'انتهى الوصول','Access ends today':'ينتهي الوصول اليوم','Access ends tomorrow':'ينتهي الوصول غداً','Access ends in {n} days':'أيام حتى انتهاء الوصول: {n}',
- 'Red':'أحمر','Yellow':'أصفر','Green':'أخضر','Grey':'رمادي','ends':'تنتهي في','ended':'انتهت في','no end date':'بدون تاريخ انتهاء','Review':'مراجعة','Active':'نشط','Paused':'موقوف','Archived':'مؤرشف','Checking…':'جار التحقق…','Intake sent. Set up the plan':'وصل الاستبيان. جهّز الخطة','The intake and the profile differ':'الاستبيان والملف مختلفان','Intake not finished':'لم يكتمل الاستبيان','Checking the last 7 days…':'جار التحقق من آخر 7 أيام…',
+ 'Health answer to check':'إجابة صحية تحتاج مراجعة','Health answer: check the plan':'إجابة صحية: راجع الخطة','Needs a nutrition plan':'يحتاج إلى خطة تغذية',
+ 'Read these before you continue':'اقرأ هذه قبل المتابعة','Health answers in the intake':'الإجابات الصحية في الاستبيان','All answers of the intake':'كل إجابات الاستبيان','I have read these answers.':'قرأت هذه الإجابات.','Assign and make active':'تخصيص وتفعيل العميل','The client already has a plan. Check it against these answers.':'لدى العميل خطة بالفعل. راجعها وفق هذه الإجابات.','No log for {n} days':'أيام بلا تسجيل: {n}','Behind: {n}% this week':'متأخر: {n}% هذا الأسبوع','Slipping: {n}% this week':'يتراجع: {n}% هذا الأسبوع','On track: {n}% this week':'على المسار: {n}% هذا الأسبوع','Check-in to review':'متابعة تنتظر المراجعة','Access has ended':'انتهى الوصول','Access ends today':'ينتهي الوصول اليوم','Access ends tomorrow':'ينتهي الوصول غداً','Access ends in {n} days':'أيام حتى انتهاء الوصول: {n}',
+ 'Red':'أحمر','Yellow':'أصفر','Green':'أخضر','Grey':'رمادي','ends':'تنتهي في','ended':'انتهت في','no end date':'بدون تاريخ انتهاء','Review':'مراجعة','Active':'نشط','Paused':'موقوف','Archived':'مؤرشف','Checking…':'جار التحقق…','Intake to check':'استبيان بانتظار المراجعة','Intake checked, make active':'راجعت الاستبيان، فعّل العميل','Make active':'تفعيل العميل','The client is active now.':'العميل نشط الآن.','Fill in what is missing. An active client needs these numbers.':'املأ ما ينقص. يحتاج العميل النشط إلى هذه الأرقام.','The client answered yes to a health question. Read the answers before you continue.':'أجاب العميل بنعم على سؤال صحي. اقرأ الإجابات قبل المتابعة.','Read the answers':'قراءة الإجابات','This client has no intake to check now.':'لا يوجد استبيان للمراجعة لهذا العميل الآن.','The intake and the profile differ':'الاستبيان والملف مختلفان','Intake not finished':'لم يكتمل الاستبيان','Checking the last 7 days…':'جار التحقق من آخر 7 أيام…',
  'All':'الكل','Needs you':'يحتاجونك','Show':'عرض','No clients yet.':'لا يوجد عملاء بعد.',
  'Not logging':'لا يسجّل','Logging, but behind':'يسجّل لكنه متأخر','Slipping':'يتراجع','On track':'على المسار','New':'جديد','Nothing planned':'لا شيء مخطط','The plans ask for nothing to log':'الخطط لا تطلب تسجيل شيء',
  'Has not signed in yet':'لم يسجّل الدخول بعد','Still being set up':'ما زال قيد الإعداد','Starts on':'يبدأ في','First 7 days':'أول 7 أيام','No log yet':'لا يوجد تسجيل بعد',
@@ -59,6 +60,7 @@ function reason(l,c){
  const parts=[];
  if(l.why==='signin')return t('Has not signed in yet');
  if(l.why==='setup')return t('Still being set up');
+ if(l.why==='needs_plan')return PandaPlans.waiting(PandaServices.get(),c,l);
  if(l.why==='starts')return t('Starts on')+' '+date(c?.start_date);
  if(l.why==='no_plan')return t('The plans ask for nothing to log');
  if(l.why==='first_week')parts.push(t('First 7 days'));
@@ -86,32 +88,43 @@ const message=(c,primary=false)=>`<a class="btn ${primary?'primary':''}" href="#
 const fill=(text,n)=>t(text).replace('{n}',n);
 const coached=c=>['active','onboarding'].includes(c.status),daysLeft=c=>window.PandaClientPage.daysLeft(c);
 // The reasons, worst first: health before anything else, then who is lost, then what waits for the coach.
-const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,intake:7,slipping:8,ending:9};
+const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,intake:7,plan:8,food:9,slipping:10,ending:11};
 function facts(){
  const s=last.state(),health=new Map(),review=new Map();
  for(const x of PandaHealth.attentionItems())if(x.client&&!health.has(x.client))health.set(x.client,x.short);
  for(const x of s.checkins)if(x.status==='submitted'&&(!review.has(x.client_id)||x.week<review.get(x.client_id).week))review.set(x.client_id,x);
  return {s,health,review};
 }
+// The answers are in and there is no plan to wait for. Without one, assigning the first plan makes the client active.
+const ready=(s,c)=>c.status==='onboarding'&&PandaIntake.find(s,c.id)?.status==='submitted'&&!PandaPlans.missing(s,c);
+const activate=c=>btn('client-activate',e(t('Intake checked, make active')),true,`data-id="${e(c.id)}" aria-label="${e(t('Intake checked, make active')+' · '+c.name)}"`);
 // One client: the colour, one short reason, and what the button does. key: '' = nothing to do today.
 function entry(c,f){
  const l=coached(c)?board.lights.get(c.id):null,d=daysLeft(c),out=[],add=(key,tone,text,more={})=>out.push({key,tone,text,...more});
  if(coached(c)){
   if(f.health.has(c.id))add('health','red',f.health.get(c.id),{part:'health'});
   const x=PandaIntake.find(f.s,c.id);
-  if(PandaIntake.flagged(x)&&(c.status==='onboarding'||x.submitted_at&&Date.now()-Date.parse(x.submitted_at)<7*864e5))add('flag','red',t('Health answer to check'),{part:'health'});
+  // Until the coach has confirmed reading these answers (intake_read). While the client is set up and has a plan already, every health answer counts.
+  const planned=PandaIntake.planned(c),fresh=c.status==='onboarding'||x?.submitted_at&&Date.now()-Date.parse(x.submitted_at)<7*864e5;
+  if(x&&fresh&&!(x.submitted_at&&c.intake_read===x.submitted_at)&&(PandaIntake.flagged(x)||planned&&c.status==='onboarding'&&x.status==='submitted'&&PandaIntake.concerns(x).length))add('flag',PandaIntake.flagged(x)?'red':'yellow',t(planned?'Health answer: check the plan':'Health answer to check'),{part:'health'});
   if(l?.risk||l?.why==='not_logging')add('not_logging','red',l.quiet>=30&&!l.last_log?t('No log in the last 30 days'):fill('No log for {n} days',l.quiet),{part:'progress'});
   else if(l?.why==='behind')add('behind','red',fill('Behind: {n}% this week',l.average),{part:'progress'});
   else if(l?.why==='slipping')add('slipping','yellow',fill('Slipping: {n}% this week',l.average),{part:'progress'});
   if(f.review.has(c.id))add('review','yellow',t('Check-in to review'),{review:f.review.get(c.id).id});
-  // The answers are in: the coach sets the plan and makes the client active, or chooses between two values.
-  if(x?.status==='submitted'&&c.status==='onboarding')add('intake','yellow',t('Intake sent. Set up the plan'),{part:'health'});
+  // No training plan yet (migration 056): until the coach assigns one.
+  if(PandaPlans.missing(f.s,c))add('plan','yellow',PandaPlans.waiting(f.s,c,l),{part:'plans'});
+  // A package with more in it, after an upgrade for example: training is there, something to eat by is not.
+  if(PandaClientPlans.needsNutrition(f.s,c))add('food','yellow',t('Needs a nutrition plan'),{part:'plans'});
+  // The answers are in: the client stays here until the coach has read them, and assigns a plan or makes the client active.
+  if(c.status==='onboarding'&&x?.status==='submitted')add('intake','yellow',t('Intake to check'),{part:'health',ready:ready(f.s,c)});
   else if(PandaIntake.differences(x,c).length)add('intake','yellow',t('The intake and the profile differ'),{part:'health'});
   if(c.access_expires_on&&d<0)add('ended','red',t('Access has ended'),{part:'access'});
   else if(c.access_expires_on&&d<=7)add('ending','yellow',d===0?t('Access ends today'):d===1?t('Access ends tomorrow'):fill('Access ends in {n} days',d),{part:'access'});
  }
  out.sort((a,b)=>RANK[a.key]-RANK[b.key]);
- if(out.length)return {c,l,all:out,...out[0]};
+ // The list shows one reason. That a client waits for a plan is always said, and whether the questions are still open.
+ const plan=out.find(x=>x.key==='plan'),unfinished=!!plan&&PandaIntake.unfinished(PandaIntake.find(f.s,c.id),c);
+ if(out.length)return {c,l,all:out,...out[0],unfinished,ready:out.some(x=>x.ready),also:[plan&&plan!==out[0]?plan.text:'',unfinished?t('Intake not finished'):''].filter(Boolean)};
  const rest=(tone,text,group='')=>({c,l,key:'',group,tone,text});
  if(!coached(c))return rest('none',t(c.status==='archived'?'Archived':'Paused'),c.status);
  const open=PandaIntake.unfinished(PandaIntake.find(f.s,c.id),c);
@@ -122,7 +135,7 @@ function entry(c,f){
  return rest('none',t('Nothing planned'));
 }
 function entries(){
- const f=facts(),worst=(a,b)=>(RANK[a.key]||10)-(RANK[b.key]||10)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
+ const f=facts(),worst=(a,b)=>(RANK[a.key]||12)-(RANK[b.key]||12)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
  return f.s.clients.map(c=>entry(c,f)).sort(worst);
 }
 // Everything about one client that asks for the coach, or else the one line that the list shows.
@@ -133,7 +146,7 @@ const page=(c,part)=>'#/client?id='+encodeURIComponent(c.id)+(part?'&amp;part='+
 const ends=c=>c.access_expires_on?t(daysLeft(c)<0?'ended':'ends')+' '+(arabic()?window.PandaI18n.translate(date(c.access_expires_on)):date(c.access_expires_on)):'';
 function row(x,full=false){
  const {c}=x,end=ends(c)||(full?t('no end date'):'');
- return `<article class="client-row" data-client-row="${e(c.id)}" data-why="${e(x.key||x.group)}"><a href="${page(c,x.part)}">${dot(x.tone)}<span><strong><bdi>${e(c.name)}</bdi></strong><span class="client-why">${e(x.text)}</span><small><bdi>${e(last.package(c))}</bdi>${end?' · '+e(end):''}</small></span></a>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}" aria-label="${e(t('Review')+' · '+c.name)}"`):`<a class="btn" href="${page(c,x.part)}" aria-label="${e(t('Open')+' · '+c.name)}">${e(t('Open'))}</a>`}</article>`;
+ return `<article class="client-row${x.ready?' is-ready':''}" data-client-row="${e(c.id)}" data-why="${e(x.key||x.group)}"><a href="${page(c,x.part)}">${dot(x.tone)}<span><strong><bdi>${e(c.name)}</bdi></strong><span class="client-why">${e([x.text,...x.also||[]].join(' · '))}</span><small><bdi>${e(last.package(c))}</bdi>${end?' · '+e(end):''}</small></span></a>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}" aria-label="${e(t('Review')+' · '+c.name)}"`):x.ready?'':`<a class="btn" href="${page(c,x.part)}" aria-label="${e(t('Open')+' · '+c.name)}">${e(t('Open'))}</a>`}${x.ready?activate(c):''}</article>`;
 }
 const retry=text=>`<div class="notice danger" role="alert"><p>${e(text)}</p><div class="actions section"><button type="button" class="btn" data-overview-retry>${e(t('Try again'))}</button></div></div>`;
 // What could not be asked for, or is still on its way: the list may not be complete yet.
@@ -190,5 +203,5 @@ function attentionItems(state){
 }
 const checking=()=>isCoach()&&['idle','loading'].includes(board.status);
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,load,home,clients,paint,why,dot,ends,mark,reason,week,dayName,said,whatsapp,addNumber,message,attentionItems,checking,light:id=>board.lights.get(id)||null,get status(){return board.status;}};
+return {AR,t,load,home,clients,paint,why,ready,activate,dot,ends,mark,reason,week,dayName,said,whatsapp,addNumber,message,attentionItems,checking,light:id=>board.lights.get(id)||null,get status(){return board.status;}};
 })();

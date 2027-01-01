@@ -8,7 +8,7 @@ const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,install,record,save,profile,plans,filled}}=require('./client-intake.cjs');
 const {browser:{portal,until,tick,clientPage}}=require('./access-expiry.cjs');
 const {backend}=require('./intake-restore.cjs');
-const {helpers:{setup,S,P,E,COACH,shift}}=require('./today.cjs');
+const {helpers:{setup,longAgo,S,P,E,COACH,shift}}=require('./today.cjs');
 const M45='202612300045_coach_overview.sql';
 const n=async(db,q,a)=>(await one(db,'select count(*)::int n from '+q,a)).n;
 const set=(db,kind,id,data)=>db.query('update panda_records set data=data||$3::jsonb,revision=revision+1 where kind=$1 and id=$2',[kind,id,JSON.stringify(data)]);
@@ -161,7 +161,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const now=(await one(db,'select current_date::text d')).d,extra={x:'00000000-0000-4000-9000-0000000000c1',y:'00000000-0000-4000-9000-0000000000c2',z:'00000000-0000-4000-9000-0000000000c3'};
  for(const [k,id] of Object.entries(extra)){await db.query('insert into auth.users(id) values($1)',[id]);await db.query('select panda_register_client($1,$2,$3)',[id,'client.'+k,JSON.stringify(profile(id,await plans(db,'coaching'),{name:'Client '+k.toUpperCase(),status:'active'}))]);await db.query('update panda_accounts set must_change_password=false where user_id=$1',[id]);}
  await db.query("update panda_records set data=jsonb_set(data,'{default_timezone}','\"UTC\"') where kind='settings' and id='brand'");
- for(const id of [S,P,E,...Object.values(extra)])await set(db,'clients',id,{start_date:'2026-01-02',timezone:'UTC'});await old(db);
+ for(const id of [S,P,E,...Object.values(extra)])await set(db,'clients',id,{start_date:'2026-01-02',timezone:'UTC'});await old(db);await longAgo(db);
  // E stopped logging, P is behind, S slips, X is on track, Y is new, Z is paused.
  await days(db,E,[null,null,null,null,90,90,90],now);await days(db,P,[20,30,20,30,20,30,20],now);await days(db,S,[60,60,60,60,60,60,60],now);await days(db,extra.x,[95,95,95,95,95,95,95],now);
  await db.query('update panda_accounts set created_at=now()-interval \'2 days\' where user_id=$1',[extra.y]);await set(db,'clients',extra.z,{status:'paused'});await set(db,'clients',E,{phone:'+971501234567'});
@@ -205,7 +205,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   assert.match(await c.part('contact',()=>/Recovery email/.test(c.text('[data-client-section="contact"]'))),/\+971501234567/);await until(()=>c.calls('recovery_email')===1,'recovery email');
   assert.match(await c.part('access'),/Includes.*Weekly check-in/);await c.part('intake',()=>c.$('[data-client-section="intake"] [data-intake-coach]'));
   await c.part('health',()=>/No current problems/.test(c.text('[data-client-section="health"]')));assert.equal(c.calls('panda_health_log'),1);
-  assert.match(await c.part('plans',()=>/Current/.test(c.text('[data-client-section="plans"]'))),/Now.*Training.*History/);
+  assert.match(await c.part('plans',()=>/Current/.test(c.text('[data-client-section="plans"]'))),/Training.*Edit plan.*Cardio.*History/);
   assert.match(await c.part('checkins'),/No check-ins yet/);assert.match(await c.part('measurements'),/81\.5 kg/);assert.match(await c.part('photos'),/No progress photos/);assert.match(await c.part('invoices'),/TWP-77.*500 AED/);
   assert.equal(c.calls('chat_history'),inbox+1,'only the part with the messages asks for them');assert.match(await c.part('messages',()=>/Hi coach/.test(c.text('[data-client-section="messages"]'))),/Hello!/);assert.equal(c.calls('chat_mark_read'),0,'reading here does not mark as read');
   // Private notes: shown to the coach, saved to the private record only.
@@ -231,7 +231,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   // The plans of one client: nothing is saved before Save, what the package leaves out cannot be chosen.
   {await clientPage(c.w,S);const before=(await record(db,'clients',S)).data,plansForm=async()=>{c.$('#main [data-action="client-plans"]').click();await until(()=>c.$('#modal [data-form="client-plans"]'),'the plans');return c.$('#modal form');};
    let f=await plansForm();assert.deepEqual([...f.querySelectorAll('select')].map(x=>[x.name,x.disabled]),[['program_id',false],['cardio_id',false],['nutrition_id',true],['supplement_template_id',true]]);
-   const other=[...f.querySelector('[name="program_id"]').options].find(o=>!o.disabled&&!o.selected).value,cardio=[...f.querySelector('[name="cardio_id"]').options].find(o=>o.value&&!o.disabled).value;
+   const other=[...f.querySelector('[name="program_id"]').options].find(o=>o.value&&!o.disabled&&!o.selected).value,cardio=[...f.querySelector('[name="cardio_id"]').options].find(o=>o.value&&!o.disabled).value;
    f.querySelector('[name="program_id"]').value=other;f.querySelector('[name="program_id"]').dispatchEvent(new c.w.Event('change',{bubbles:true}));await tick(80);assert.equal((await record(db,'clients',S)).data.program_id,before.program_id,'choosing saves nothing');
    f.querySelector('[name="cardio_id"]').value=cardio;c.send(f);await until(()=>!c.$('#modal').open,'saved');let now=(await record(db,'clients',S)).data;assert.deepEqual([now.program_id,now.cardio_id,now.nutrition_id],[other,cardio,before.nutrition_id]);
    await clientPage(c.w,E);f=await plansForm();const pills=f.querySelector('[name="supplement_template_id"]');assert(!pills.disabled);pills.value=[...pills.options].find(o=>o.value&&o.value!=='__clear__'&&!o.disabled).value;const chosen=pills.value;c.send(f);await until(()=>!c.$('#modal').open,'template saved');now=(await record(db,'clients',E)).data;assert.equal(now.supplement_template_id,chosen);assert((await record(db,'supplements',E)).data.items.length);

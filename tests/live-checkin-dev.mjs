@@ -111,6 +111,8 @@ async function main(){
   pass('At the first sign-in the time zone of the device is saved, without a question');
 
   // What was logged: meals and steps on one day of this week, a meal last week. An earlier check-in of the first form.
+  // Their plan was there before these days: a day without a plan has no meals (056).
+  sql(`update panda_private.plan_assignments set from_at=null where client_id='${elite.id}' returning 1`);
   sql(`with v(back,meals) as (values (3,true),(9,true)),p as (select back,panda_private.day_plan('${elite.id}',date '${today}'-back,null) plan from v),i as (insert into public.panda_days(client_id,day,meals,plan) select '${elite.id}',date '${today}'-back,jsonb_build_object(plan->'meals'->>0,'followed',plan->'meals'->>1,'missed'),plan from p returning 1) select count(*) n from i`);
   await must(rpc(elite,'panda_save',{changes:[{kind:'activity',id:'live_a_'+RUN,data:{id:'live_a_'+RUN,client_id:elite.id,date:at(-3),steps:9000,cardio:null,water:0,sleep:null,habits:{},notes:''},revision:0},{kind:'measurements',id:'live_m_'+RUN,data:{id:'live_m_'+RUN,client_id:elite.id,date:at(-9),values:{weight:71},notes:''},revision:0},
    {kind:'checkins',id:'live_c_'+RUN,data:{id:'live_c_'+RUN,client_id:elite.id,date:lastWeek,week:lastWeek,weight:71.4,adherence:90,energy:4,sleep_hours:7,sleep_quality:4,hunger:3,digestion:4,stress:2,training_days:3,training:'Good week',nutrition:'',wins:'',challenges:'',questions:'May I swap lunch?',status:'submitted',coach_feedback:''},revision:0}],label:'Live test'}),'what was logged before');
