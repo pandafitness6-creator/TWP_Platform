@@ -528,6 +528,8 @@ Migration 056. No switch: it works as soon as the database and the page are rele
 - **New and copied plans are clean.** "Create plan" starts empty. "Duplicate" keeps the days, exercises, meals and targets, and leaves out the client's name, the description, the notes and the calorie calculation. Texts that came with the portal stay.
 - **Recipes in a meal plan** use the foods that are in Foods. They no longer add a copy for every ingredient. Older copies are listed under Foods > "Copies from recipes"; none is deleted.
 
+**Live test on dev (`npm run test:live:plans:dev`).** Never on production. Same needs as the Today screen's live test. It creates a temporary coach and clients of all three packages without a plan, checks their pages and the coach's, presses "Intake checked, make active", assigns a plan, makes a copy of a shared plan for one client, checks what the database saved, and removes everything again, the copy too. `PANDA_LIVE_SHOTS=<folder>` also saves screenshots.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
