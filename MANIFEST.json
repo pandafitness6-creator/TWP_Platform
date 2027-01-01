@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 189820,
-      "sha256": "afad7d389feed28651560357c8611204646146a6c6d8958cfcd76ae4f3c3d843"
+      "bytes": 190028,
+      "sha256": "8750ff5d0bd6d5844d074ec6860111036fe2611267dd947d918106c4f911abcc"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -623,8 +623,8 @@
     },
     {
       "path": "src/js/24-account-ui.js",
-      "bytes": 50456,
-      "sha256": "6c107115ce5af5e961b8454456bc60530b1710dfb57c9cc8e139885e6d4f7252"
+      "bytes": 51362,
+      "sha256": "90a2837220b45090bd0f5c634cbe2d3b7ccdc55c07c579ea4b63c532b66e3859"
     },
     {
       "path": "src/js/25-access.js",
@@ -13538,8 +13538,8 @@
     },
     {
       "path": "tests/access-expiry.cjs",
-      "bytes": 38206,
-      "sha256": "50d8f844be94787d1217bbf67669a6ddd81a2873d03b50dee3215278a1168153"
+      "bytes": 39458,
+      "sha256": "9c0f6936b044c7f9fe7e7dda2d5e5d14d3ca832dab82dc3e6111fb422ccde8ad"
     },
     {
       "path": "tests/access-notices.cjs",
