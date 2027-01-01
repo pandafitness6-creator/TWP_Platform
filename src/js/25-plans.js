@@ -13,6 +13,7 @@ const AR={
  'No training plan':'بدون خطة تدريب','No nutrition plan':'بدون خطة تغذية','This client has no nutrition plan yet. Assign one first.':'ليس لهذا العميل خطة تغذية بعد. خصص له خطة أولاً.','No client has a nutrition plan yet. Assign one first.':'لا يوجد عميل لديه خطة تغذية بعد. خصص خطة أولاً.','Your coach has not assigned this plan yet.':'لم يخصص مدربك هذه الخطة بعد.',
  'This plan is used by':'هذه الخطة يستخدمها','Your changes apply to all of them when you save.':'تنطبق تغييراتك عليهم جميعاً عند الحفظ.','Your changes apply to this client when you save.':'تنطبق تغييراتك على هذا العميل عند الحفظ.','Make a copy for this client':'إنشاء نسخة لهذا العميل','The copy keeps the changes you made here. It is assigned to this client at once, and the others keep the plan as it was saved.':'تحتفظ النسخة بالتغييرات التي أجريتها هنا. تُخصص لهذا العميل فوراً، ويحتفظ الآخرون بالخطة كما حُفظت.','The copy is assigned. You are now editing the plan of':'تم تخصيص النسخة. أنت الآن تعدّل خطة',
  'Clients with a standard plan':'عملاء لديهم خطة قياسية','They still have the plan that every new client used to get by itself. New clients start without one.':'ما زالت لديهم الخطة التي كان كل عميل جديد يحصل عليها تلقائياً. يبدأ العملاء الجدد الآن بدون خطة.',
+ 'Copies from recipes':'نسخ من الوصفات','Adding a recipe to a meal plan used to make a new food for every ingredient. It no longer does. Nothing was deleted: plans still use some of these.':'كانت إضافة وصفة إلى خطة وجبات تنشئ طعاماً جديداً لكل مكوّن. لم يعد ذلك يحدث. لم يُحذف شيء: ما زالت بعض الخطط تستخدمها.','copies':'عدد النسخ','used in plans':'خطط تستخدمها',
 };
 const t=x=>arabic()?AR[x]||x:x;
 
@@ -117,6 +118,13 @@ function forClient(s,type,source,client){
  if(ar)p.name_ar=(first+' · '+ar).slice(0,120);else delete p.name_ar;
  p.origin='Individual plan';p.version=1;p.versions=[];p.status='published';return p;
 }
+// The foods that recipes left behind in Foods until this was fixed: one line for each name. Only a list; plans may still use them.
+function recipeCopies(s){
+ const {esc:e}=PandaUI,rows=new Map(),used=new Map();
+ for(const p of s.nutrition_plans)for(const id of new Set((p.variants||[]).flatMap(v=>v.meals.flatMap(m=>m.items.map(i=>i.food_id)))))used.set(id,[...(used.get(id)||[]),p.id]);
+ const copies=s.foods.filter(f=>PandaRecipes.isCopy(f));for(const f of copies){const x=rows.get(f.name)||{n:0,plans:new Set()};x.n++;for(const p of used.get(f.id)||[])x.plans.add(p);rows.set(f.name,x);}
+ return copies.length?`<details class="panel section" data-recipe-copies data-no-translate><summary>${e(t('Copies from recipes'))} (${copies.length})</summary><p class="caption section">${e(t('Adding a recipe to a meal plan used to make a new food for every ingredient. It no longer does. Nothing was deleted: plans still use some of these.'))}</p><ul class="section">${[...rows].sort(([a],[b])=>a.localeCompare(b)).map(([name,x])=>`<li><bdi>${e(name)}</bdi> · ${e(t('copies'))}: ${x.n} · ${e(t('used in plans'))}: ${x.plans.size}</li>`).join('')}</ul></details>`:'';
+}
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {AR,t,WATER,STANDARD,blank,duplicate,forClient,usedBy,missing,waiting,standardCard,users};
+return {AR,t,WATER,STANDARD,blank,duplicate,forClient,usedBy,missing,waiting,standardCard,recipeCopies,users};
 })();

@@ -526,6 +526,7 @@ Migration 056. No switch: it works as soon as the database and the page are rele
 - **A plan that several clients use.** The editor shows who uses it. "Make a copy for this client" gives one client a copy with your changes; the others keep the plan as it was saved.
 - **Who still has a standard plan:** Plans > "Clients with a standard plan". These are the two plans that every new client used to get.
 - **New and copied plans are clean.** "Create plan" starts empty. "Duplicate" keeps the days, exercises, meals and targets, and leaves out the client's name, the description, the notes and the calorie calculation. Texts that came with the portal stay.
+- **Recipes in a meal plan** use the foods that are in Foods. They no longer add a copy for every ingredient. Older copies are listed under Foods > "Copies from recipes"; none is deleted.
 
 ## 5. Create the initial coach
 
@@ -1729,6 +1730,10 @@ How it works from then on:
   - "The copy is assigned. You are now editing the plan of" → `تم تخصيص النسخة. أنت الآن تعدّل خطة`
   - "Clients with a standard plan" → `عملاء لديهم خطة قياسية`
   - "They still have the plan that every new client used to get by itself. New clients start without one." → `ما زالت لديهم الخطة التي كان كل عميل جديد يحصل عليها تلقائياً. يبدأ العملاء الجدد الآن بدون خطة.`
+  - "Copies from recipes" → `نسخ من الوصفات`
+  - "Adding a recipe to a meal plan used to make a new food for every ingredient. It no longer does. Nothing was deleted: plans still use some of these." → `كانت إضافة وصفة إلى خطة وجبات تنشئ طعاماً جديداً لكل مكوّن. لم يعد ذلك يحدث. لم يُحذف شيء: ما زالت بعض الخطط تستخدمها.`
+  - "copies" → `عدد النسخ`
+  - "used in plans" → `خطط تستخدمها`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

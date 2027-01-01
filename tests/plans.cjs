@@ -236,6 +236,22 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   const mine=(await record(db2,'clients',EL)).data.program_id,copy_=(await record(db2,'programs',mine)).data;assert.notEqual(mine,'plan_strength');assert.equal(copy_.sessions[0].name,'Only for Elite');assert.equal(copy_.status,'published');
   assert.deepEqual((await record(db2,'programs','plan_strength')).data,was,'the shared plan is as it was');for(const id of users.filter(x=>x!==EL))assert.equal((await record(db2,'clients',id)).data.program_id,'plan_strength');
   await until(()=>c.$('[data-plan-users]')&&!c.text('[data-plan-users]').includes(names(ST)),'now editing the copy');assert(c.text('[data-plan-users]').includes(names(EL)));assert.match(c.text('[data-plan-users]'),/apply to this client/);assert.equal(c.all('[data-action="plan-copy-for"]').length,0);c.w.PandaPortal.resetView(false);
+  // A recipe in a meal plan uses the foods that are there.
+  await until(()=>!c.w.PandaCloud.busy);await assign(db2,EL,{nutrition_id:'nutrition_balanced'});await assign(db2,PR,{nutrition_id:'nutrition_balanced'});await c.w.PandaCloud.refresh();
+  const R=c.w.PandaRecipes,foods=()=>c.S.get().foods,count=foods().length,recipes=c.S.get().recipes.filter(r=>r.status==='published'),r1=recipes[0];assert(recipes.length>=2);
+  for(const r of recipes)for(const x of r.ingredients)assert.equal(R.foodOf(c.S.get(),x)?.id,'ingredient_'+x.id,r.name);
+  await R.place(r1.id,EL,0,'add',2,'13:00','');await R.place(r1.id,PR,0,0,1,'','');await R.place(recipes[1].id,EL,0,'add',1,'','');assert.equal(foods().length,count,'no new food');assert.equal((await one(db2,"select count(*)::int n from panda_records where kind='foods' and id like 'recipe_food%'")).n,0);
+  {const plan=c.S.get().nutrition_plans.find(x=>x.id===c.S.get().clients.find(x=>x.id===PR).nutrition_id),sum=c.S.totals(plan.variants[0].meals[0].items,c.S.get()),by=k=>r1.ingredients.reduce((n,x)=>n+x[k]*x.quantity/100/r1.servings,0);for(const k of ['protein','carbs','fat'])assert(Math.abs(sum[k]-by(k))<.01,k);}
+  // In the editor too.
+  await c.go('#/meal-plans');await c.click('#main [data-action="plan-edit"]',()=>c.$('[data-editor-day]'));await c.click('[data-action="meal-from-recipe"]',()=>c.$('#modal [data-action="meal-from-recipe-add"]'));await c.click('#modal [data-action="meal-from-recipe-add"]',()=>!c.$('#modal').open);assert.equal(foods().length,count);assert(c.text('[data-form="editor"]').length);c.w.PandaPortal.resetView(false);
+  // An ingredient of the coach's own is added once and used again; other values are another food; a corrected food is used as it is now.
+  await c.S.commit(s=>{const r=s.recipes.find(x=>x.id===r1.id);r.ingredients.push({...r.ingredients[0],id:'ingredient_own',name:'Own mix',name_ar:'',protein:11,carbs:22,fat:3,fiber:0,quantity:40});const f=s.foods.find(x=>x.id==='ingredient_'+r.ingredients[0].id);f.protein+=1;},'Saved recipe');
+  await c.go('#/foods');assert(!c.$('[data-recipe-copies]'),'nothing to list');
+  await R.place(r1.id,EL,0,'add',1,'','');await R.place(r1.id,PR,0,'add',1,'','');assert.equal(foods().length,count+1,'the new ingredient once');
+  // Copies from before are listed, and stay.
+  await c.S.commit(s=>{const f=s.foods.find(x=>x.id==='ingredient_oats');for(const k of ['recipe_food_old1','recipe_food_old2'])s.foods.push({...f,id:k,unit:'grams'});},'Old copies');
+  await c.go('#/foods');c.w.PandaPortal.render();assert.match(c.text('[data-recipe-copies]'),/Copies from recipes \(3\).*Rolled oats · dry · copies: 2 · used in plans: 0/);assert.match(c.text('[data-recipe-copies]'),/Own mix · copies: 1 · used in plans: [1-9]/);assert.equal(c.S.get().foods.filter(f=>R.isCopy(f)).length,3);
+  pass('A recipe in a meal plan, from the recipe or in the editor, points to the foods that exist, with the same nutrition; an ingredient of the coach\'s own is added once and used again; copies from before are listed on Foods with how many plans use them, and none is deleted');
   // A cleared plan, and the calculator without one.
   await assign(db2,PR,{nutrition_id:''});for(const t of open)assert.deepEqual(t.errors||[],[]);
   pass('The editor of a shared plan names everyone who uses it; "Make a copy for this client" gives the changes to that client alone, and the others keep the plan as it was saved');

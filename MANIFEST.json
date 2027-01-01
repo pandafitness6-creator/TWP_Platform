@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 190028,
-      "sha256": "8750ff5d0bd6d5844d074ec6860111036fe2611267dd947d918106c4f911abcc"
+      "bytes": 190733,
+      "sha256": "b336cba139f78945606cec2d8e4edf5ed60c786c2c074151c53e467f5e76e2c7"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -558,8 +558,8 @@
     },
     {
       "path": "src/js/13-seed-coaching-recipes.js",
-      "bytes": 158633,
-      "sha256": "49e192332922145ffe01411ae9b7c0b52780693d9d6ca98f28cd13474f456faa"
+      "bytes": 159884,
+      "sha256": "0eebe29870ec2191df6b7fbeebd44620cb1768274f27a9f7d4a2b179d8e7b65e"
     },
     {
       "path": "src/js/14-cardio-options.js",
@@ -668,8 +668,8 @@
     },
     {
       "path": "src/js/25-plans.js",
-      "bytes": 14058,
-      "sha256": "9826316eabb539f0aa551cdf0cf8ae5b6073073d079c9cc1256580b712588be0"
+      "bytes": 15722,
+      "sha256": "c2603d0f2b0e1ee31d63b4bb89f577237ff1c993c63b7d7810f22aa5e5cabde8"
     },
     {
       "path": "src/js/25-reminders.js",
@@ -688,8 +688,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 364772,
-      "sha256": "38704b2ae22c1c2681bb34ced0bb1941a63de9d200f8ebf07b0fd584b2afd07f"
+      "bytes": 364579,
+      "sha256": "daacb79421a84d4f80a7ff0cea6a7622ee216652d57c6ab242b4040943073cd0"
     },
     {
       "path": "src/js/manifest.json",
@@ -13748,8 +13748,8 @@
     },
     {
       "path": "tests/plans.cjs",
-      "bytes": 32730,
-      "sha256": "0b3de78059cd5c4d97c32794fb34c71f83d5e9901602e0d386b3cca3fc2d190e"
+      "bytes": 35829,
+      "sha256": "325a7e29b21844ffc811b0192fbec854f7a260e224db75ab98e051f6691cdb98"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
