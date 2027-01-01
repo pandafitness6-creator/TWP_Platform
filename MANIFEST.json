@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 191314,
-      "sha256": "c81a253028ac1e7fa2d60685c0ae746bb73e6d420d4d2bfdd98642d1f661c1f3"
+      "bytes": 191778,
+      "sha256": "a851ad9f3837f01e459a13966eb28359acdc5f5f142c1acc3687a31707c1d4d9"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -98,8 +98,8 @@
     },
     {
       "path": "docs/VERIFICATION.json",
-      "bytes": 79664,
-      "sha256": "8de3979b6c62aa8867299978a707906e5dd6faa12fd34273b5613edf01c21c4e"
+      "bytes": 83653,
+      "sha256": "f31c090c23371f9122a6846112dc4b510f2eb4889f6d0d82b3812e63be945509"
     },
     {
       "path": "history/CHANGELOG.md",
@@ -133,8 +133,8 @@
     },
     {
       "path": "package.json",
-      "bytes": 5794,
-      "sha256": "54453c084ee554ec7fdf6613439a53575c6d02a50cf04a0eab5468af0a4105e8"
+      "bytes": 5863,
+      "sha256": "836a372b26ed42192a4ff3cd633a4bb0deb6e268f73a3d82a8c700eef2334b50"
     },
     {
       "path": "PLAN.md",
@@ -268,8 +268,8 @@
     },
     {
       "path": "scripts/target.mjs",
-      "bytes": 33214,
-      "sha256": "3f7459079f22cb59b3785b7f16fddcc748f7325d58ae0c52b398cf160132fb03"
+      "bytes": 33445,
+      "sha256": "44572086af4a196ebd3d62d3636ea54db67ba0117cce32e2d6faf42b5c32bdfb"
     },
     {
       "path": "SIGNUP-DESIGN.md",
@@ -668,8 +668,8 @@
     },
     {
       "path": "src/js/25-plans.js",
-      "bytes": 16069,
-      "sha256": "0651e9120a44d433f96bf44f1639d3ded6d90e8c95a7a395987c28e4e2a84acc"
+      "bytes": 16152,
+      "sha256": "ba185445786bfc8d9b36b206e88c3d7898cd8f0e1f65224b7b0d4735513033ae"
     },
     {
       "path": "src/js/25-reminders.js",
@@ -13643,13 +13643,13 @@
     },
     {
       "path": "tests/live-checkin-dev.mjs",
-      "bytes": 25143,
-      "sha256": "cbc59fefe3e0c6cc4bab1db351f8ae6ca5e66425486f1cf16d66819fa25685c3"
+      "bytes": 25336,
+      "sha256": "7172d4d0ff8b78fdfbf8cd098216a33bf9a9a4109df8b62d3eb31bcc2139b5c7"
     },
     {
       "path": "tests/live-coach-dev.mjs",
-      "bytes": 30908,
-      "sha256": "b5789150cb86715791f09a863561ece8b277960f70b5daa733f593dc3a033306"
+      "bytes": 31300,
+      "sha256": "5be02f5c998c96dc3d53b1b75b231c69a10d443996cdbe69f8505aef89c1e64d"
     },
     {
       "path": "tests/live-health-dev.mjs",
@@ -13663,8 +13663,13 @@
     },
     {
       "path": "tests/live-overview-dev.mjs",
-      "bytes": 27492,
-      "sha256": "acdfe0d9b343c415271b4d5eb9815210fb5c2f21ffa928acb96ca0295d221500"
+      "bytes": 27614,
+      "sha256": "7d34bb628e8326a86c7c4edefbcf9953c4f95dd81ace890d5ccf686cca3ceefd"
+    },
+    {
+      "path": "tests/live-plans-dev.mjs",
+      "bytes": 26144,
+      "sha256": "b048910d2797a857203cef99a5244feb6568b5ef60393083ae313c4e911831b5"
     },
     {
       "path": "tests/live-reminders-dev.mjs",
@@ -13748,8 +13753,8 @@
     },
     {
       "path": "tests/plans.cjs",
-      "bytes": 39740,
-      "sha256": "2da572587c30277645422673b8e8f9b3fcc84d6f302161d924a052b97807e6cb"
+      "bytes": 39779,
+      "sha256": "5335ea8adc029083d6d46b735f6a211583e9d47f1bc949d63b9b1c7c7b05f9ac"
     },
     {
       "path": "tests/prelaunch-ui.cjs",
@@ -13763,8 +13768,8 @@
     },
     {
       "path": "tests/release-guard.cjs",
-      "bytes": 19032,
-      "sha256": "9da219f4b3363ac2a0d72232b84e6c76d83e6fabc0bf0932bcabd136e226bdcf"
+      "bytes": 19045,
+      "sha256": "7a6073635888c11366c96bd6f95010848896f70fdb507a9a6994e65dae90724d"
     },
     {
       "path": "tests/reminders.cjs",

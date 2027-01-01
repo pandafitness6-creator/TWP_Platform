@@ -230,7 +230,7 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   await assign(db2,ST,{program_id:'plan_strength'});await until(()=>!c.w.PandaCloud.busy);await c.w.PandaCloud.refresh();
   const users=c.S.get().clients.filter(x=>x.program_id==='plan_strength').map(x=>x.id).sort(),was=(await record(db2,'programs','plan_strength')).data;assert(users.includes(EL)&&users.includes(ST)&&users.length>=2);
   await c.go('#/plans');await c.click('#main [data-action="plan-edit"][data-id="plan_strength"]',()=>c.$('[data-plan-users]'));
-  for(const id of users)assert(c.text('[data-plan-users]').includes(names(id)),names(id));assert.match(c.text('[data-plan-users]'),/Your changes apply to all of them when you save/);assert.equal(c.all('[data-action="plan-copy-for"]').length,users.length);
+  for(const id of users)assert(c.text('[data-plan-users] p').includes(names(id)),names(id)+' is named without opening anything');assert.match(c.text('[data-plan-users]'),/Your changes apply to all of them when you save/);assert.equal(c.all('[data-action="plan-copy-for"]').length,users.length);
   const title=c.$('[data-path="sessions.0.name"]');title.value='Only for Elite';title.dispatchEvent(new c.w.Event('input',{bubbles:true}));
   const plansBefore=c.S.get().programs.length;await c.click(`[data-action="plan-copy-for"][data-id="${EL}"]`,()=>c.S.get().programs.length>plansBefore&&!c.w.PandaCloud.busy);
   const mine=(await record(db2,'clients',EL)).data.program_id,copy_=(await record(db2,'programs',mine)).data;assert.notEqual(mine,'plan_strength');assert.equal(copy_.sessions[0].name,'Only for Elite');assert.equal(copy_.status,'published');
