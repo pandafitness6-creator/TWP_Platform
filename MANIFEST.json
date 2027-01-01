@@ -688,8 +688,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 364785,
-      "sha256": "b4a6b2e385a82af331532020d8dafce792efdd58dd760a142b5ad08be2ca1405"
+      "bytes": 364772,
+      "sha256": "38704b2ae22c1c2681bb34ced0bb1941a63de9d200f8ebf07b0fd584b2afd07f"
     },
     {
       "path": "src/js/manifest.json",
@@ -13593,8 +13593,8 @@
     },
     {
       "path": "tests/coach.cjs",
-      "bytes": 33211,
-      "sha256": "6c9b4272aa8f81e1518a09eb22869cc7ae4f5aa92a618dfd95e5a1ec117674ed"
+      "bytes": 33436,
+      "sha256": "433e4189d8c181f758707e4396f2d775c516534da0629c36355049425cc758ed"
     },
     {
       "path": "tests/device-zone.cjs",

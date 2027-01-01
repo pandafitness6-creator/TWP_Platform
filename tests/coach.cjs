@@ -33,6 +33,8 @@ const PARTS={
    const back=t.$('#main .tab-back a')?.getAttribute('href');assert.equal(back,route===tab?undefined:'#/'+(tab||'coach'),'the way back from '+route);
   }
   // Nothing lost its way in: every page is a tab, a row on a tab, or behind the profile picture.
+  // The contact page says that there is a chat.
+  await t.go('#/contact');assert.match(t.text('[data-form="brand"]'),/Clients can write to you in Messages, or use these channels\./);assert.doesNotMatch(t.text(),/no chat/i);
   await t.go('#/all-plans');const rows=hrefs(t,'#main .tab-rows a');assert.deepEqual(rows,['plans','cardio-plans','meal-plans','supplements']);assert(t.$('#main [data-action="calculator"]'));
   await t.click('#main [data-action="plan-kind"]',()=>t.$('#modal [data-action="plan-new"]'));assert.equal(t.all('#modal [data-action="plan-new"]').length,3);assert(t.$('#modal [data-action="supplement-template-new"]'));
   await t.click('#modal [data-action="plan-new"][data-plan="cardio"]',()=>t.w.PandaPortal.getRoute()==='editor','the editor opens');assert.equal(t.text('#main h1'),'Build a cardio plan');t.w.PandaPortal.resetView(false);
