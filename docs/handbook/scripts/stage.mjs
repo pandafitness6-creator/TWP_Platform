@@ -9,6 +9,8 @@ import {openPage} from '../../../scripts/demo/cdp.mjs';
 import {launchChrome} from './chrome.mjs';
 import {devSettings,client,linkSession,DEMO_TAG} from '../../../scripts/demo/guard.mjs';
 import {SHOTS,TAG,BUYERS} from './lib.mjs';
+// Pictures of the handbook that the Quick Start uses too: its own name, and how much lower its numbers are.
+const QUICK={'c-overview':['s-overview',3],'c-health':['s-health',3],'c-plans':['s-plans',3],'c-choose':['s-choose',3],'c-read':['s-read',3],'c-targets':['s-targets',4],'e-overview':['s-checkins',6],'e-list':['s-list',6],'e-reply':['s-reply',6]};
 
 export const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 export const SIZES={phone:{width:390,height:660,scale:2,mobile:true},laptop:{width:1180,height:760,scale:1.5,mobile:false},web:{width:580,height:480,scale:1.6,mobile:false}};
@@ -153,10 +155,13 @@ export class View{
   const bad=await this.eval(`__hb.ring(${JSON.stringify(list)})`);
   for(const b of bad){this.stage.problems.push(`${name}: mark not found: ${b}`);console.log('  !! '+name+': '+b);}
   const {data}=await this.page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false});
+  // The same picture for the Quick Start, where the steps have other numbers.
+  let again=null;if(QUICK[name]){const [id,less]=QUICK[name];await this.eval('__hb.clear()');await this.eval(`__hb.ring(${JSON.stringify(list.map(m=>({...m,n:m.n-less})))})`);again={id,data:(await this.page.send('Page.captureScreenshot',{format:'png',captureBeyondViewport:false})).data};}
   await this.eval("(()=>{__hb.clear();const t=document.querySelector('#toast');if(t)t.style.display='';})()");
   const file=path.join(SHOTS,name+'.jpg');fs.mkdirSync(path.dirname(file),{recursive:true});
   const k=this.dev.scale,pic=sharp(Buffer.from(data,'base64'));if(clip)pic.extract({left:Math.round(clip.x*k),top:Math.round(clip.y*k),width:Math.round(clip.width*k),height:Math.round(clip.height*k)});
   await pic.jpeg({quality:QUALITY,mozjpeg:true}).toFile(file);
+  if(again)await sharp(Buffer.from(again.data,'base64')).jpeg({quality:QUALITY,mozjpeg:true}).toFile(path.join(SHOTS,again.id+'.jpg'));
   if(height)await this.page.send('Emulation.setDeviceMetricsOverride',{width:this.dev.width,height:this.dev.height,deviceScaleFactor:this.dev.scale,mobile:this.dev.mobile,screenWidth:this.dev.width,screenHeight:this.dev.height});
   this.stage.taken.push(name);console.log('  '+name);
  }

@@ -26,7 +26,7 @@ const scenes=[
  const t0=Date.now(),{v,ref}=await buy(stage,'elite-3-months',YUSUF);await v.close();put({yusufElite:ref});await sleep(9000);
  for(const m of mails().filter(m=>Date.parse(m.at)>t0))say(m.to,'|',m.subject);
  await shootMail(stage,mails().filter(m=>m.to.includes(YUSUF.email)&&Date.parse(m.at)>t0&&!/receipt/i.test(m.subject)).at(-1),'f-mail-changed');
- const c=await open({user:'panda-coach',route:'coach'});await client(c,'Yusuf');await part(c,'Package and access');await c.shot('f-changed',[],{at:'h3::History of access',where:.08});say((await c.outline()).split('Package and access').at(-1).slice(0,1500));}},
+ const c=await open({user:'panda-coach',route:'coach'});await client(c,'Yusuf');await c.shot('f-needs',[{q:'.client-reasons [data-action=plan-choose]',n:1}]);await part(c,'Package and access');await c.shot('f-changed',[],{at:'h3::History of access',where:.08});say((await c.outline()).split('Package and access').at(-1).slice(0,1500));}},
 {name:'f-down',alone:true,async run(open,stage){
  const t0=Date.now(),{v,ref}=await buy(stage,'starter-1-month',YUSUF);await v.close();put({yusufLater:ref});await sleep(9000);
  for(const m of mails().filter(m=>Date.parse(m.at)>t0))say(m.to,'|',m.subject);
@@ -67,10 +67,10 @@ const scenes=[
  await c.shot('h-pause',[{q:'dialog button[data-select-key^="status|"]',n:3}],{at:'dialog button[data-select-key^="status|"]',where:.4});await c.shot('h-pause-save',[{q:'::Save profile',n:4}],{at:'::Save profile',where:.8});await c.tap('::Save profile',2500);
  await c.go('clients');await c.tap('::Paused (',700);await c.top();await c.shot('h-paused-list',[{q:'::Paused (',n:5}]);
  const v=await open({url:portal(stage)+'/',size:'phone'});await firstScreen(v);await v.see('input[name=username]');await v.fill('input[name=username]',get('yusuf'));await v.fill('input[name=password]',PASS);await v.tap('main button[type=submit]',3500);await v.see('[data-access-blocked]');await v.shot('h-paused',[],{at:'[data-access-blocked]',where:.3});
- await client(c,'Yusuf');await part(c,'Package and access');await edit('active');await c.eval("(()=>{const e=document.querySelector('#modal [name=goal_weight]');if(!e.value){e.value='78';e.dispatchEvent(new Event('input',{bubbles:true}));}})()");await c.tap('::Save profile',4000);say('active again:',await c.eval("document.querySelector('#toast')?.innerText"),await c.eval("PandaServices.get().clients.find(x=>x.name.startsWith('Yusuf')).status"));}},
+ await client(c,'Yusuf');await part(c,'Package and access');await edit('active');await c.tap('::Save profile',4000);say('active again:',await c.eval("document.querySelector('#toast')?.innerText"),await c.eval("PandaServices.get().clients.find(x=>x.name.startsWith('Yusuf')).status"));}},
 {name:'h-delete',alone:true,async run(open,stage){
  const c=await open({user:'panda-coach',route:'clients'});await client(c,'Daniel');await part(c,'More');await c.shot('h-login',[{q:'summary::More',n:1},{q:'::Login and recovery email',n:2}]);await c.tap('::Login and recovery email',1500);
- await c.fill('input[name=confirm_name]','Daniel Reed');await c.shot('h-delete',[{q:'input[name=confirm_name]',n:3},{q:'button::Delete client and all data',n:4}],{at:'button::Delete client and all data',where:.75,blur:['input[name=password]']});
+ await c.shot('h-plans',[],{at:'[data-delete-client]',where:.1,blur:['input[name=password]']});await c.fill('input[name=confirm_name]','Daniel Reed');await c.shot('h-delete',[{q:'input[name=confirm_name]',n:3},{q:'button::Delete client and all data',n:4}],{at:'button::Delete client and all data',where:.75,blur:['input[name=password]']});
  await c.tap('button::=Delete client and all data',5000);await c.shot('h-gone',[],{toast:true});say(c.dialogs);}},
 ];
 export default scenes;

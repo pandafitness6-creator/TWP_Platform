@@ -16,6 +16,7 @@ On a new device the portal first asks for the language and the kind of pictures.
 1. Press your profile picture at the top and then **Sign out**.
 :: k-menu2 | Step 1
 
+- Plan changes that you have not saved are lost. The portal asks first.
 - To sign out everywhere, for example after you lost a phone, open **Settings**, **Your account**, and press **Sign out of all devices**: see [settings](#coach-settings).
 
 ## Find your way {#coach-menu}
@@ -54,22 +55,23 @@ This is the first page. The counters at the top show how many clients need you. 
 
 ## Why a client is in the list {#overview-reasons}
 
-The list is in this order. Each client shows the most important reason first.
+The most urgent reason comes first.
 
 | Reason | What to do |
 |---|---|
-| Health: a new or worse problem | Read it and answer today |
-| A health answer in the intake with a mark | Talk to the client before the first workout |
-| Not logging for 3 days or more | Send a friendly message |
-| Behind: less than half of the plan done | Ask what is in the way. Make the plan easier |
+| A new or worse health problem | Read it and answer today |
+| Health answer to check | Talk to the client before the first workout |
+| Health answer: check the plan | The answers came after the plan: see [plan first, intake later](#plan-first) |
+| No log for 3 days or more | Send a friendly message |
+| Behind: less than half done | Ask what is in the way. Make the plan easier |
 | Access has ended | Ask if the client goes on, or archive the client |
 | Check-in to review | Read it and answer |
-| Intake sent. Set up the plan | Choose plans and targets, then set the status to **active** |
+| Intake to check | Read the answers and give a plan |
+| Needs a plan | Give one. You also see how long the client has been waiting |
+| Needs a nutrition plan | The package has food, but there is no meal plan yet |
 | The intake and the profile differ | Choose which answer is right: see [intake](#client-intake) |
-| Slipping: between 50 and 79 percent done | Keep an eye on it |
-| Access ends within 7 days | The client also gets an email. A personal message helps |
-
-i A new client has the mark "New" for the first 7 days. A green client has done 80 percent or more.
+| Slipping: 50 to 79 percent done | Keep an eye on it |
+| Access ends within 7 days | The client also gets an email. Your message helps |
 
 ## The bell {#overview-bell}
 
@@ -130,20 +132,23 @@ The whole story, also what the client does next, is in [the coach adds a client 
 ## The client's page {#client-page}
 > Clients, press Open
 
-At the top: the client's name, the reason why the client needs you, and **Message** to write to them. **WhatsApp** opens a chat there, when you have saved the phone number with the country code. Below, everything is in parts that you open and close with one tap.
+At the top: the name, the reason why the client needs you, and **Message**. **WhatsApp** opens a chat there, when you have saved the phone number with the country code.
+
+1. When a plan is missing, **Choose a plan** is right there.
+:: q-needs | Step 1 ; k-client | A client who already has a plan
+
+Below, everything is in parts that you open and close with one tap. The part with the reason is already open when you come from Overview.
 
 | Part | What is in it |
 |---|---|
-| Plans | Training, cardio, meals, supplements and targets, and which plans the client had before |
+| Plans | Training, cardio, nutrition, supplements, targets, and earlier plans |
 | Check-ins and progress | Check-ins, scores, measurements, photos |
 | Health and intake | Problems that the client reported, and the intake answers |
 | Package and access | Package, status, last day, history of access |
 | Private notes | Notes that only you see |
 | More | Contact, messages, invoices, login and delete |
 
-:: k-client | The top of the page ; k-more | The part More ; c-message | The button Message
-
-i The part with the reason opens by itself when you come from Overview.
+:: k-more | The part More
 
 ## Targets and check-in day {#targets}
 > client's page, part "Plans"
@@ -157,21 +162,83 @@ i The part with the reason opens by itself when you come from Overview.
 5. Press **Save profile**.
 :: k-targets-busy | Step 4 ; k-targets-save | Step 5
 
-## Give or change plans {#change-plans}
+## Give a client a plan {#change-plans}
 > client's page, part "Plans"
 
-1. Press **Change plans**.
-2. Choose a plan in each list. Only published plans are there.
-3. Press **Save plans**.
-:: k-change | Step 1 ; k-change2 | Steps 2 and 3
+A new client starts without a plan. Training, Cardio, Nutrition and Supplements each have three buttons:
+
+1. **Choose a plan**: give a plan that is ready.
+2. **Copy and change**: start from a plan and adapt it for this client.
+3. **Create new plan**: start from an empty plan.
+4. After **Choose a plan**, press **Assign** next to the right one.
+:: q-three | Steps 1 to 3 ; s-choose | Step 4
 
 - The client gets the notification "Your coach updated your plan." about ten minutes later.
 - Another plan does not delete what the client has already logged.
 
+### The first plan makes a new client active
+
+- The first training plan does it. In a package without training it is the first nutrition plan.
+- The intake must be in. Did the client answer yes to a health question? Then you tick **I have read these answers.** first.
+- If age, height or weight is missing, you type it in the same window. Goal weight is optional.
+- A plan never starts a paused or archived client again.
+
+All steps with pictures are in [the first week](#flow-first-week).
+
+### Change several plans at once
+
+1. Press **Change plans**.
+2. Choose a plan in each list.
+3. Press **Save plans**.
+:: k-change | Step 1 ; k-change2 | Steps 2 and 3
+
+## Make a plan for one client {#client-plan}
+> client's page, part "Plans", "Copy and change" or "Create new plan"
+
+1. The client's name stays at the top. Tap the line to read the short summary of the intake.
+2. Type a name for the plan. Fill it in: see [make a training plan](#plan-training) or [a nutrition plan](#plan-nutrition).
+:: q-editor | Steps 1 and 2 ; q-brief | The summary of the intake
+
+3. **Save as draft** keeps it for later. The client does not see it.
+4. **Save and assign** gives it to the client and brings you back to the client's page.
+5. A draft waits on the client's page. Press **Continue**.
+:: q-save | Steps 3 and 4 ; q-draft | Step 5
+
+- **Also save as a template** keeps a clean copy as a draft, without anything about this client.
+- The plan belongs to this client only. When you delete the client, it is deleted too.
+
+## Copy a plan of another client {#plan-copy}
+> client's page, part "Plans", "Copy and change"
+
+1. Press **Copy and change** next to the plan that you want to start from. The plan itself does not change.
+:: q-copy | Step 1
+
+### A plan that belongs to another client
+
+It cannot be given to somebody else. You take a clean copy.
+
+1. Open **Plans of other clients** and press **Make a clean copy**.
+2. Names, notes and numbers of the other client are left out. Fill in your own, then press **Save and assign**.
+:: q-others | Step 1 ; q-clean | Step 2
+
+## Plan first, intake later {#plan-first}
+
+You can give a plan before the client has answered the intake. The client sees it at once, but stays in "onboarding".
+
+1. Today reminds the client to finish the questions.
+:: q-assigned | You have given the plan ; q-reminder | The reminder on the client's Today
+
+When the answers are in, the client is on **Overview** again. With a health answer it says "Health answer: check the plan".
+
+1. Read the answers and look at the plan again. Then press **Intake checked, make active**.
+2. Tick **I have read these answers.**
+3. Press **Make active**.
+:: q-check | Step 1 ; q-confirm | Steps 2 and 3
+
 ## Supplements of one client {#client-supplements}
 > client's page, part "Plans". Only for Pro and Elite
 
-1. Press **Edit supplements for this client**.
+1. Under Supplements, press **Edit plan**.
 2. Change the amount.
 3. Change the time of day.
 :: k-supp | Step 1 ; k-supp2 | Steps 2 and 3
@@ -182,7 +249,7 @@ i The part with the reason opens by itself when you come from Overview.
 7. Press **Save client supplement plan**.
 :: k-supp3 | Steps 4 to 6 ; k-supp4 | Step 7
 
-i This changes only this client. The template and other clients stay as they are.
+i This changes only this client. **Choose a plan** instead replaces all supplements that the client has now.
 
 ## Scores, measurements and photos {#client-progress}
 > client's page, part "Check-ins and progress"
@@ -217,7 +284,7 @@ The client reports pain, an injury, an illness or a limit. You see it on Overvie
 :: k-health | Step 1 ; k-health-note | Steps 2 and 3
 
 - To answer, write a message to the client.
-- Change the plan when an exercise hurts: see [give or change plans](#change-plans).
+- Change the plan when an exercise hurts: see [give a client a plan](#change-plans).
 
 ! The portal is not for emergencies. With strong pain or a sudden illness the client needs a doctor.
 
@@ -259,12 +326,14 @@ Use this when the client tells you about it in a call.
 
 | Status | What it means |
 |---|---|
-| onboarding | New. You still have to set up the plan |
-| active | Everything is set up. Needs age, height, current weight and goal weight |
+| onboarding | New. The first plan makes the client active |
+| active | The client can train. Needs age, height and weight. Goal weight is optional |
 | paused | Cannot use the portal for now |
 | archived | Left. Cannot use the portal, and nothing is deleted |
 
-! For a client who paid on the website, use the buttons in [History of access](#access-history) for the days. They keep a list of what changed.
+- A client who needs no plan: set the status to **active** here.
+
+! For a client who paid on the website, change the days only with the buttons in [History of access](#access-history). They keep a list of what changed.
 
 ## History of access: correct the days {#access-history}
 > client's page, part "Package and access"
@@ -341,8 +410,13 @@ This address gets the link when the client forgets the password, and the email w
 ## Answer a check-in {#reviews}
 > Overview, "Check-in reviews". Only Elite clients send one
 
-Open **Check-in reviews** on Overview, press **Review**, write your answer and press **Send reply**. The numbers 7 to 10 in the pictures belong to [the weekly check-in](#flow-checkin), where the whole story is.
-:: e-overview | The button on Overview ; e-list | Press Review ; e-reply | Write the answer and send it
+1. On **Overview** press **Check-in reviews**.
+2. Press **Review** next to the client.
+3. Write your answer.
+4. Press **Send reply**.
+:: s-checkins | Step 1 ; s-list | Step 2 ; s-reply | Steps 3 and 4
+
+The whole story is in [the weekly check-in](#flow-checkin).
 
 ### Keep a private note on a check-in
 
@@ -352,19 +426,40 @@ Open **Check-in reviews** on Overview, press **Review**, write your answer and p
 ## All plans in one place {#plans}
 > Plans
 
-Plans are made once and given to as many clients as you like. Tap a line to see all plans of that kind. **Create plan** makes a new one.
+Tap a kind to see its plans. **Create plan** makes a new one.
 :: k-plans | The page Plans
 
-! When you change a plan, it changes for **every** client who has it. For one client only, press **Duplicate** first and give the copy to that client.
+1. Search by the name of a plan or of a client.
+2. Or press a filter: **All**, **Templates**, **Client plans** or **Drafts**.
+3. "For: Layla" means that the plan belongs to one client.
+:: q-filters | Steps 1 and 2 ; q-found | Step 3
+
+| Kind | What it means |
+|---|---|
+| Template | For as many clients as you like |
+| Client plan | Made for one client. Nobody else can get it |
+| Draft | Not ready. No client sees it |
+
+### Older plans
+
+1. **Mark as client plan** appears when only one client uses a plan. Press it if the plan was made for this client. Nothing changes by itself.
+:: q-mark | Step 1
+
+1. **Clients with a standard plan** lists clients who still have a plan that came by itself in the past. Open them and give a plan of your own. A client who got the same plan from you is in the list too: that is fine.
+:: q-standard | Step 1
+
+## Change a plan that several clients have {#plan-shared}
+
+! A change counts for **every** client who has the plan. The plan shows their names at the top.
+1. To change it for one client only, open the names and press **Make a copy for this client**. The client gets the copy at once. The others keep the old plan.
+:: q-users | Step 1
 
 ## Make a training plan {#plan-training}
-> Plans, button "Create plan"
+> Plans, button "Create plan". For one client: see [make a plan for one client](#client-plan)
 
 1. Press **Create plan**.
-2. Choose **Training plan**.
+2. Choose **Training plan**. It opens empty, with one training day.
 :: m-create | Step 1 ; m-kind | Step 2
-
-i The new plan starts as a copy of your first plan. Check every field and change the text, the notes and the number of weeks.
 
 3. Type a name.
 4. Leave the status on **Draft** until you are ready.
@@ -372,29 +467,31 @@ i The new plan starts as a copy of your first plan. Check every field and change
 6. Write your notes for the client: how hard, how often, what to skip.
 :: m-name | Steps 3 and 4 ; m-notes | Steps 5 and 6
 
-7. The training days are closed. Tap one to open it.
+7. Tap the training day to open or close it.
 8. Give the day a name.
 9. Choose the day of the week.
 :: m-days | Step 7 ; m-day | Steps 8 and 9
 
-10. Type sets and repetitions.
-11. Type the weight or how hard it should be.
-12. Press **Add exercise** for the next one.
-:: m-exercise | Steps 10 and 11 ; m-addex | Step 12
+10. Press **Add exercise**.
+11. Type a part of the name.
+12. Press the button next to the exercise.
+:: m-addex | Step 10 ; m-pick | Steps 11 and 12
 
-13. Press **Add training day** for another day.
-14. Choose **Published** when the plan is ready.
-15. Press **Save plan**.
-:: m-addday | Step 13 ; m-status | Step 14 ; m-save | Step 15
+13. Type sets and repetitions.
+14. Type the weight or how hard it should be.
+15. Press **Add training day** for another day.
+:: m-exercise | Steps 13 and 14 ; m-addday | Step 15
+
+16. Choose **Published** when the plan is ready.
+17. Press **Save plan**.
+:: m-status | Step 16 ; m-save | Step 17
 
 ## Exercises in a training day {#plan-training-days}
 
-### Add an exercise or a warm-up move
+### Add a warm-up move
 
-1. Press **Add warm-up move** or **Add exercise**.
-2. Type a part of the name.
-3. Press the button next to the exercise.
-:: m-warm | Step 1 ; m-pick | Steps 2 and 3
+1. Press **Add warm-up move** and choose it like an exercise.
+:: m-warm | Step 1
 
 ### Change the order or remove one
 
@@ -402,25 +499,49 @@ i The new plan starts as a copy of your first plan. Check every field and change
 2. **Remove** takes it out. **Remove day** takes out the whole day.
 :: m-move | Steps 1 and 2
 
-## Change, copy, publish and old versions {#plan-cards}
+## Change, copy, publish, delete and old versions {#plan-cards}
 > Plans, on the card of a plan
 
 1. **Edit plan** opens it.
-2. **Duplicate** makes a copy. The copy is a draft.
+2. **Duplicate** makes a copy as a draft. Notes and names of clients are left out.
 3. **Version history** shows older versions.
 4. **Set to draft** takes a plan out of the lists. Nobody new can get it.
 5. **Publish** puts it back.
-:: m-card | Steps 1 to 4 ; m-draft | Step 5
+6. **Delete plan** removes it for good. The portal asks first.
+:: m-card | Steps 1 to 4 and 6 ; m-draft | Step 5
+
+### Delete a plan
+
+1. Read who uses it. These clients lose the plan. Press the red button only when you are sure.
+:: q-delete | Step 1
+
+- The plans that came with the portal cannot be deleted. Set them to draft.
 
 ### Go back to an older version
 
 1. Press **Restore as draft** next to the version. Check it, then publish it. The portal keeps the last 12 versions.
 :: m-versions | Step 1
 
+## Unsaved changes and two devices {#plan-unsaved}
+
+When the connection drops or you close the page, what you typed in a plan stays on this device for 30 days.
+
+1. **Continue** opens it again. Save the plan to keep it.
+2. **Discard** throws it away.
+:: q-kept | Steps 1 and 2
+
+Did you save the same plan on another device in the meantime? Nothing is overwritten. You choose:
+
+1. **Keep mine as a separate draft** saves your version next to the other one.
+2. **Open the newer plan** drops your version.
+:: q-conflict | Steps 1 and 2
+
+- When you sign out, unsaved changes are removed from the device. The portal asks first.
+
 ## Make a cardio plan {#plan-cardio}
 > Plans, "Cardio"
 
-1. Press **Create plan** and choose the cardio plan. Fill it in like a training plan. Instead of sets and weight you type minutes and how hard.
+1. Press **Create plan** and choose the cardio plan. It opens empty. Fill it in like a training plan. Instead of sets and weight you type minutes and how hard.
 :: m-cardio | Step 1 ; m-cardio2 | Minutes and how hard
 
 ## Make a nutrition plan {#plan-nutrition}
@@ -431,16 +552,16 @@ i The new plan starts as a copy of your first plan. Check every field and change
 :: m-meals | Step 1 ; m-n-name | Step 2
 
 3. The **Calorie & macro calculator** works out the numbers for you.
-4. Or type the targets yourself: fat, carbohydrates, fibre, water, protein and calories.
+4. Or type the targets yourself: calories, protein, carbohydrates, fat, fibre and water. You cannot publish a plan without calories.
 5. Give a meal a name.
 6. Type its time. The client's meal reminders start from this time.
 :: m-n-targets | Steps 3 and 4 ; m-n-meal | Steps 5 and 6
 
-7. Type the amount of each food. The portal counts the calories.
-8. Press **Add food**.
-9. Type a part of the name.
-10. Press the button next to the food.
-:: m-n-food | Step 7 ; m-n-addfood | Step 8 ; m-n-pick | Steps 9 and 10
+7. Press **Add food**.
+8. Type a part of the name.
+9. Press the button next to the food.
+10. Type the amount. The portal counts the calories.
+:: m-n-addfood | Step 7 ; m-n-pick | Steps 8 and 9 ; m-n-food | Step 10
 
 11. Or press **Add meal from recipe library**.
 12. Choose a recipe.
@@ -480,7 +601,7 @@ A template is a list that you can give to many clients.
 > Plans, "Calorie calculator"
 
 1. Press **Calorie calculator**.
-2. Choose a client. Age, height and weight are filled in.
+2. Choose a client. Age, height and weight are filled in, if the portal knows them.
 :: m-calc | Step 1 ; m-calc2 | Step 2
 
 3. Choose how active the client is.
@@ -532,7 +653,7 @@ The library holds more than 700 exercises and more than 120 cardio exercises.
 
 6. Add a photograph.
 7. Tick **Mark as coach reviewed**.
-8. Press **Save exercise**.
+8. Press **Save exercise**. If something is missing, the portal says what it is.
 :: n-new3 | Step 6 ; n-new4 | Steps 7 and 8
 
 ## Find a recipe {#lib-recipes}
@@ -549,7 +670,7 @@ The library holds more than 700 exercises and more than 120 cardio exercises.
 
 1. Tick one or more clients. Below, choose the servings and the time, and write a note.
 2. Press **Assign recipe**. The client finds it under **Recipes**.
-3. Or press **Add to meal plan**. The recipe becomes a meal in the client's own copy of the meal plan.
+3. Or press **Add to meal plan**. The recipe becomes a meal in the client's own meal plan. The client needs a nutrition plan first.
 :: n-assign | Step 1 ; n-assign2 | Steps 2 and 3
 
 ### Take it back
@@ -589,6 +710,7 @@ Foods are the parts of meal plans and recipes.
 :: n-foods | Step 1 ; n-food | Steps 2 and 3 ; n-food2 | Steps 4 and 5
 
 - To change a food, press **Edit** next to it.
+- A recipe in a meal plan uses these foods. Copies from earlier are together under **Copies from recipes**. Leave them: some plans still use them.
 
 ## Guides: articles for your clients {#lib-articles}
 > Library, "Guides and content"
@@ -692,7 +814,7 @@ An invoice here is a document. It takes no money, and buyers on the website alre
 
 :: o-contact4 | What your clients see
 
-i Fill this in. Clients also see it when their access ends or is paused.
+i Fill this in. Clients also see it when their access ends or is paused. If it is empty, they find the link to your website there.
 
 ## Settings {#coach-settings}
 > profile picture, "Settings"

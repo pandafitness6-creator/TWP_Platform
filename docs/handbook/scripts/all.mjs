@@ -13,12 +13,14 @@ const run=(file,...args)=>new Promise(done=>{const t=Date.now(),p=spawn(process.
 main(async()=>{
  fs.mkdirSync(work,{recursive:true});fs.writeFileSync(path.join(work,'all.log'),'');fs.rmSync(SHOTS,{recursive:true,force:true});
  const log=fs.openSync(path.join(work,'site.log'),'w');spawn(process.execPath,[path.join(here,'site.mjs'),'--fresh'],{stdio:['ignore',log,log],detached:true}).unref();
- if(await run('seed.mjs'))return;
+ // Seeding clears its own people first, so after a dropped connection it can simply run again.
+ if(await run('seed.mjs')&&await run('seed.mjs'))return;
  for(let i=0;i<60&&!/Website on/.test(fs.readFileSync(path.join(work,'site.log'),'utf8'));i++)await new Promise(r=>setTimeout(r,1000));
  if(await run('site-fill.mjs'))return;
  await run('scenes/website.mjs','^w-menu$');
  for(const s of ['a-','b-','c-'])await run('scenes/flow1.mjs','^'+s);
  await run('scenes/flow2.mjs');
+ await run('scenes/plans.mjs');
  for(const s of ['g-ending|f-renew','f-up|f-down|f-hand','f-wait|f-refund','g-start|g-begun','h-'])await run('scenes/flow3.mjs','^('+s+')');
  // The website's own pages do not touch the coach's account, so they can run next to the portal's pages.
  await Promise.all([(async()=>{await run('scenes/coach.mjs');await run('scenes/coach2.mjs');})(),(async()=>{await run('scenes/website.mjs','^w-(?!menu|reset|daily)');await run('scenes/website.mjs','^w-(reset|daily)$');})()]);

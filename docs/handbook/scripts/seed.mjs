@@ -35,6 +35,9 @@ function data(coachId,uids,shared){
  let text=JSON.stringify(out).replaceAll('"demo_seed":"twp-promo-v1"',`"hb_seed":"${TAG}"`).replaceAll('"demo_','"hb_');
  for(const [a,b] of ENGLISH)text=text.replaceAll(JSON.stringify(a).slice(1,-1),JSON.stringify(b).slice(1,-1));
  const d=JSON.parse(text);
+ // A plan made for one person has no name in its title: it belongs to the client (migration 057). Liam's is still like an
+ // older plan: his name in the title and not marked, so the portal offers "Mark as client plan".
+ for(const p of d.plans){const k=p.id.split('_').at(-1);if(k!=='liam'){p.data.name=p.data.name.replace(/^[^·]+ · /,'');p.owner=uids[k];}}
  const arabic=/[\u0600-\u06ff]/;
  d.messages=d.messages.filter(m=>!arabic.test(m.body));
  const recipe=d.records.filter(r=>r.kind==='client_private'||r.owner_id);
@@ -73,6 +76,8 @@ main(async()=>{
  await rpcAs(t,session,'panda_save',{changes:d.plans.map(p=>({kind:p.kind,id:p.id,data:p.data,revision:0})),label:'Handbook demo: saved plan copies'});
  await api.insert('panda_records',d.records.filter(r=>r.kind==='client_private'));
  await api.insert('panda_records',d.clients);
+ const own=d.plans.filter(p=>p.owner),rev=new Map((await api.rest(`panda_records?select=id,kind,revision,data&id=in.(${own.map(p=>p.id).join(',')})`)).map(r=>[r.kind+r.id,r]));
+ await rpcAs(t,session,'panda_save',{changes:own.map(p=>{const r=rev.get(p.kind+p.id);return {kind:p.kind,id:p.id,data:{...r.data,client_id:p.owner},revision:r.revision};}),label:'Handbook demo: whose plan'});
  const order=['supplements','client_intake','measurements','checkins','checkin_private','activity','recipe_assignments','invoices'];
  await api.insert('panda_records',d.records.filter(r=>r.kind!=='client_private').sort((a,b)=>order.indexOf(a.kind)-order.indexOf(b.kind)),200);
  await api.insert('panda_chat_threads',d.threads);

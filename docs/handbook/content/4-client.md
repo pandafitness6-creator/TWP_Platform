@@ -7,13 +7,13 @@ The bar at the bottom of the phone is different for each package.
 
 | Page | Starter | Pro | Elite |
 |---|---|---|---|
-| Today | Yes | Yes | Yes |
-| Train, with cardio and exercise guides | Yes | Yes | Yes |
-| Eat, with recipes, grocery list and supplements | No | Yes | Yes |
-| Progress, with daily records | Yes | Yes | Yes |
-| Coach: messages, report a problem, guides | Yes | Yes | Yes |
-| Coach: weekly check-in | No | No | Yes |
-| Roadmap, in the profile | No | No | Yes |
+| Today | ✓ | ✓ | ✓ |
+| Train, with cardio and exercise guides | ✓ | ✓ | ✓ |
+| Eat, with recipes, grocery list and supplements | – | ✓ | ✓ |
+| Progress, with daily records | ✓ | ✓ | ✓ |
+| Coach: messages, report a problem, guides | ✓ | ✓ | ✓ |
+| Coach: weekly check-in | – | – | ✓ |
+| Roadmap, in the profile | – | – | ✓ |
 
 1. The bar at the bottom.
 :: p-starter | Starter ; p-pro | Pro: also Eat ; p-elite | Elite: also the weekly check-in
@@ -25,22 +25,29 @@ The bar at the bottom of the phone is different for each package.
 | Bought on the website | Presses the button in the setup email and chooses a password: see [a client buys](#flow-buy) |
 | Added by you | Signs in with the start password and chooses a new one: see [add by hand](#flow-add) |
 
-After that come the intake questions and then **Today** with the card "Your first week". It has five small tasks:
+After that come the intake questions. Then the client waits for your plan: Today says "Your coach is preparing your plan." and has the button **Message your coach**. Nothing counts as missed. The plan is there as soon as you give it, and a notification tells the client.
+:: a-inside | After the first sign-in ; c-wait | Waiting for the plan
+
+### The first week
+
+Today shows the card "Your first week" with five small tasks:
 
 - Answer the intake.
 - Check the plan: three things to confirm.
 - Tap what was done today.
 - Type the weight.
 - Add a photo. **Not now** skips the weight or the photo.
-:: a-inside | After the first sign-in ; c-today | The first-week card
+:: c-today | The first-week card
 
 ## The intake {#client-intake-form}
 
 Six steps, about ten minutes. The client can stop and go on later.
 
-1. **Save and continue** goes to the next step. **Save draft** keeps the answers for later.
-:: c-intake1 | Step 1 ; c-intake2 | The health questions ; c-submitted | After sending
+1. The goal weight is optional. Empty, it says "Not set" everywhere.
+:: c-goal | Step 1 ; c-intake2 | The health questions ; c-submitted | After sending
 
+- **Save and continue** goes to the next step. **Save draft** keeps the answers for later.
+- When your plan comes before the answers, Today reminds the client with **Finish the questions**.
 - After **Submit intake** the answers cannot be changed. If something is wrong, you [reopen the intake](#client-intake).
 - The client must agree to the use of the health answers before sending them.
 
@@ -226,7 +233,8 @@ All reminders are off until the client turns them on.
 2. **Pause** stops the reminders for 1 day, 1 week or until a date. **Pause for Ramadan** fills in the dates. The client can change them.
 :: p-pause | Step 2
 
-- At most two reminders a day, plus the meals.
+- At most two reminders a day, and up to three more for meals.
+- The meal times come from your plan. The client can choose other times. When a meal reminder and another one fall within 30 minutes, one is sent.
 - None between 22:00 and 7:00.
 - No reminder comes for something that is already ticked.
 - After two days without a tap, a client with a reminder gets one friendly hello.
@@ -243,7 +251,7 @@ All reminders are off until the client turns them on.
 
 ## When access ends or is paused {#client-ended}
 
-1. In the last days a line at the top says when access ends, with your contact details. The client also gets the [email with the Renew button](#flow-emails).
+1. In the last days a line at the top says when access ends, with your contact details or your website. The client also gets the [email with the Renew button](#flow-emails).
 2. After the last day the client cannot sign in. The page says that the access has expired.
 3. A paused client sees that the account is paused.
 :: p-ending | Step 1 ; p-expired | Step 2 ; h-paused | Step 3

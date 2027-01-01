@@ -32,7 +32,7 @@ const scenes=[
  await v.tap('main button[type=submit]',2500);await v.wait("document.querySelector('[data-intake]')",30000);await v.top();await v.shot('a-inside',[],{toast:true});
  put({yusuf:await username(stage.api,to)});}},
 {name:'a-coach',alone:true,async run(open){
- const c=await open({user:'panda-coach',route:'coach'});await c.shot('a-coach-new',['a::New 1 client'],{at:'a::New 1',where:.5}).catch(e=>console.log(e.message));
+ const c=await open({user:'panda-coach',route:'coach'});await c.shot('a-coach-new',['a::Open · Yusuf'],{at:'a::Open · Yusuf',where:.5});
  await c.go('clients');await c.shot('a-coach-client',['a::Open · Yusuf'],{at:'a::Open · Yusuf',where:.5});}},
 {name:'b-add',alone:true,async run(open,stage){
  const c=await open({user:'panda-coach',route:'clients'});await c.shot('b-clients',['::Add client']);
@@ -53,10 +53,13 @@ const scenes=[
  for(let i=0;i<6;i++){await v.tap(`[data-action=intake-step][data-step="${i}"]`,600);
   if(i===3){for(const m of ['Back','Shoulders'])await v.eval(`(()=>{const e=[...document.querySelectorAll('[name=focus_muscles]')].find(x=>x.value==='${m}');if(!e.checked)e.click()})()`);}
   if(i===4)await v.choose('days_per_week','4').catch(()=>{});
+  if(i===0)await v.shot('c-goal',['input[name=goal_weight]'],{at:'input[name=goal_weight]',where:.5});
+  // One health answer, so that the coach has something to read before the first plan.
+  if(i===1)await v.fill('input[name="condition.back_pain"]',true);
   await answer(v);await v.top();await v.shot('c-intake'+(i+1),i===0?['::Save and continue']:[],i===0?{at:'::Save and continue',where:.7}:{at:'[data-intake] h2, [data-intake] h3',where:.05});
   await v.tap(i<5?'::Save and continue':'[data-action=intake-save]',2200);}
  await v.tap('[data-action=intake-step][data-step="5"]',600);await v.shot('c-submit',[{q:'input[name=consent]',n:2,pad:8},{q:'[data-action=intake-submit]',n:3}],{at:'[data-action=intake-submit]',where:.72});
- await v.tap('[data-action=intake-submit]',3500);await v.top();await v.shot('c-submitted',[],{toast:true});console.log((await v.outline()).slice(0,900));}},
+ await v.tap('[data-action=intake-submit]',3500);await v.top();await v.shot('c-submitted',[],{toast:true});await v.go('dashboard');await v.top();await v.shot('c-wait');console.log((await v.outline()).slice(0,900));}},
 ];
 export default scenes;
 if(process.argv[1].endsWith('flow1.mjs'))main(()=>runScenes(scenes));

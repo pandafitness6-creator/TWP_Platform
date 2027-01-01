@@ -31,7 +31,7 @@ You only do the two steps in the white boxes. Everything else happens by itself.
 <div class="arrow">▼</div>
 <div class="lane"><b>Client</b><div><strong>The client chooses a password and answers the intake</strong><small>The days start to count on the day the client chooses a password.</small></div></div>
 <div class="arrow">▼</div>
-<div class="lane coach"><b>You</b><div><strong>You read the answers and set up the plan</strong><small>Your phone tells you when the answers are in. Choose training, food and targets, then set the status to "active".</small></div></div>
+<div class="lane coach"><b>You</b><div><strong>You read the answers and give a plan</strong><small>Your phone tells you when the answers are in. The first plan makes the client active.</small></div></div>
 <div class="arrow">▼</div>
 <div class="lane"><b>Client</b><div><strong>The client trains</strong><small>The Today page shows the workout, the meals and the targets of the day.</small></div></div>
 <div class="arrow">▼</div>
@@ -44,19 +44,41 @@ You only do the two steps in the white boxes. Everything else happens by itself.
 
 | | Starter | Pro | Elite |
 |---|---|---|---|
-| Training plan and cardio | Yes | Yes | Yes |
-| Exercise guides with pictures | Yes | Yes | Yes |
-| Steps, water, sleep and weight | Yes | Yes | Yes |
-| Progress photos and measurements | Yes | Yes | Yes |
-| Messages with you | Yes | Yes | Yes |
-| Health: report a problem | Yes | Yes | Yes |
-| Guides to read | Yes | Yes | Yes |
-| Meal plan, recipes, grocery list | No | Yes | Yes |
-| Supplements | No | Yes | Yes |
-| Weekly check-in with your answer | No | No | Yes |
-| Coaching roadmap | No | No | Yes |
+| Training plan and cardio | ✓ | ✓ | ✓ |
+| Exercise guides with pictures | ✓ | ✓ | ✓ |
+| Steps, water, sleep and weight | ✓ | ✓ | ✓ |
+| Progress photos and measurements | ✓ | ✓ | ✓ |
+| Messages with you | ✓ | ✓ | ✓ |
+| Health: report a problem | ✓ | ✓ | ✓ |
+| Guides to read | ✓ | ✓ | ✓ |
+| Meal plan, recipes, grocery list | – | ✓ | ✓ |
+| Supplements | – | ✓ | ✓ |
+| Weekly check-in with your answer | – | – | ✓ |
+| Coaching roadmap | – | – | ✓ |
 
 A client never sees an empty page for something that is not in their package. The page is simply not there.
+
+## Open the website and the portal {#open-both}
+
+### The website admin
+
+1. Open the private admin address that you got from your developer. Save it as a bookmark.
+2. Never share this address. It is not written in this handbook on purpose.
+
+### The portal on your phone
+
+Put the portal on your Home Screen. It then opens like an app and can send you notifications. Your clients do the same.
+
+| Step | iPhone | Android |
+|---|---|---|
+| 1 | Open portal.trainwithpanda.com in Safari | Open portal.trainwithpanda.com in Chrome |
+| 2 | Tap the Share button | Tap the three dots at the top |
+| 3 | Tap **Add to Home Screen**, then **Add** | Tap **Add to Home screen** or **Install app** |
+| 4 | Open the portal from the new icon and sign in | Open the portal from the new icon and sign in |
+
+! On an iPhone, notifications only work when the portal was opened from the Home Screen icon.
+
+===
 
 ## Words in this handbook {#words}
 
@@ -70,26 +92,7 @@ A client never sees an empty page for something that is not in their package. Th
 | Start password | A password that the portal makes for a client you add by hand |
 | Recovery email | The email address that gets the link when a client forgets the password |
 | Draft and Published | A draft is only for you. Published means that it can be given to clients |
+| Template | A plan for as many clients as you like |
+| Client plan | A plan that you made for one client. It says "For:" and the name |
+| Onboarding | A new client. The intake or the first plan is still missing |
 | Tier | The website's word for Starter, Pro and Elite |
-
-## Open the website and the portal {#open-both}
-
-### The website admin
-
-1. Open the private admin address that you got from your developer. Save it as a bookmark.
-2. Never share this address. It is not written in this handbook on purpose.
-
-### The portal on your phone
-
-Put the portal on your Home Screen. It then opens like an app and can send you notifications.
-
-| Step | iPhone | Android |
-|---|---|---|
-| 1 | Open portal.trainwithpanda.com in Safari | Open portal.trainwithpanda.com in Chrome |
-| 2 | Tap the Share button | Tap the three dots at the top |
-| 3 | Tap **Add to Home Screen**, then **Add** | Tap **Add to Home screen** or **Install app** |
-| 4 | Open the portal from the new icon and sign in | Open the portal from the new icon and sign in |
-
-! On an iPhone, notifications only work when the portal was opened from the Home Screen icon.
-
-i Your clients do the same on their phones. Send them these steps when they ask.

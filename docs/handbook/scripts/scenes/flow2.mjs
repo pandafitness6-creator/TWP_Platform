@@ -11,15 +11,15 @@ const scenes=[
  const c=await open({user:'panda-coach',route:'coach'});await c.shot('c-overview',[{q:'a::Open · Yusuf',n:4}],{at:'a::Open · Yusuf',where:.45});
  await client(c,'Yusuf');await part(c,'Health and intake');await c.shot('c-health',[{q:'summary::Health and intake',n:5}]);
  await c.at('h3::=Health screening',.1);await c.shot('c-answers');
- await part(c,'Plans');await c.shot('c-change',[{q:'::Change plans',n:6}],{at:'::Change plans',where:.5});
- await c.tap('::Change plans',700);await c.choose('program_id','12 Week Strength Foundation');
- await c.choose('cardio_id','01');
- await c.top();await c.shot('c-choose',[{q:'button[data-select-key^="program_id|"]',n:7},{q:'button[data-select-key^="cardio_id|"]',n:8},{q:'dialog button[type=submit]',n:9}],{at:'button[data-select-key^="program_id|"]',where:.25});
- await c.tap('dialog button[type=submit]',2500);
- await part(c,'Plans');await c.shot('c-targets',[{q:'::Edit targets',n:10}],{at:'::Edit targets',where:.6});await c.tap('::Edit targets',700);
+ // The first plan: what is in the package, the plans to choose from, the health answers to read, and the client is active.
+ const kind=(k,a)=>`[data-plan-kind=${k}] [data-action=${a}]`;
+ await part(c,'Plans');await c.shot('c-plans',[{q:kind('training','plan-choose'),n:6}],{at:'[data-plan-kind=training]',where:.25});await c.tap(kind('training','plan-choose'),900);
+ const give='dialog [data-action=plan-give][data-id=plan_strength]';await c.shot('c-choose',[{q:give,n:7}],{at:'dialog [data-plan-option=plan_strength]',where:.5});await c.tap(give,1500);
+ await c.shot('c-read',[{q:'dialog input[name=read]',n:8,pad:8},{q:'dialog button[type=submit]',n:9}],{});await c.tap('dialog input[name=read]',300);await c.tap('dialog button[type=submit]',2500);await c.top();await c.shot('c-active',[],{toast:true});
+ await part(c,'Plans');await c.shot('c-cardio',[{q:kind('cardio','plan-choose'),n:10}],{at:'[data-plan-kind=cardio]',where:.35});await c.tap(kind('cardio','plan-choose'),900);await c.tap('dialog [data-action=plan-give]',2500);
+ await part(c,'Plans');await c.shot('c-targets',[{q:'::Edit targets',n:11}],{at:'::Edit targets',where:.6});await c.tap('::Edit targets',700);
  await c.fill('input[name=steps_target]','8000');await c.fill('input[name=sleep_target]','7.5');
- await c.shot('c-targets2',[{q:['input[name=training_days]','input[name=steps_target]','input[name=sleep_target]'],n:11}],{at:'input[name=training_days]',where:.3});
- await c.eval("(()=>{const d=document.querySelector('dialog button[data-select-key^=\"status|\"]').closest('details');if(d&&!d.open)d.querySelector('summary').click();})()");await c.choose('status','active');await c.shot('c-status',[{q:'dialog button[data-select-key^="status|"]',n:12}],{at:'dialog button[data-select-key^="status|"]',where:.4});
+ await c.shot('c-targets2',[{q:['input[name=training_days]','input[name=steps_target]','input[name=sleep_target]'],n:12}],{at:'input[name=training_days]',where:.3});
  await c.shot('c-save',[{q:'::Save profile',n:13}],{at:'::Save profile',where:.8});await c.tap('::Save profile',2500);
  await c.go('clients');await client(c,'Yusuf');await c.shot('c-message',[{q:'a::=Message',n:14}],{});await c.tap('a::=Message',1800);
  await c.see('textarea[data-chat-text]').catch(()=>{});await c.fill('textarea[data-chat-text]','Welcome, Yusuf! Your plan is ready. Start with the first session, and write to me here when something is unclear.');

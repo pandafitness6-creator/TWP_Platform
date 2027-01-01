@@ -7,7 +7,7 @@ Eight stories from start to end. Each one says who does what, what each person s
 |---|---|---|---|
 | Client | Chooses a package and pays | A thank-you page with the order number | "Your receipt for order ..." |
 | Website and portal | Make the account within a minute or two | - | To the client: "Set up your Train With Panda Coaching Portal account" |
-| You | Nothing yet | The new client under "New" on your Overview | Email to you: "New sale" |
+| You | Nothing yet | The new client on your Overview, with "Needs a plan" | Email to you: "New sale" |
 | Client | Chooses a password | The portal, with the intake questions | - |
 
 ### The client chooses and pays
@@ -36,10 +36,10 @@ i A client who does not use the link gets reminders. See [the 14-day start rule]
 
 ### What you see
 
-- An email "New sale" with the amount, the package and the order number.
-- The new client on your Overview.
-- The client answers the intake next. Your phone tells you when the answers are in: see [the first week](#flow-first-week).
-:: a-mail-sale | Your email ; a-coach-new | Overview: a new client ; a-coach-client | The list of new clients
+You get the email "New sale" with the amount, the package and the order number. The client answers the intake next. Your phone tells you when the answers are in: see [the first week](#flow-first-week).
+
+1. The new client is on your **Overview** and under **Clients**: "Needs a plan", and since when. Press **Open** to see the client's page.
+:: a-mail-sale | Your email ; a-coach-new | Overview: a new client ; a-coach-client | The same client under Clients
 
 ## The coach adds a client by hand {#flow-add}
 
@@ -80,9 +80,9 @@ i If this client later buys on the website with the same email address, the webs
 
 | Who | Does what | Sees | Emails and alerts |
 |---|---|---|---|
-| Client | Answers the intake | Six short steps | Notification to you: "A new intake has been submitted." |
-| You | Read the answers, choose plans and targets, write a message | The client under "Needs you" | Notifications to the client: "Your coach updated your plan." and "You have a new message." |
-| Client | Follows the plan and the first-week card | Today, with five small tasks | None |
+| Client | Answers the intake | Six short steps | To you: "A new intake has been submitted." |
+| You | Read the answers, give a plan, say hello | The client under "Needs you" | To the client: "Your coach updated your plan." and "You have a new message." |
+| Client | Follows the plan | Today, with the first-week card | None |
 
 ### The client answers the intake
 
@@ -95,35 +95,38 @@ i If this client later buys on the website with the same email address, the webs
 3. Presses **Submit intake**.
 :: c-submit | Steps 2 and 3 ; c-submitted | The answers are sent
 
+Nobody gets a plan by itself. Until you give one, Today says that you are preparing it, and nothing counts as missed.
+:: c-wait | What the client sees while waiting
+
 ### You read the answers
 
 4. On **Overview**, press **Open** next to the client.
 5. Open **Health and intake** and read the answers. Look first at the health answers with a mark.
 :: c-overview | Step 4 ; c-health | Step 5 ; c-answers | The answers
 
-! A flagged health answer means: talk to the client before the first workout. The portal gives no medical advice.
+! A marked health answer means: talk to the client before the first workout. The portal gives no medical advice.
 
-### You set up the plan
+### You give the plan
 
-6. Press **Change plans**.
-7. Choose the training plan.
-8. Choose the cardio plan. For Pro and Elite, also choose the meal plan and the supplements.
-9. Press **Save plans**.
-:: c-change | Step 6 ; c-choose | Steps 7 to 9
+6. Under **Plans**, next to Training, press **Choose a plan**.
+7. Press **Assign** next to the right plan.
+:: c-plans | Step 6 ; c-choose | Step 7
 
-i Every new client starts with a standard training plan and, for Pro and Elite, a standard meal plan. Change them when you want something else.
+8. Did the client answer yes to a health question? Read the answers again and tick **I have read these answers.**
+9. Press **Assign and make active**. The client can start.
+:: c-read | Steps 8 and 9 ; c-active | The client is active
 
-10. Press **Edit targets**.
-11. Fill in training days, steps and sleep.
-12. Open **Package and access** in the same window and set **Status** to **active**.
+i Without a health answer steps 8 and 9 do not appear: two taps and the client is active. If age, height or weight is missing, you type it in the same window.
+
+10. Do the same for **Cardio**. For Pro and Elite, also for **Nutrition** and **Supplements**.
+:: c-cardio | Step 10
+
+11. Press **Edit targets**.
+12. Fill in training days, steps and sleep.
 13. Press **Save profile**.
-:: c-targets | Step 10 ; c-targets2 | Step 11 ; c-status | Step 12
+:: c-targets | Step 11 ; c-targets2 | Step 12 ; c-save | Step 13
 
-:: c-save | Step 13
-
-! Do not forget step 12. Until the status is "active", the client stays in your list with "Intake sent. Set up the plan".
-
-i "Active" needs four numbers: age, height, current weight and goal weight. If one is missing, the portal says so at the bottom of the window. Type it under **Body, goal and habits**.
+To change a plan for this client, or to make a new one, see [make a plan for one client](#client-plan).
 
 ### You say hello
 
@@ -204,16 +207,17 @@ Only Elite clients have a weekly check-in. You choose the day in the client's ta
 
 The website and the portal count the days for you. You only decide when something is not clear.
 
-| What happens | What the portal does | What you do | Email to the client | Email to you |
-|---|---|---|---|---|
-| Buys the same package again | Adds the new days after the last day | Nothing | "Your coaching access is extended" | "New sale" |
-| Buys a bigger package | Starts it today. Paid days that are left become days of the new package | Check the plans | "Your new coaching package" | "New sale" and "Coaching portal: action needed" |
-| Buys a smaller package | Saves it. It starts after the days that are left | Nothing | "Your next coaching package" | "New sale" and "Coaching portal: action needed" |
-| The portal is not sure | Waits for you | Decide on Overview | "We are preparing your coaching access" | "Coaching portal: action needed" |
-| Full refund | Takes the unused days of that order back | Nothing | "Your refund for order ... and your coaching access" | "Refund: order ... refunded in full" |
-| Partial refund | Waits for you | Decide on Overview | None. Write to the client yourself | "Partial refund on order ..." |
+| What happens | What the portal does | What you do | Email to the client |
+|---|---|---|---|
+| Same package again | Adds the days after the last day | Nothing | "Your coaching access is extended" |
+| Bigger package | Starts today. Paid days that are left become days of the new package | Give the plans that are new | "Your new coaching package" |
+| Smaller package | Starts after the days that are left | Nothing | "Your next coaching package" |
+| The portal is not sure | Waits for you | Decide on Overview | "We are preparing your coaching access" |
+| Full refund | Takes back the unused days of that order | Nothing | "Your refund for order ... and your coaching access" |
+| Partial refund | Waits for you | Decide on Overview | None. Write to the client yourself |
 
-i Every buyer also gets a receipt. Every change is written in **History of access** on the client's page.
+- You get an email each time: "New sale", "Refund: ..." or "Partial refund on ...". For another package, or when the portal is not sure, "Coaching portal: action needed" comes too.
+- Every change is written in **History of access** on the client's page.
 
 ### The client renews
 
@@ -226,10 +230,10 @@ i Every buyer also gets a receipt. Every change is written in **History of acces
 
 ### The client buys a bigger package
 
-There is nothing to press. In this example the client moves from Starter to Elite. The money for the unused days becomes extra Elite days.
-:: f-mail-changed | The client's email ; f-changed | History of access: the credit
+In this example the client moves from Starter to Elite. The money for the unused days becomes extra Elite days. The days need nothing from you, but the new package has food: the client shows "Needs a nutrition plan".
 
-i Open the client and check the plans: the new package may need a meal plan, supplements or a check-in day.
+1. Open the client, press **Choose a plan** and give a meal plan. Check the supplements and the check-in day too.
+:: f-mail-changed | The client's email ; f-changed | History of access: the credit ; f-needs | Step 1
 
 ### The client buys a smaller package
 
@@ -312,15 +316,19 @@ No email goes out in any of these cases. Write to the client first.
 
 :: h-paused-list | Step 5 ; h-paused | What the client sees
 
-- To start again, set **Status** back to **active**. Age, height, current weight and goal weight must be filled in.
+- To start again, set **Status** back to **active**. The plans are still there.
 - A pause does not stop the days. If the client gets the time back, use [Add days](#access-history).
 
 ### Delete for good
 
-! This cannot be undone. Plans, photos, messages, check-ins and health answers are erased. Invoices stay. Orders on the website stay too.
+! This cannot be undone. Photos, messages, check-ins, health answers and the client's own plans are erased. Invoices stay. Orders on the website stay too.
 
 1. Open the client, then **More**.
 2. Press **Login and recovery email**.
+:: h-login | Steps 1 and 2 ; h-plans | The window names the plans that go too
+
 3. Type the client's name exactly as shown.
 4. Press **Delete client and all data**.
-:: h-login | Steps 1 and 2 ; h-delete | Steps 3 and 4 ; h-gone | The client is gone
+:: h-delete | Steps 3 and 4 ; h-gone | The client is gone
+
+- Templates and plans that other clients use always stay.

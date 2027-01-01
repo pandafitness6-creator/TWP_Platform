@@ -6,7 +6,7 @@ import sharp from 'sharp';
 import {fileURLToPath} from 'node:url';
 const book=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),[w,h,...names]=process.argv.slice(2),W=+w,H=+h;
 const walk=d=>fs.existsSync(d)?fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name)):[path.join(d,e.name)]):[];
-const all=[...walk(path.join(book,'shots')),...walk(path.join(book,'.work'))].filter(f=>/\.(jpg|png)$/.test(f)&&!/sheet/.test(f)).map(f=>f.replaceAll('\\','/'));
+const all=[...walk(path.join(book,'shots')),...walk(path.join(book,'.work'))].filter(f=>/\.(jpg|png)$/.test(f)&&!/sheet|[\\/]small[\\/]/.test(f)).map(f=>f.replaceAll('\\','/'));
 const files=names.flatMap(n=>{const exact=all.filter(f=>path.basename(f,path.extname(f))===n);return exact.length?exact:all.filter(f=>n.includes('/')?f.includes(n):f.includes('/shots/'+n));});
 const per=Math.max(1,Math.floor(1990/(W+10))),rows=Math.ceil(files.length/per),cells=[];
 for(const [i,f] of files.entries()){const b=await sharp(f).resize({width:W}).toBuffer(),m=await sharp(b).metadata();cells.push({input:m.height>H?await sharp(b).extract({left:0,top:0,width:W,height:H}).toBuffer():b,left:(i%per)*(W+10),top:Math.floor(i/per)*(H+10)});}
