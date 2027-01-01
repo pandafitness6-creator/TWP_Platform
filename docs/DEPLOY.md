@@ -1686,6 +1686,9 @@ How it works from then on:
   - "Reference" → `المرجع`
   - "Access has ended." → `انتهى الوصول.`
   - "Last day of access today." → `اليوم هو آخر يوم وصول.`
+- Plans: new, copied and shared (`AR` in `src/js/25-plans.js`):
+  - "A clean copy. Names of clients, the description and all notes were left out. Write your own, or leave them empty." → `نسخة نظيفة. لم تُنسخ أسماء العملاء ولا الوصف ولا الملاحظات. اكتب نصك أو اتركها فارغة.`
+  - "Enter the calorie target before you publish this plan." → `أدخل هدف السعرات قبل نشر هذه الخطة.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

@@ -83,8 +83,8 @@
     },
     {
       "path": "docs/DEPLOY.md",
-      "bytes": 184606,
-      "sha256": "8c182785f7d9a8b303376fc85c5d8ec9288966b30a2c14434a1c0f95fbc844da"
+      "bytes": 185081,
+      "sha256": "7f54678bb4c07ee78f8073e3252c43c05afb560a9a3253cdad953bfc7a7ff3f1"
     },
     {
       "path": "docs/PRIVACY-CHECK.json",
@@ -558,8 +558,8 @@
     },
     {
       "path": "src/js/13-seed-coaching-recipes.js",
-      "bytes": 158765,
-      "sha256": "48fd0fecbcdf157d827fea4b3bcbea3f98580ed20dd7d480de8ff55fd455252d"
+      "bytes": 158633,
+      "sha256": "49e192332922145ffe01411ae9b7c0b52780693d9d6ca98f28cd13474f456faa"
     },
     {
       "path": "src/js/14-cardio-options.js",
@@ -667,6 +667,11 @@
       "sha256": "f47c81608f458df3d8edcebbfb5de0cbb67f9d53f5635de44d9193947051b77d"
     },
     {
+      "path": "src/js/25-plans.js",
+      "bytes": 8832,
+      "sha256": "701a3a495e9ed7446f8dcf99a7516e8375929a8507b733de192fee8755a13135"
+    },
+    {
       "path": "src/js/25-reminders.js",
       "bytes": 19111,
       "sha256": "b18705dbae7b85439ed70ed42f54e0f9effcf9e5700f14793a444f99d0867154"
@@ -683,18 +688,18 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 361277,
-      "sha256": "92aba4017cb33b8128ea27e410f03930de70e37e5cf17666bbeb060d858db4ed"
+      "bytes": 361207,
+      "sha256": "d86d864dd6f7bfca12de3ebf8323e8cbb37a55b4e6a272e2a70c16529fa463e2"
     },
     {
       "path": "src/js/manifest.json",
-      "bytes": 1427,
-      "sha256": "71b14e9d1af12a8c9f12ee465f8c82fbe63107264b6b0c4f7512e671ca6d0a37"
+      "bytes": 1462,
+      "sha256": "fb82c2cc24b26384202b11c328391d948c27bda0dbe1185c68e9519899eba89c"
     },
     {
       "path": "src/js/README.md",
-      "bytes": 8321,
-      "sha256": "e8237b9f7ab6478f58639b82fa70ea366f36da66b6492401f4d748ff35f61d51"
+      "bytes": 8490,
+      "sha256": "5ed72a8cbaf9ce3f698801a808e1117d3ead11782b379300d8ed493e3e24c116"
     },
     {
       "path": "src/media/manifest.json",
@@ -5938,8 +5943,8 @@
     },
     {
       "path": "src/portal.template.html",
-      "bytes": 8837,
-      "sha256": "9fe10d85067749ee7e5ffcc86adee3d316837be2a0077b531c6a4f6662de9570"
+      "bytes": 8864,
+      "sha256": "7d37e4e11389c43180b1ca12855183d22983f82c1e01eb74d3ae58955f00aa31"
     },
     {
       "path": "src/pwa/icons/apple-touch-icon.png",
@@ -13737,6 +13742,11 @@
       "sha256": "d380aaca16d6ca33e36ce2a52bcdb177ce24da9f8763a5185964c6632646b5e9"
     },
     {
+      "path": "tests/plans.cjs",
+      "bytes": 11063,
+      "sha256": "a8f4dd57e3eed61b4e7b879b947fea1be69f010b78aa06dc249217326cdd3daf"
+    },
+    {
       "path": "tests/prelaunch-ui.cjs",
       "bytes": 41947,
       "sha256": "e7f0132564867635d4d7d364174794ba5f98d94c459de45b0a139fa488261ca3"
@@ -13788,8 +13798,8 @@
     },
     {
       "path": "tests/verify.cjs",
-      "bytes": 11279,
-      "sha256": "4b3d568d32d5f3aacfce3926db75e573786bc3e725dd87b164619fb4fdee04f6"
+      "bytes": 11373,
+      "sha256": "4c5b9236dcde21a2b7453208b8028f8d9a526666d5fd855b41a935c1425ff45c"
     },
     {
       "path": "tests/view-client.cjs",

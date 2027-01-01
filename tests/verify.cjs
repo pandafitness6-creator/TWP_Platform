@@ -31,6 +31,7 @@ const packageCredit=require('./package-credit.cjs');
 const accessNotices=require('./access-notices.cjs');
 const startRule=require('./start-rule.cjs');
 const coachTexts=require('./coach-texts.cjs');
+const plans=require('./plans.cjs');
 const supabaseKeys=require('./supabase-keys.cjs');
 const packageDefaults=require('./package-defaults.cjs');
 const signupMapping=require('./signup-mapping.cjs');
@@ -127,6 +128,7 @@ const checks=[];function pass(label){checks.push(label);console.log('PASS',label
  await packageCredit.ui({PGlite,bootstrap,migrations,root},html,pass);
  await startRule.ui({PGlite,bootstrap,migrations,root},html,pass);
  await coachTexts.ui({PGlite,bootstrap,migrations},html,pass);
+ await plans.ui({PGlite,bootstrap,migrations},html,pass);
  const report={date:'2026-10-02',checks,limits:['No live deployment performed','Hosted Auth, Edge Function and two-client browser acceptance require customer accounts','Local DOM checks are not visual desktop/mobile testing']};
  fs.mkdirSync(path.join(root,'docs'),{recursive:true});fs.writeFileSync(path.join(root,'docs/VERIFICATION.json'),JSON.stringify(report,null,2)+'\n');
 })().catch(e=>{console.error(e.message);process.exitCode=1});
