@@ -102,9 +102,8 @@ const PARTS={
   assert.equal(t.$('#modal [name="issued_username"]').value,'nora.new');assert.equal(t.$('#modal [name="issued_password"]').value,sent[0].password);assert(sent[0].password.length>=12);assert.equal(mail.length,0);
   const a=await one(NEW.slice(0,-1)+'1');assert.deepEqual([a.name,a.status,a.package_id,a.access_expires_on,a.end_date,a.age,a.height,a.weight,a.goal_weight,a.goal,a.checkin_day],['Nora New','onboarding',packs[0].id,X.addDays(today,10),X.addDays(today,10),null,null,null,null,'','Sunday']);
   assert.equal(t.w.PandaPortal.getRoute(),'client');assert.match(t.text('#main h1'),/Nora New/);await t.shut();
-  // The standard plans first; without them one that nobody follows, before a plan written for another client.
-  assert.deepEqual([a.program_id,a.nutrition_id],['plan_strength','nutrition_balanced']);const rows=[['his','published'],['draft','draft'],['free','published'],['usual','published']].map(([id,status])=>({id,status})),first=(list,clients=[{program_id:'his'}])=>t.w.PandaCoach.firstPlan(list,'usual','program_id',clients);
-  assert.deepEqual([first(rows),first(rows.slice(0,3)),first(rows.slice(0,2)),first(rows.slice(1,2))],['usual','free','his',undefined]);
+  // No plan by itself: the coach chooses one (migration 056).
+  assert.deepEqual([a.program_id,a.nutrition_id,a.cardio_id||''],['','','']);
   // No end date, an email and a number.
   f=await open();f.elements.namedItem('name').value='Omar Two';f.elements.namedItem('login_username').value='omar.two';f.elements.namedItem('email').value='omar@example.com';f.elements.namedItem('phone').value='00971 50 123 4567';await t.click('#modal [data-action="access-clear"]');mailOk=false;t.send(f);await until(()=>t.$('#modal .credential-box'),'details again');
   const b=await one(NEW.slice(0,-1)+'2');assert(!('access_expires_on' in b));assert.deepEqual([b.phone,b.email],['+971501234567','omar@example.com']);assert.deepEqual(mail,[{p_user:NEW.slice(0,-1)+'2',p_email:'omar@example.com'}]);assert.match(t.text('#toast'),/email for password links was not saved/);await t.shut();

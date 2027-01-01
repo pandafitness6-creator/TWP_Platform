@@ -53,3 +53,4 @@
 202612310053_start_rule.sql
 202612310054_coach_texts.sql
 202701010055_meal_reminders.sql
+202701010056_no_automatic_plans.sql

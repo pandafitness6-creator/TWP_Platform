@@ -59,6 +59,7 @@ function reason(l,c){
  const parts=[];
  if(l.why==='signin')return t('Has not signed in yet');
  if(l.why==='setup')return t('Still being set up');
+ if(l.why==='needs_plan')return PandaPlans.waiting(PandaServices.get(),c,l);
  if(l.why==='starts')return t('Starts on')+' '+date(c?.start_date);
  if(l.why==='no_plan')return t('The plans ask for nothing to log');
  if(l.why==='first_week')parts.push(t('First 7 days'));
@@ -86,7 +87,7 @@ const message=(c,primary=false)=>`<a class="btn ${primary?'primary':''}" href="#
 const fill=(text,n)=>t(text).replace('{n}',n);
 const coached=c=>['active','onboarding'].includes(c.status),daysLeft=c=>window.PandaClientPage.daysLeft(c);
 // The reasons, worst first: health before anything else, then who is lost, then what waits for the coach.
-const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,intake:7,slipping:8,ending:9};
+const RANK={health:1,flag:2,not_logging:3,behind:4,ended:5,review:6,plan:7,intake:8,slipping:9,ending:10};
 function facts(){
  const s=last.state(),health=new Map(),review=new Map();
  for(const x of PandaHealth.attentionItems())if(x.client&&!health.has(x.client))health.set(x.client,x.short);
@@ -104,6 +105,8 @@ function entry(c,f){
   else if(l?.why==='behind')add('behind','red',fill('Behind: {n}% this week',l.average),{part:'progress'});
   else if(l?.why==='slipping')add('slipping','yellow',fill('Slipping: {n}% this week',l.average),{part:'progress'});
   if(f.review.has(c.id))add('review','yellow',t('Check-in to review'),{review:f.review.get(c.id).id});
+  // No training plan yet (migration 056): until the coach assigns one.
+  if(PandaPlans.missing(f.s,c))add('plan','yellow',PandaPlans.waiting(f.s,c,l),{part:'plans'});
   // The answers are in: the coach sets the plan and makes the client active, or chooses between two values.
   if(x?.status==='submitted'&&c.status==='onboarding')add('intake','yellow',t('Intake sent. Set up the plan'),{part:'health'});
   else if(PandaIntake.differences(x,c).length)add('intake','yellow',t('The intake and the profile differ'),{part:'health'});
@@ -111,7 +114,9 @@ function entry(c,f){
   else if(c.access_expires_on&&d<=7)add('ending','yellow',d===0?t('Access ends today'):d===1?t('Access ends tomorrow'):fill('Access ends in {n} days',d),{part:'access'});
  }
  out.sort((a,b)=>RANK[a.key]-RANK[b.key]);
- if(out.length)return {c,l,all:out,...out[0]};
+ // The list shows one reason. That a client waits for a plan is always said, and whether the questions are still open.
+ const plan=out.find(x=>x.key==='plan'),unfinished=!!plan&&PandaIntake.unfinished(PandaIntake.find(f.s,c.id),c);
+ if(out.length)return {c,l,all:out,...out[0],unfinished,also:[plan&&plan!==out[0]?plan.text:'',unfinished?t('Intake not finished'):''].filter(Boolean)};
  const rest=(tone,text,group='')=>({c,l,key:'',group,tone,text});
  if(!coached(c))return rest('none',t(c.status==='archived'?'Archived':'Paused'),c.status);
  const open=PandaIntake.unfinished(PandaIntake.find(f.s,c.id),c);
@@ -122,7 +127,7 @@ function entry(c,f){
  return rest('none',t('Nothing planned'));
 }
 function entries(){
- const f=facts(),worst=(a,b)=>(RANK[a.key]||10)-(RANK[b.key]||10)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
+ const f=facts(),worst=(a,b)=>(RANK[a.key]||11)-(RANK[b.key]||11)||(a.c.status==='paused'||a.c.status==='archived')-(b.c.status==='paused'||b.c.status==='archived')||(!a.key?0:a.key==='not_logging'?b.l.quiet-a.l.quiet:(a.l?.average??101)-(b.l?.average??101))||a.c.name.localeCompare(b.c.name);
  return f.s.clients.map(c=>entry(c,f)).sort(worst);
 }
 // Everything about one client that asks for the coach, or else the one line that the list shows.
@@ -133,7 +138,7 @@ const page=(c,part)=>'#/client?id='+encodeURIComponent(c.id)+(part?'&amp;part='+
 const ends=c=>c.access_expires_on?t(daysLeft(c)<0?'ended':'ends')+' '+(arabic()?window.PandaI18n.translate(date(c.access_expires_on)):date(c.access_expires_on)):'';
 function row(x,full=false){
  const {c}=x,end=ends(c)||(full?t('no end date'):'');
- return `<article class="client-row" data-client-row="${e(c.id)}" data-why="${e(x.key||x.group)}"><a href="${page(c,x.part)}">${dot(x.tone)}<span><strong><bdi>${e(c.name)}</bdi></strong><span class="client-why">${e(x.text)}</span><small><bdi>${e(last.package(c))}</bdi>${end?' · '+e(end):''}</small></span></a>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}" aria-label="${e(t('Review')+' · '+c.name)}"`):`<a class="btn" href="${page(c,x.part)}" aria-label="${e(t('Open')+' · '+c.name)}">${e(t('Open'))}</a>`}</article>`;
+ return `<article class="client-row" data-client-row="${e(c.id)}" data-why="${e(x.key||x.group)}"><a href="${page(c,x.part)}">${dot(x.tone)}<span><strong><bdi>${e(c.name)}</bdi></strong><span class="client-why">${e([x.text,...x.also||[]].join(' · '))}</span><small><bdi>${e(last.package(c))}</bdi>${end?' · '+e(end):''}</small></span></a>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}" aria-label="${e(t('Review')+' · '+c.name)}"`):`<a class="btn" href="${page(c,x.part)}" aria-label="${e(t('Open')+' · '+c.name)}">${e(t('Open'))}</a>`}</article>`;
 }
 const retry=text=>`<div class="notice danger" role="alert"><p>${e(text)}</p><div class="actions section"><button type="button" class="btn" data-overview-retry>${e(t('Try again'))}</button></div></div>`;
 // What could not be asked for, or is still on its way: the list may not be complete yet.

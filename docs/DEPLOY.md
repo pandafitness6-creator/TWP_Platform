@@ -76,9 +76,9 @@ Copy the template for the environment (`.env.example` to `.env.local`, or `.env.
 npm run db:push:dev      # or: npm run db:push:prod
 ```
 
-This creates all tables, RLS rules, database functions and shipped library content using the 55 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
+This creates all tables, RLS rules, database functions and shipped library content using the 56 migrations in supabase/migrations/. No separate data seed is needed. See database/MIGRATION-ORDER.txt.
 
-Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 55 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
+Alternative without db push: on a NEW empty Supabase project run database/FRESH-INSTALL.sql in the SQL Editor. It concatenates the same 56 migrations; do NOT use both methods. The combined file does not register CLI migration history. If later switching to CLI updates, compare the schema and mark the actually applied migration versions using `npx supabase migration repair --status applied VERSION --linked` after linking that project (each version is the digits before the underscore in its filename). Do not blindly replay or reset a populated database. CLI migrations are the recommended method.
 
 Enable the email/password Auth provider. Disable public user signup and anonymous sign-in. Set the minimum password length to 12, as the portal requires. Accounts use a username mapped internally to username@accounts.panda.invalid; keep that namespace unchanged across frontend, bootstrap script and Edge Function. It is not an email-delivery address. Accounts are created with confirmed email by the server and do not use invitation, recovery or magic-link emails, so custom SMTP and email templates are not needed. Leave optional password-change email notifications disabled. Password resets are performed by the coach in the app, or by email through the website (section 4c); Supabase itself sends no reset email. Set the Site URL to the portal's address. These Auth settings are not in the migrations or in supabase/config.toml: set them in each project's dashboard.
 
@@ -130,7 +130,7 @@ POST
 " + hex(SHA-256(exact body bytes))`. In PHP: `hash_hmac('sha256', $canonical, base64_decode($key))`.
 - Branch on the response's `code` and `retryable`, never on `message`. `created` (201) and `already_created` (200) are success; send the email with `setup_url`. Retry `retryable: true` responses (409/429/5xx, honour `Retry-After`) with a new nonce; a timeout is also safe to retry. `email_exists`, `unknown_package` and `order_conflict` need a person. With renewals and refunds switched on there are more answers, and the action `refund_order`: section 4m.
 
-Rotate the signing key by adding a new id in front, for example on production `PANDA_SIGNUP_HMAC_KEYS="prod2:NEW,prod1:OLD"`, switching the website to prod2, then removing prod1. The package mapping lives in the `panda_signup_products` table (slug, package, default plans, check-in day, access days); edit it in the Supabase table editor or SQL. An unknown or inactive slug is refused, never given a default package. The website slugs are `starter-`, `pro-` and `elite-` followed by `1-month`, `3-months`, `6-months` or `12-months` (migration 028); the older `level-*` slugs are inactive from migration 031 and are refused. The coach sees the mapping, read-only, on the Packages page.
+Rotate the signing key by adding a new id in front, for example on production `PANDA_SIGNUP_HMAC_KEYS="prod2:NEW,prod1:OLD"`, switching the website to prod2, then removing prod1. The package mapping lives in the `panda_signup_products` table (slug, package, check-in day, access days; the plan columns are unused since migration 056); edit it in the Supabase table editor or SQL. An unknown or inactive slug is refused, never given a default package. The website slugs are `starter-`, `pro-` and `elite-` followed by `1-month`, `3-months`, `6-months` or `12-months` (migration 028); the older `level-*` slugs are inactive from migration 031 and are refused. The coach sees the mapping, read-only, on the Packages page.
 
 ## 4c. Forgot password and the coach's daily email
 
@@ -513,6 +513,19 @@ Then switch on "Start coaching 14 days after the payment" in the website (Admin 
 
 **What the website sends and gets.** `create_client` may have `start_rule: true`. The answers `created`, `already_created` and `resent` then have `starts_on`. `claim_notice` for `setup_3`, `setup_7`, `setup_12` and `started` answers with `setup_url`, `setup_expires_at`, `username`, `order_ref`, `starts_on` and `expires_on`. The link is a credential: never store or log it.
 
+## 4q. Plans: new clients start without one
+
+Migration 056. No switch: it works as soon as the database and the page are released.
+
+- **No automatic plan.** A new client has no training, cardio, nutrition or supplement plan, in every package, from the website or from "Add client". Clients from before keep what they have.
+- **What the client sees.** "Your coach is preparing your plan." on Today, Train and Eat, with a button to message the coach. Library, steps, water, Health and messages work. Without a nutrition plan the water target is 3 liters.
+- **Nothing is missed.** A day without a plan asks for no workout and no meals. The days of waiting do not count in the coach's overview, also not afterwards.
+- **What the coach sees.** "Needs a plan · waiting 3 days" on Overview and on the client's page, until a training plan is assigned (in a package without training: a nutrition plan). The client then gets the notification "plan is ready".
+- **Choosing a plan.** "Choose a plan" on the client's page. All ready-made plans and templates are still there: assign one, or press "Duplicate", change the copy and assign that.
+- **A plan that several clients use.** The editor shows who uses it. "Make a copy for this client" gives one client a copy with your changes; the others keep the plan as it was saved.
+- **Who still has a standard plan:** Plans > "Clients with a standard plan". These are the two plans that every new client used to get.
+- **New and copied plans are clean.** "Create plan" starts empty. "Duplicate" keeps the days, exercises, meals and targets, and leaves out the client's name, the description, the notes and the calorie calculation. Texts that came with the portal stay.
+
 ## 5. Create the initial coach
 
 Run this once per environment, after all migrations are applied (migration 029 is required for it on a new project). Put these in that environment's settings file:
@@ -657,6 +670,8 @@ Each run copies files that are new or whose size changed, under `progress-photos
 **Updating to the coach's own texts (migration 054).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. Database first: without the migration the texts still reach a client's browser until the coach saves them again. From the migration on, a client's browser no longer receives the sentences for the coach in the notes of plans and supplements, or a hidden article. The coach's older app keeps working in between, but shows the client's part of those notes; reload it after the deploy and the whole notes are back. It adds one trigger, patches `readable()`, and moves the notes that are there: no client gets a notification, and no plan, date or history changes. Texts that are part of the app itself, the same for everybody (the built-in plans and articles in `src/data/`), are not covered. It stops with "review migration 054" and changes nothing if something it needs is missing. After any re-run of 003, 010, 014 or 023, re-run 054. Safe to re-run.
 
 **Updating to meal reminders (migration 055).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` (it also deploys the `panda-push` function, which has the new text, and the service worker, which knows the new address). Database first: without the migration the new app shows no meals and no Ramadan pause. The older app keeps working with the migration in place. No meal reminder is sent until a client chooses one, and reminders that are on stay as they are. `push:keys` and `push:schedule` do not have to run again. It adds three columns to `reminder_settings`, replaces functions of 044 and 045, and changes no existing row. It stops with "review migration 055" and changes nothing if 045 is missing. After any re-run of 044 or 045, re-run 055. A re-run of 045 stops, and changes nothing, while a meal reminder of the last 30 days is on record: first run `delete from panda_private.reminder_sent where kind like 'meal:%';`. Safe to re-run.
+
+**Updating to "no automatic plans" (migration 056).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>` right after it; then reload every open coach page. The migration changes no client, plan or template. Between the two steps the older page cannot show a client without a plan, so do both in one go. Re-run 056 after any re-run of 003, 009, 010, 012, 014, 016, 023 to 026, 028, 033, 043, 045, 048 or 055.
 
 **Updating to the time zone from the client's device (migration 047).** Order: `npm run db:push:<env>`, then `npm run deploy:<env>`. The older app keeps working with the migration in place, and an app deployed before the migration asks nothing. It adds two columns to `panda_accounts` and one function, patches `sync_client_access()` of 022, and changes no existing row. It stops with "review migration 047" and changes nothing if 022 is missing. After any re-run of 022, re-run 047. Safe to re-run.
 
@@ -1141,6 +1156,7 @@ How it works from then on:
   - "Cardio days per week" → `أيام الكارديو في الأسبوع`
   - "See the portal as this client" → `عرض البوابة كما يراها العميل`
   - "The newest 12 are shown. See the portal as this client for all of them." → `تظهر أحدث 12 صورة. افتح البوابة لرؤيتها كلها.`
+  - "Choose a plan" → `اختيار خطة`
 - Reminders (`AR` in `src/js/25-reminders.js`, migrations 044 and 055):
   - "After two quiet days you may get one friendly hello." → `بعد يومين هادئين قد تصلك تحية لطيفة واحدة.`
   - "Reminders" → `التذكيرات`
@@ -1636,14 +1652,12 @@ How it works from then on:
   - "Add client" → `إضافة العميل`
   - "The client was added, but the email for password links was not saved. Set it on the client page under More." → `تمت إضافة العميل، لكن لم يُحفظ بريد روابط كلمة المرور. أضفه في صفحة العميل ضمن المزيد.`
   - "Choose the date on which access ends." → `اختر تاريخ انتهاء الوصول.`
-  - "Publish one training plan and one nutrition plan first." → `انشر خطة تدريب وخطة تغذية أولاً.`
   - "Changes are saved when you select Save plan." → `تُحفظ التغييرات عند اختيار «حفظ الخطة».`
   - "Build a training programme" → `إنشاء برنامج تدريبي`
   - "Build a nutrition strategy" → `إنشاء خطة تغذية`
   - "Back to plans" → `العودة إلى الخطط`
   - "Plan name" → `اسم الخطة`
   - "Coach guidance / notes" → `إرشادات المدرب / ملاحظات`
-  - "Changes to a shared plan affect every assigned client when saved. Duplicate the plan first for an individual version." → `عند الحفظ، تنطبق التغييرات في خطة مشتركة على كل عميل مخصصة له. أنشئ نسخة من الخطة أولاً إذا أردت نسخة لعميل واحد.`
   - "Session name" → `اسم الجلسة`
   - "Weekday" → `يوم الأسبوع`
   - "Load guidance" → `إرشادات الوزن`
@@ -1689,6 +1703,23 @@ How it works from then on:
 - Plans: new, copied and shared (`AR` in `src/js/25-plans.js`):
   - "A clean copy. Names of clients, the description and all notes were left out. Write your own, or leave them empty." → `نسخة نظيفة. لم تُنسخ أسماء العملاء ولا الوصف ولا الملاحظات. اكتب نصك أو اتركها فارغة.`
   - "Enter the calorie target before you publish this plan." → `أدخل هدف السعرات قبل نشر هذه الخطة.`
+  - "Needs a plan" → `يحتاج إلى خطة`
+  - "since today" → `منذ اليوم`
+  - "waiting 1 day" → `ينتظر منذ يوم واحد`
+  - "waiting {n} days" → `أيام الانتظار: {n}`
+  - "No training plan" → `بدون خطة تدريب`
+  - "No nutrition plan" → `بدون خطة تغذية`
+  - "This client has no nutrition plan yet. Assign one first." → `ليس لهذا العميل خطة تغذية بعد. خصص له خطة أولاً.`
+  - "No client has a nutrition plan yet. Assign one first." → `لا يوجد عميل لديه خطة تغذية بعد. خصص خطة أولاً.`
+  - "Your coach has not assigned this plan yet." → `لم يخصص مدربك هذه الخطة بعد.`
+  - "This plan is used by" → `هذه الخطة يستخدمها`
+  - "Your changes apply to all of them when you save." → `تنطبق تغييراتك عليهم جميعاً عند الحفظ.`
+  - "Your changes apply to this client when you save." → `تنطبق تغييراتك على هذا العميل عند الحفظ.`
+  - "Make a copy for this client" → `إنشاء نسخة لهذا العميل`
+  - "The copy keeps the changes you made here. It is assigned to this client at once, and the others keep the plan as it was saved." → `تحتفظ النسخة بالتغييرات التي أجريتها هنا. تُخصص لهذا العميل فوراً، ويحتفظ الآخرون بالخطة كما حُفظت.`
+  - "The copy is assigned. You are now editing the plan of" → `تم تخصيص النسخة. أنت الآن تعدّل خطة`
+  - "Clients with a standard plan" → `عملاء لديهم خطة قياسية`
+  - "They still have the plan that every new client used to get by itself. New clients start without one." → `ما زالت لديهم الخطة التي كان كل عميل جديد يحصل عليها تلقائياً. يبدأ العملاء الجدد الآن بدون خطة.`
 
 **Updating to the coach intake rule (migration 025).** Apply it with `supabase db push` after migrations 023 and 024; it stops with "review migration 025" and changes nothing if either is missing. From then on a coach account can only change an intake's status: reopen it, or open an empty one for a client who has none. Saves that would change a client's answers, submission date, profile snapshot or health flag are refused with a message naming what cannot change. Deploy the app version from the same release at the same time: its backup restore leaves intakes untouched. With an older app version, restoring a backup whose intakes differ from the current ones is refused as a whole. Migration 025 changes the intake trigger installed by 023. If 023 is ever re-run, re-run 025 afterwards. Safe to re-run; it adds no table lock.
 

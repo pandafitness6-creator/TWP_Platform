@@ -9,6 +9,10 @@ const arabic=()=>window.PandaExperience?.get().language==='ar';
 const AR={
  'A clean copy. Names of clients, the description and all notes were left out. Write your own, or leave them empty.':'نسخة نظيفة. لم تُنسخ أسماء العملاء ولا الوصف ولا الملاحظات. اكتب نصك أو اتركها فارغة.',
  'Enter the calorie target before you publish this plan.':'أدخل هدف السعرات قبل نشر هذه الخطة.',
+ 'Needs a plan':'يحتاج إلى خطة','since today':'منذ اليوم','waiting 1 day':'ينتظر منذ يوم واحد','waiting {n} days':'أيام الانتظار: {n}',
+ 'No training plan':'بدون خطة تدريب','No nutrition plan':'بدون خطة تغذية','This client has no nutrition plan yet. Assign one first.':'ليس لهذا العميل خطة تغذية بعد. خصص له خطة أولاً.','No client has a nutrition plan yet. Assign one first.':'لا يوجد عميل لديه خطة تغذية بعد. خصص خطة أولاً.','Your coach has not assigned this plan yet.':'لم يخصص مدربك هذه الخطة بعد.',
+ 'This plan is used by':'هذه الخطة يستخدمها','Your changes apply to all of them when you save.':'تنطبق تغييراتك عليهم جميعاً عند الحفظ.','Your changes apply to this client when you save.':'تنطبق تغييراتك على هذا العميل عند الحفظ.','Make a copy for this client':'إنشاء نسخة لهذا العميل','The copy keeps the changes you made here. It is assigned to this client at once, and the others keep the plan as it was saved.':'تحتفظ النسخة بالتغييرات التي أجريتها هنا. تُخصص لهذا العميل فوراً، ويحتفظ الآخرون بالخطة كما حُفظت.','The copy is assigned. You are now editing the plan of':'تم تخصيص النسخة. أنت الآن تعدّل خطة',
+ 'Clients with a standard plan':'عملاء لديهم خطة قياسية','They still have the plan that every new client used to get by itself. New clients start without one.':'ما زالت لديهم الخطة التي كان كل عميل جديد يحصل عليها تلقائياً. يبدأ العملاء الجدد الآن بدون خطة.',
 };
 const t=x=>arabic()?AR[x]||x:x;
 
@@ -41,6 +45,27 @@ function namer(clients,except=null){
  return x=>typeof x==='string'&&!readyMade(x)&&tests.some(f=>f(x));
 }
 const TARGETS=/nutrition targets|أهداف التغذية/i,COPY=/^(individual copy|copy|نسخة( فردية)?|restored v\d+|nutrition targets|أهداف التغذية)$/i;
+// --- Who has which plan -------------------------------------------------------------------------------------------------------
+// The plan a client still waits for: the training plan, or in a package without training the nutrition plan. '' when there is none.
+function missing(s,c){const f=s.packages.find(p=>p.id===c.package_id)?.features||[];return f.includes('training')?c.program_id?'':'training':f.includes('nutrition')&&!c.nutrition_id?'nutrition':'';}
+// How long, in words. The database knows the day (client_light, migration 056); before its answer, or in the demo, the day the
+// account was made, or the start date.
+function waiting(s,c,light){
+ const cloud=window.PandaCloud,x=cloud.expiry,zone=x.validZone(c.timezone)?c.timezone:x.defaultZone(s.brand),today=light?.today||x.localDay(zone),made=cloud.accounts?.find(a=>a.user_id===c.id)?.created_at;
+ const since=light?.plan_since||(made?x.localDay(zone,Date.parse(made)):c.start_date),n=Math.max(0,Math.round((Date.parse(today)-Date.parse(since))/864e5));
+ return t('Needs a plan')+' · '+(n?n===1?t('waiting 1 day'):t('waiting {n} days').replace('{n}',n):t('since today'));
+}
+// The two plans that every new client got by itself until migration 056.
+const STANDARD=['plan_strength','nutrition_balanced'];
+function standardCard(s){
+ const {esc:e}=PandaUI,rows=s.clients.filter(c=>c.status!=='archived').map(c=>[c,[['program_id','programs'],['nutrition_id','nutrition_plans']].filter(([k])=>STANDARD.includes(c[k])).map(([k,type])=>s[type].find(p=>p.id===c[k])?.name).filter(Boolean)]).filter(([,names])=>names.length).sort(([a],[b])=>a.name.localeCompare(b.name));
+ return rows.length?`<details class="panel section" data-standard-plans data-no-translate><summary>${e(t('Clients with a standard plan'))} (${rows.length})</summary><p class="caption section">${e(t('They still have the plan that every new client used to get by itself. New clients start without one.'))}</p>${rows.map(([c,names])=>`<a class="list-row" href="#/client?id=${encodeURIComponent(c.id)}&amp;part=plans"><span><strong><bdi>${e(c.name)}</bdi></strong><small class="caption"> · ${names.map(x=>`<bdi>${e(x)}</bdi>`).join(' · ')}</small></span></a>`).join('')}</details>`:'';
+}
+// In the editor: who has this plan, and a way to change it for one of them only.
+function users(s,p){
+ const {esc:e,btn}=PandaUI,list=usedBy(s,p.id);if(!list.length)return '';
+ return `<div class="notice ${list.length>1?'warning':''} section" data-plan-users data-no-translate><p><strong>${e(t('This plan is used by'))}: ${list.length===1?`<bdi>${e(list[0].name)}</bdi>`:list.length}</strong></p><p>${e(t(list.length>1?'Your changes apply to all of them when you save.':'Your changes apply to this client when you save.'))}</p>${list.length>1?`${list.map(c=>`<div class="list-row"><div class="spacer"><strong><bdi>${e(c.name)}</bdi></strong></div>${btn('plan-copy-for',e(t('Make a copy for this client')),false,`data-id="${e(c.id)}" aria-label="${e(t('Make a copy for this client')+' · '+c.name)}"`)}</div>`).join('')}<p class="caption section">${e(t('The copy keeps the changes you made here. It is assigned to this client at once, and the others keep the plan as it was saved.'))}</p>`:''}</div>`;
+}
 const usedBy=(s,id)=>s.clients.filter(c=>[c.program_id,c.cardio_id,c.nutrition_id].includes(id));
 // Made for one person: then also the cues in it can be about that person.
 const personal=(s,p,names)=>!!p.calorie_calculation||/^individual/i.test(p.origin||'')||/individual copy/i.test(p.name)||TARGETS.test(p.name)||names(p.name)||names(p.name_ar)||usedBy(s,p.id).length===1;
@@ -92,5 +117,6 @@ function forClient(s,type,source,client){
  if(ar)p.name_ar=(first+' · '+ar).slice(0,120);else delete p.name_ar;
  p.origin='Individual plan';p.version=1;p.versions=[];p.status='published';return p;
 }
-return {t,WATER,blank,duplicate,forClient,usedBy,readyMade};
+for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
+return {AR,t,WATER,STANDARD,blank,duplicate,forClient,usedBy,missing,waiting,standardCard,users};
 })();

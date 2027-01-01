@@ -7,6 +7,7 @@ window.PandaClientPage=(()=>{'use strict';
 const C=PandaCloud,S=PandaServices,U=PandaUI,O=PandaOverview,{esc:e,icon,btn,tag,date,num,img,area}=U;
 // ARABIC: a DRAFT awaiting a native speaker's check, listed in docs/DEPLOY.md.
 const AR={
+ 'Choose a plan':'اختيار خطة',
  'Client page':'صفحة العميل','Choose a client':'اختر عميلاً','Open a client from the Overview or the Clients page.':'افتح عميلاً من النظرة العامة أو صفحة العملاء.','Clients':'العملاء',
  'Plans':'الخطط','Check-ins and progress':'المتابعات والتقدم','Health and intake':'الصحة والاستبيان','Package and access':'الباقة والوصول','More':'المزيد','Contact, messages, invoices and login':'التواصل والرسائل والفواتير وتسجيل الدخول','Only you see these':'أنت وحدك تراها','Last check-in':'آخر متابعة','No plan yet':'لا توجد خطة بعد','Edit':'تعديل','Edit profile':'تعديل الملف','Targets and check-in day':'الأهداف ويوم المتابعة','Edit targets':'تعديل الأهداف',
  'Profile':'الملف','Age':'العمر','Sex':'الجنس','Height':'الطول','Goal weight':'الوزن المستهدف','Goal':'الهدف','Occupation':'المهنة','Activity level':'مستوى النشاط','Food preferences':'تفضيلات الطعام','Allergies':'الحساسية','Limitations':'القيود','Training days per week':'أيام التدريب في الأسبوع','Daily steps':'الخطوات اليومية','Sleep · hours':'النوم · ساعات','Cardio minutes':'دقائق الكارديو','Cardio days per week':'أيام الكارديو في الأسبوع',
@@ -141,7 +142,7 @@ function page(id,tools,part=''){
  // After a refresh of the page, the parts that are open are asked for again.
  setTimeout(()=>{if(shown===id&&document.querySelector('#main [data-client-page]'))for(const x of open)start(x);},0);
  return `<div class="client-page" data-client-page="${e(id)}"><div class="page-top"><div><h1 data-no-translate dir="auto">${e(c.name)}</h1><p data-no-translate><bdi>${e(pack?.name||'')}</bdi> · ${e(word(c.status))}</p></div></div>
-<ul class="client-reasons" data-no-translate>${O.why(c,kit).filter(x=>!x.unfinished).map(x=>`<li data-why="${e(x.key||x.group||'')}">${O.dot(x.tone)}<span>${e(x.text)}</span>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}"`):''}</li>`).join('')}</ul><div class="client-status">${kit.intakeState(c)}${PandaHealth.warning([id],'row')}</div>
+<ul class="client-reasons" data-no-translate>${O.why(c,kit).filter(x=>!x.unfinished).map(x=>`<li data-why="${e(x.key||x.group||'')}">${O.dot(x.tone)}<span>${e(x.text)}</span>${x.review?btn('review',e(t('Review')),false,`data-id="${e(x.review)}"`):x.key==='plan'?btn('client-plans',e(t('Choose a plan')),false,`data-id="${e(id)}"`):''}</li>`).join('')}</ul><div class="client-status">${kit.intakeState(c)}${PandaHealth.warning([id],'row')}</div>
 <div class="client-actions" data-no-translate>${O.message(c,true)}${O.whatsapp(c)}</div>${PARTS.map(([k,title,ic])=>`<details class="panel client-part" data-client-part="${k}" ${open.has(k)?'open':''}><summary><span class="summary-symbol" aria-hidden="true">${icon(ic)}</span><span class="summary-copy" data-no-translate><strong>${e(t(title))}</strong><small>${e(sub[k])}</small></span></summary><div class="client-part-body" data-part-body>${open.has(k)?draw(k):''}</div></details>`).join('')}</div>`;
 }
 // Something changed on the server that this section shows (25-access.js).

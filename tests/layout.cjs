@@ -10,6 +10,7 @@ const {pathToFileURL}=require('node:url');
 const {helpers:{as,one,install,coachAccount,profile,plans,filled,save}}=require('./client-intake.cjs');
 const {backend}=require('./intake-restore.cjs');
 const {helpers:{days,old}}=require('./overview.cjs');
+const {helpers:{longAgo}}=require('./today.cjs');
 const COACH='00000000-0000-4000-9000-000000000001',API='https://test.supabase.co';
 const id=n=>'00000000-0000-4000-9600-'+String(n).padStart(12,'0');
 const EDGE=['C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','C:/Program Files/Microsoft/Edge/Application/msedge.exe','/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge','/usr/bin/microsoft-edge'];
@@ -45,7 +46,7 @@ async function database({PGlite,bootstrap,migrations}){
   await db.query("insert into panda_records(kind,id,owner_id,data) values('invoices',$1,$2,$3)",[inv,uid,JSON.stringify({id:inv,number:'TWP-2026-00'+(i+1),client_id:uid,date:'2026-12-0'+(i+1),currency:'AED',lines:[{name:'Coaching',quantity:1,price:1250}],discount:0,tax:5,notes:''})]);
  }
  // Two weeks behind them, with a log or without: the overview shows a group for each, with every kind of day.
- await old(db);await db.query("update panda_records set data=data||'{\"start_date\":\"2026-01-02\",\"phone\":\"+971501234567\",\"timezone\":\"UTC\"}' where kind='clients'");
+ await old(db);await longAgo(db);await db.query("update panda_records set data=data||'{\"start_date\":\"2026-01-02\",\"phone\":\"+971501234567\",\"timezone\":\"UTC\"}' where kind='clients'");
  const today=(await one(db,'select current_date::text d')).d;await days(db,id(1),[null,null,null,null,40,100,'skip'],today);await days(db,id(2),[95,100,85,90,88,92,100],today);await days(db,id(4),[20,35,40,30,null,45,10],today);
  // The health log on, as npm run health:on:dev sets it, and one new report: the row shows its warning and button.
  await one(db,'select panda_private.health_log_switch(true,true) r');

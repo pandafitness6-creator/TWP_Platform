@@ -128,7 +128,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  assert.equal(await definition(db,'panda_private.validate_profile(jsonb)'),profileDef);assert.equal(await definition(db,'panda_private.guard_client_intake()'),guardDef);
  assert.equal(await definition(db,'public.panda_save(jsonb,text)'),saveDef);assert.equal(await products(),seeded);
  // database/README.md: after a 023 re-run, re-run 025 and then 026.
- for(const prefix of ['202611130023','202611150025','202611160026','202612170032','202612310046'])await db.exec(migrations.find(([f])=>f.startsWith(prefix))[1]);
+ for(const prefix of ['202611130023','202611150025','202611160026','202612170032','202612310046','202701010056'])await db.exec(migrations.find(([f])=>f.startsWith(prefix))[1]);
  assert.equal(await definition(db,'panda_private.guard_client_intake()'),guardDef);
  pass('Migration 026 patches validate_profile and guard_client_intake in place (023 and 025 rules kept), re-runs without changes, and survives a 023 → 025 → 026 re-run');
 
@@ -157,7 +157,7 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  const prof=(await record(db,'clients',uid)).data;
  assert.equal(prof.status,'onboarding');assert.equal(prof.name,'Buyer 1');assert.equal(prof.email,'buyer.1@example.com');
  for(const k of ['age','height','weight','goal_weight'])assert.equal(prof[k],null,k);
- assert.equal(prof.access_expires_on,undefined);assert.equal(prof.program_id,'plan_strength');assert.equal(prof.nutrition_id,'nutrition_balanced');assert.equal(prof.checkin_day,'Sunday');
+ assert.equal(prof.access_expires_on,undefined);assert.deepEqual([prof.program_id,prof.nutrition_id,prof.cardio_id],['','',undefined],'no plan by itself (056)');assert.equal(prof.checkin_day,'Sunday');
  const s1=await signup(db,'WEB-1');assert.equal(s1.state,'created');assert.equal(s1.access_started_at,null);assert.equal(s1.access_days,28);
  assert.equal(s1.access_start_due_at.getTime()-s1.paid_at.getTime(),14*864e5);
  const stored=await one(db,'select token_hash,purpose from panda_setup_tokens where user_id=$1',[uid]);
@@ -207,18 +207,18 @@ async function sql({PGlite,bootstrap,migrations,root},pass){
  pass('A second order for an existing email is 409 email_exists; an unknown or inactive slug is 422 unknown_package with nothing stored; invalid or unexpected fields are 400 invalid_request naming the field');
 
  // Configuration problems are retryable; the Auth user is removed and the order resumes once fixed.
- await db.query("update panda_signup_products set program_id='studio_two_day_start' where slug='level-2-4-weeks'");
+ await db.query("update panda_records set data=data||'{\"archived\":true}' where kind='packages' and id='nutrition_only'");
  const config=await send(handle,signed(order(9,{slug:'level-2-4-weeks'})));
  assert.equal(config.status,503);assert.equal(config.body.code,'portal_configuration');assert.equal(config.body.retryable,true);assert.equal(config.headers.get('retry-after'),'3600');
- assert.match(config.body.reason,/studio_two_day_start/);
- await db.query("update panda_signup_products set program_id='plan_strength' where slug='level-2-4-weeks'");
+ assert.match(config.body.reason,/nutrition_only is archived/);
+ await db.query("update panda_records set data=data||'{\"archived\":false}' where kind='packages' and id='nutrition_only'");
  // The mapping breaks after the claim and the Auth user: the database refuses the account in one
  // transaction, the Auth user is removed, and the same order resumes once the coach fixes it.
- sb.state.before=async(method,p)=>{if(p==='/rest/v1/rpc/panda_signup_register'){sb.state.before=null;await run(()=>db.query("update panda_signup_products set nutrition_id='studio_nutrition_everyday' where slug='level-2-12-weeks'"));}};
+ sb.state.before=async(method,p)=>{if(p==='/rest/v1/rpc/panda_signup_register'){sb.state.before=null;await run(()=>db.query("update panda_records set data=data||'{\"archived\":true}' where kind='packages' and id='nutrition_only'"));}};
  const late=await send(handle,signed(order(10,{slug:'level-2-12-weeks'})));assert.equal(late.status,503);assert.equal(late.body.code,'portal_configuration');
  const broken=await signup(db,'WEB-10');assert.equal(broken.state,'failed');assert(!sb.users.has(broken.user_id),'Auth user left behind');
  assert.equal((await one(db,'select count(*)::int n from panda_accounts where user_id=$1',[broken.user_id])).n,0);
- await db.query("update panda_signup_products set nutrition_id='nutrition_balanced' where slug='level-2-12-weeks'");
+ await db.query("update panda_records set data=data||'{\"archived\":false}' where kind='packages' and id='nutrition_only'");
  const fixed=await send(handle,signed(order(10,{slug:'level-2-12-weeks'})));assert.equal(fixed.status,201);assert.equal(fixed.body.package_id,'nutrition_only');assert.equal(fixed.body.username,broken.username);
  pass('A mapping that points at an unpublished plan is 503 portal_configuration (retryable, Retry-After, reason given); when it breaks mid-signup the account is rolled back and the Auth user removed; after the fix the same order succeeds');
 

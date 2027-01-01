@@ -1,10 +1,14 @@
 // Plans as a whole (25-plans.js, 26-portal.js): a new plan is empty, and a copy of a plan or of a supplement template never carries a
-// client's name, description, note or number to anybody else. Called from verify.cjs; each check reports through pass().
+// client's name, description, note or number to anybody else. No automatic plans (migration 056): a new client waits for a plan, and nothing
+// is missed meanwhile. Called from verify.cjs; each check reports through pass().
 const assert=require('node:assert/strict');
 const {portal}=require('./package-defaults.cjs');
 const {browser:{until,tick}}=require('./access-expiry.cjs');
-const {helpers:{install}}=require('./client-intake.cjs');
-const {helpers:{people,signIn,ids}}=require('./client-privacy.cjs');
+const crypto=require('node:crypto');
+const {helpers:{as,one,record,save,install,profile}}=require('./client-intake.cjs');
+const {helpers:{setup,today,send:tap,E,COACH,shift}}=require('./today.cjs');
+const {helpers:{queue,signupHandler,signed,order,send}}=require('./website-signup.cjs');
+const {helpers:{people,signIn,ids,refused}}=require('./client-privacy.cjs');
 // Every text below is about one client. None of it may reach a new plan or a copy.
 const SECRET=/ZQ|Quillon|Marisol|ماريسول/i;
 
@@ -31,7 +35,94 @@ function fill(s){
  return {program:program.id,food:food.id,cardio:'zq_cardio',template:t.id};
 }
 
-async function ui({PGlite,bootstrap,migrations},html,pass){
+// --- No automatic plans (migration 056) ---------------------------------------------------------------------------------------
+const M56='202701010056_no_automatic_plans.sql',NEW={starter:['11111111-5600-4000-8000-000000000001','essential'],pro:['11111111-5600-4000-8000-000000000002','nutrition_only'],elite:['11111111-5600-4000-8000-000000000003','coaching']};
+const light=async(db,uid,at)=>(await one(db,'select panda_private.client_light($1,$2::timestamptz) l',[uid,at||new Date().toISOString()])).l;
+const queued=async(db,uid)=>(await db.query("select event,pages from panda_private.push_queue where user_id=$1 and event='plan'",[uid])).rows;
+// A new client, as "Add client" and the website save them.
+async function newClient(db,uid,pkg,extra={}){
+ await db.query('insert into auth.users(id) values($1)',[uid]);await db.query('select panda_register_client($1,$2,$3)',[uid,'new.'+uid.slice(-4),JSON.stringify(profile(uid,{pkg,prog:'',nut:''},{name:'New '+pkg,status:'active',...extra}))]);
+ await db.query("update panda_accounts set must_change_password=false,timezone='UTC' where user_id=$1",[uid]);
+ // A phone that wants every notification.
+ await db.query("insert into panda_private.push_subscriptions(user_id,session_id,endpoint,p256dh,auth,events) values($1,$1,$2,$3,$4,'{plan}')",[uid,'https://fcm.googleapis.com/'+uid,'B'+'a'.repeat(86),'a'.repeat(22)]);
+}
+async function assign(db,uid,fields){const c=await record(db,'clients',uid);await save(db,COACH,[{kind:'clients',id:uid,data:{...c.data,...fields},revision:c.revision}]);}
+
+async function sql({PGlite,bootstrap,migrations,root},pass){
+ const text=migrations.find(([f])=>f===M56)?.[1];assert(text,'Migration 056 is missing');
+ {const bare=await install(PGlite,bootstrap,migrations.filter(([f])=>f<'202612300045'));await assert.rejects(()=>bare.exec(text),/review migration 056/);await bare.exec('rollback');await bare.close();}
+ const db=await install(PGlite,bootstrap,migrations.filter(([f])=>f<M56));await db.exec("set timezone='UTC'");await setup(db);await db.exec('update panda_private.plan_assignments set from_at=null');
+ await assert.rejects(()=>newClient(db,NEW.starter[0],'essential'),/Assign existing plans/);await db.query('delete from auth.users where id=$1',[NEW.starter[0]]);
+ const all=async()=>JSON.stringify(await Promise.all(['panda_records order by kind,id','panda_accounts order by user_id','panda_signup_products order by slug','panda_private.plan_assignments order by id','panda_private.push_queue'].map(async t=>(await db.query('select * from '+t)).rows))),was=await all();
+ const defs=async()=>(await one(db,"select string_agg(pg_get_functiondef(p.oid),'' order by p.oid) d from pg_proc p where p.pronamespace in ('panda_private'::regnamespace,'public'::regnamespace) and p.prokind='f'")).d;
+ const before=await today(db,E);await db.exec(text);const d1=await defs();await db.exec(text);assert.equal(await defs(),d1);assert.equal(await all(),was);assert.deepEqual(await today(db,E),before,'a client with plans has the same day');
+ for(const f of ['had_plan(uuid,text,date)','plan_waiting(uuid)'])for(const r of ['anon','authenticated','service_role'])assert.equal((await one(db,"select has_function_privilege($1,$2,'execute') p",[r,'panda_private.'+f])).p,false);
+ pass('Migration 056 stops when 045 is missing, changes no client, plan, template, product or history, sends nothing, and re-runs without a change');
+
+ // By hand and from the website, for each package.
+ const run=queue(),{handle}=await signupHandler(root,db,run);await db.exec("set timezone='UTC'");let order_=80;
+ for(const [name,[uid,pkg]] of Object.entries(NEW)){
+  await newClient(db,uid,pkg);const made=await send(handle,signed(order(++order_,{slug:name+'-1-month'})));assert.equal(made.status,201,JSON.stringify(made.body));
+  const web=(await one(db,'select user_id u from panda_accounts where username=$1',[made.body.username])).u;
+  for(const id of [uid,web]){const c=(await record(db,'clients',id)).data;assert.deepEqual([c.program_id,c.nutrition_id,c.cardio_id||''],['','',''],name);assert.deepEqual((await record(db,'supplements',id)).data.items,[]);assert.deepEqual(await queued(db,id),[],'no alert about a plan that is not there');assert.equal((await one(db,"select count(*)::int n from panda_private.plan_assignments where client_id=$1 and part<>'package'",[id])).n,0);}
+ }
+ // A plan of the product that is a draft, or gone, no longer stops an order.
+ await db.exec("update panda_signup_products set program_id='studio_two_day_start',nutrition_id='nothing' where slug='elite-3-months'");assert.equal((await send(handle,signed(order(90,{slug:'elite-3-months'})))).status,201);
+ pass('A new client of Starter, Pro and Elite, added by hand or by the website, starts with no training, cardio, nutrition or supplement plan and gets no alert; an order is no longer refused because of a plan');
+
+ // The day without a plan: steps and water as always, nothing else, and nothing missed.
+ const WATER=3;
+ for(const [name,[uid,pkg]] of Object.entries(NEW)){
+  const f=(await record(db,'packages',pkg)).data.features,day=(await today(db,uid)).today,plan=day.plan;
+  for(const k of ['workout','meals','supplements','variants'])assert(!(k in plan),name+' is asked for '+k);
+  assert.equal(plan.steps,f.includes('activity')?8000:undefined,name);assert.equal(Number(plan.water)||undefined,f.includes('nutrition')?WATER:undefined,name);
+  const taps=[...(plan.steps?[{item:'steps',value:8000}]:[]),...(plan.water?[{item:'water',value:WATER}]:[])].map(x=>({id:crypto.randomUUID(),day:day.day,...x}));
+  if(taps.length){const r=await tap(db,uid,taps);assert.deepEqual(r.refused,[]);assert.equal(r.today.score,100,name+': steps and water are the whole day');}
+  // What a client saves themself still saves.
+  const c=await record(db,'clients',uid);await save(db,uid,[{kind:'clients',id:uid,data:{...c.data,goal:'Run 5 km'},revision:c.revision}]);
+  await refused(db,uid,'select panda_save($1::jsonb)',[JSON.stringify([{kind:'clients',id:uid,data:{...c.data,program_id:'plan_strength'},revision:c.revision+1}])],/Only your coach/);
+ }
+ pass('Without a plan the day asks for steps and water only, and doing both is a full day, for each package; the client can save their profile and cannot give themself a plan');
+
+ // Assigning. This plan has a session on every day (setup in today.cjs).
+ const DAILY=(await record(db,'clients',E)).data.program_id;
+ const [EL]=NEW.elite,[ST]=NEW.starter;
+ await assert.rejects(()=>assign(db,EL,{program_id:'studio_two_day_start'}),/Publish a plan/);await assert.rejects(()=>assign(db,EL,{nutrition_id:'nothing'}),/Publish a plan|existing plans/);
+ for(const [uid] of Object.values(NEW)){await assign(db,uid,{program_id:DAILY});assert.deepEqual(await queued(db,uid),[{event:'plan',pages:['training']}],'the alert "plan is ready"');}
+ await db.exec('delete from panda_private.push_queue');await assign(db,EL,{nutrition_id:'nutrition_balanced'});assert.deepEqual((await queued(db,EL))[0].pages,['nutrition']);
+ await db.exec('delete from panda_private.push_queue');await assign(db,EL,{nutrition_id:''});assert.deepEqual(await queued(db,EL),[]);await assign(db,EL,{nutrition_id:'nutrition_balanced'});
+ const now_=(await today(db,EL)).today.plan;assert(now_.meals.length>0);assert.equal(Number(now_.water),Number((await record(db,'nutrition_plans','nutrition_balanced')).data.targets.water));
+ pass('The first training plan sends the alert that a plan is ready, for each package, and so does a nutrition plan; a draft or an unknown plan is refused; taking a plan away sends nothing');
+
+ // Days before the plan: nothing in them was missed.
+ const T=(await one(db,'select current_date::text d')).d,plan=async(uid,day)=>(await one(db,'select panda_private.day_plan($1,$2::date) p',[uid,day])).p;
+ await db.query("update panda_accounts set created_at=now()-interval '40 days' where user_id=any($1)",[[EL,ST]]);await db.exec("update panda_private.overview_settings set counts_from='2026-01-01'");
+ const daily=(await record(db,'programs',DAILY)).data;assert.equal(new Set(daily.sessions.map(x=>x.day)).size,7);
+ await db.query("update panda_private.plan_assignments set from_at=now()-interval '10 days' where client_id=$1 and from_at is not null and until_at is null",[EL]);await db.query("delete from panda_private.plan_assignments where client_id=$1 and until_at is not null",[EL]);
+ for(const [back,has] of [[11,false],[10,true],[1,true],[0,true]]){const p=await plan(EL,shift(T,-back));assert.equal('workout' in p,has,back+' days ago');assert.equal('meals' in p,has,back+' days ago');assert(p.water&&p.steps);}
+ // A break without a plan is no miss either.
+ await db.query("update panda_private.plan_assignments set until_at=now()-interval '6 days' where client_id=$1 and part='training'",[EL]);await db.query("insert into panda_private.plan_assignments(client_id,part,plan_id,from_at) values($1,'training',$2,now()-interval '3 days')",[EL,DAILY]);
+ assert.deepEqual(await Promise.all([7,6,5,4,3].map(async d=>'workout' in await plan(EL,shift(T,-d)))),[true,true,false,false,true]);
+ assert('workout' in await plan(E,shift(T,-30))===('workout' in await plan(E,T)),'a client from before the history');
+ pass('A past day without a plan asks for no workout and no meals, also after a plan was assigned and during a break between two plans; steps and water stay');
+
+ // The coach's overview.
+ const day=n=>new Date(Date.now()-n*864e5).toISOString(),PR=NEW.pro[0];
+ await assign(db,PR,{program_id:''});let l=await light(db,PR);assert.deepEqual([l.why,l.colour,l.risk,l.plan_since],['needs_plan','new',false,T],'waits since the plan was taken away');
+ const W='11111111-5600-4000-8000-000000000009';await newClient(db,W,'coaching');await db.query("update panda_accounts set created_at=now()-interval '12 days' where user_id=$1",[W]);
+ l=await light(db,W);assert.deepEqual([l.why,l.colour,l.risk,l.plan_since],['needs_plan','new',false,day(12).slice(0,10)],'12 days without a plan, and no reproach');assert(l.quiet>=3);
+ await assign(db,W,{nutrition_id:'nutrition_balanced'});assert.equal((await light(db,W)).why,'needs_plan','until a training plan is assigned');
+ await assign(db,W,{program_id:DAILY});l=await light(db,W);assert.deepEqual([l.why,l.plan_since,l.counted],['first_week',null,0],'the days of waiting are not counted');
+ await db.query("update panda_private.plan_assignments set from_at=now()-interval '8 days' where client_id=$1",[W]);l=await light(db,W);assert.deepEqual([l.why,l.risk],['not_logging',true],'from then on as for everybody');
+ // A package without training waits for its nutrition plan; one without both waits for nothing.
+ const X='11111111-5600-4000-8000-00000000000a';await db.query("insert into panda_records(kind,id,data) select 'packages',x.id,p.data||jsonb_build_object('id',x.id,'features',x.f::jsonb) from panda_records p,(values ('food_only','[\"nutrition\"]'),('read_only','[\"education\"]')) x(id,f) where p.kind='packages' and p.id='coaching'");
+ await newClient(db,X,'food_only');assert.equal((await light(db,X)).why,'needs_plan');await assign(db,X,{nutrition_id:'nutrition_balanced'});assert.equal((await light(db,X)).plan_since,null);await assign(db,X,{package_id:'read_only',nutrition_id:''});assert.equal((await light(db,X)).plan_since,null);
+ const board=await as(db,COACH,async()=>(await one(db,'select panda_overview() r')).r);assert.equal(board.clients.find(c=>c.id===PR).plan_since,T);
+ await db.close();
+ pass('The overview tells who needs a plan and since when, until a training plan is assigned, and never calls them "not logging"; the days of waiting are not counted afterwards; a package without training waits for its nutrition plan');
+}
+
+async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const p=await demo(html),{w,$,S}=p;let id;
  try{
   await S.commit(s=>{id=fill(s);s.clients.forEach((c,i)=>{if(i)Object.assign(c,{program_id:'plan_build',nutrition_id:'nutrition_balanced'});});},'x');
@@ -86,5 +177,71 @@ async function ui({PGlite,bootstrap,migrations},html,pass){
   for(const type of ['programs','nutrition_plans','supplement_templates'])for(const x of s[type])for(const k of ['description','description_ar','notes','notes_ar','summary','summary_ar'])if(x[k]){assert.equal(P.duplicate(s,type,x)[k],x[k],type+' '+x.id+' '+k);n++;}
   assert(n>=40,'checked '+n);pass(`All ${n} descriptions and notes that the database comes with are known as ready-made and stay in a copy`);
  }finally{await tick(60);c.close();await db.close();}
+
+ // No automatic plans: the client's pages for each package, the coach's overview and client page, and a shared plan.
+ const db2=await install(PGlite,bootstrap,migrations),open=[];await db2.exec("set timezone='UTC'");await setup(db2);
+ for(const [uid,pkg] of Object.values(NEW))await newClient(db2,uid,pkg);
+ await db2.query("update panda_accounts set created_at=now()-interval '3 days' where user_id=$1",[NEW.elite[0]]);
+ const sign=async(uid,login)=>{const t=await signIn(html,db2,uid,login);open.push(t);const $=q=>t.w.document.querySelector(q);return Object.assign(t,{$,all:q=>[...t.w.document.querySelectorAll(q)],text:(q='#main')=>($(q)?.textContent||'').replace(/\s+/g,' ').trim(),
+  go:async(hash,test)=>{t.w.location.hash=hash;await until(test||(()=>t.w.PandaPortal.getRoute()===hash.slice(2).split('?')[0]),hash);await tick(60);},
+  click:async(q,test)=>{const b=$(q);assert(b,'no '+q);b.click();await until(test,'after '+q);},send:f=>f.dispatchEvent(new t.w.Event('submit',{bubbles:true,cancelable:true}))});};
+ try{
+  const WAIT=/Your coach is preparing your plan\./;
+  for(const [name,[uid,pkg]] of Object.entries(NEW)){
+   const t=await sign(uid,'new.'+uid.slice(-4)),eats=pkg!=='essential',at=x=>name+': '+x;await until(()=>t.$('.today-ring'),at('the day'));
+   for(const r of ['#/dashboard','#/training',...(eats?['#/nutrition']:[])]){await t.go(r);assert(t.$('[data-plan-waiting]'),at(r));assert.match(t.text(),WAIT,at(r));assert(t.all('#main a[href="#/messages"]').length||r==='#/dashboard',at(r+' offers the coach'));assert.doesNotMatch(t.text(),/undefined|NaN|null/,at(r));}
+   await t.go('#/dashboard',()=>t.$('.today-ring'));assert(!t.$('[data-today=workout]'),at('no workout to tick'));assert.equal(t.all('[data-today=meal]').length,0);assert(t.$('[data-today=add][data-key=steps]'),at('steps'));assert.equal(!!t.$('[data-today=add][data-key=water]:not([hidden] *)'),eats,at('water'));
+   for(let i=0;i<8;i++)t.$('[data-today=add][data-key=steps]').click();if(eats)for(let i=0;i<12&&t.$('.today-ring strong').textContent!=='100%';i++)t.$('[data-today=add][data-key=water]').click();
+   assert.equal(t.$('.today-ring strong').textContent,'100%',at('steps and water are the whole day'));await until(()=>!t.w.PandaToday.waiting,at('saved'));assert.equal((await today(db2,uid)).today.score,100);
+   // Everything else works as always.
+   for(const r of ['library','progress','messages','health','settings','profile','education','roadmap','activity',...(pkg==='coaching'?['checkins']:[])]){t.w.location.hash='#/'+r;await tick(80);assert(t.$('#main h1'),at(r));assert.doesNotMatch(t.text(),/Page not found|undefined|NaN|Cannot read/,at(r));}
+   await t.go('#/roadmap');assert(!t.$('[data-onboarding=plans]'),at('there is no plan to review yet'));
+   await t.go('#/library');const card=t.$('#main [data-action="exercise"]');if(card){card.click();await until(()=>t.$('#modal')?.open||t.w.PandaPortal.getRoute()!=='library',at('an exercise opens'));}
+   assert.deepEqual(t.errors,[],name);
+   // The coach assigns a plan: the same pages show it.
+   await assign(db2,uid,{program_id:'plan_strength',...(eats?{nutrition_id:'nutrition_balanced'}:{})});t.w.PandaUI.close();await t.w.PandaCloud.refresh();
+   for(const r of ['#/training',...(eats?['#/nutrition']:[])]){await t.go(r);assert(!t.$('[data-plan-waiting]'),at(r+' shows the plan'));assert.doesNotMatch(t.text(),WAIT);}
+   await assign(db2,uid,{program_id:'',...(eats?{nutrition_id:''}:{})});
+  }
+  pass('Starter, Pro and Elite without a plan: Today, Train and Eat say that the coach is preparing it, steps and water (3 L) fill the day, and the library, messages, health, progress, check-ins and settings open as always; the plan is there as soon as it is assigned');
+
+  await db2.query("delete from panda_private.plan_assignments where client_id=any($1)",[Object.values(NEW).map(x=>x[0])]);
+  await db2.query("update panda_records set data=jsonb_set(data,'{status}','\"onboarding\"') where kind='clients' and id=$1",[NEW.pro[0]]);
+  const c=await sign(COACH,'coach'),[EL]=NEW.elite,[PR]=NEW.pro,[ST]=NEW.starter,row=id=>c.$(`#main [data-client-row="${id}"]`),why=id=>row(id)?.querySelector('.client-why').textContent;
+  await c.go('#/coach',()=>row(EL)&&/3 days/.test(why(EL)));assert.equal(why(EL),'Needs a plan · waiting 3 days');assert.equal(row(EL).dataset.why,'plan');assert.match(why(ST),/^Needs a plan · since today/);assert.match(why(PR),/Needs a plan · since today/,'also while the client is still onboarding');assert(!why(S)?.includes('Needs a plan'));
+  await c.go('#/client?id='+EL,()=>c.$('.client-reasons [data-why=plan]'));assert.match(c.text('.client-reasons'),/Needs a plan · waiting 3 days/);assert.doesNotMatch(c.text('[data-client-page]'),/undefined|NaN/);
+  await c.click('.client-reasons [data-action="client-plans"]',()=>c.$('#modal [data-form="client-plans"]'));const f=c.$('#modal form'),pick=(k,v)=>{const s=f.elements.namedItem(k);s.value=v;s.dispatchEvent(new c.w.Event('change',{bubbles:true}));};
+  assert.deepEqual([f.elements.namedItem('program_id').value,f.elements.namedItem('nutrition_id').value],['','']);
+  // A nutrition plan alone is not what the client waits for.
+  pick('nutrition_id','nutrition_balanced');c.send(f);await until(()=>!c.$('#modal').open&&!c.w.PandaCloud.busy,'saved');assert.equal((await record(db2,'clients',EL)).data.nutrition_id,'nutrition_balanced');
+  await c.go('#/coach',()=>row(EL));assert.match(why(EL),/Needs a plan/);
+  await c.go('#/client?id='+EL,()=>c.$('.client-reasons [data-action="client-plans"]'));await c.click('.client-reasons [data-action="client-plans"]',()=>c.$('#modal [data-form="client-plans"]'));{const g=c.$('#modal form');g.elements.namedItem('program_id').value='plan_strength';c.send(g);}
+  await until(()=>!c.$('#modal').open&&!c.w.PandaCloud.busy,'saved');assert.equal((await record(db2,'clients',EL)).data.program_id,'plan_strength');await until(()=>!c.$('.client-reasons [data-why=plan]'),'no longer waiting');
+  assert((await queued(db2,EL)).some(x=>x.pages.includes('training')),'the client is told that the plan is ready');
+  await c.go('#/coach',()=>row(ST));assert(!/Needs a plan/.test(why(EL)||''));
+  pass('The coach sees "Needs a plan" and how many days the client has waited, on Overview and on the client page with a button to choose one; a nutrition plan alone does not end it, a training plan does, and the client gets the alert');
+
+  // Who still has one of the two standard plans.
+  await c.go('#/all-plans',()=>c.$('[data-standard-plans]'));const names=id=>c.S.get().clients.find(x=>x.id===id).name,std=c.S.get().clients.filter(x=>x.program_id==='plan_strength'||x.nutrition_id==='nutrition_balanced');
+  assert.equal(c.all('[data-standard-plans] a').length,std.length);assert(c.text('[data-standard-plans]').includes(names(EL)));assert(!c.text('[data-standard-plans]').includes(names(ST)));
+  pass('Plans lists the clients who still have a standard plan, with a link to each');
+
+  // A plan that two clients use: who they are, and a copy for one of them.
+  await assign(db2,ST,{program_id:'plan_strength'});await until(()=>!c.w.PandaCloud.busy);await c.w.PandaCloud.refresh();
+  const users=c.S.get().clients.filter(x=>x.program_id==='plan_strength').map(x=>x.id).sort(),was=(await record(db2,'programs','plan_strength')).data;assert(users.includes(EL)&&users.includes(ST)&&users.length>=2);
+  await c.go('#/plans');await c.click('#main [data-action="plan-edit"][data-id="plan_strength"]',()=>c.$('[data-plan-users]'));
+  for(const id of users)assert(c.text('[data-plan-users]').includes(names(id)),names(id));assert.match(c.text('[data-plan-users]'),/Your changes apply to all of them when you save/);assert.equal(c.all('[data-action="plan-copy-for"]').length,users.length);
+  const title=c.$('[data-path="sessions.0.name"]');title.value='Only for Elite';title.dispatchEvent(new c.w.Event('input',{bubbles:true}));
+  const plansBefore=c.S.get().programs.length;await c.click(`[data-action="plan-copy-for"][data-id="${EL}"]`,()=>c.S.get().programs.length>plansBefore&&!c.w.PandaCloud.busy);
+  const mine=(await record(db2,'clients',EL)).data.program_id,copy_=(await record(db2,'programs',mine)).data;assert.notEqual(mine,'plan_strength');assert.equal(copy_.sessions[0].name,'Only for Elite');assert.equal(copy_.status,'published');
+  assert.deepEqual((await record(db2,'programs','plan_strength')).data,was,'the shared plan is as it was');for(const id of users.filter(x=>x!==EL))assert.equal((await record(db2,'clients',id)).data.program_id,'plan_strength');
+  await until(()=>c.$('[data-plan-users]')&&!c.text('[data-plan-users]').includes(names(ST)),'now editing the copy');assert(c.text('[data-plan-users]').includes(names(EL)));assert.match(c.text('[data-plan-users]'),/apply to this client/);assert.equal(c.all('[data-action="plan-copy-for"]').length,0);c.w.PandaPortal.resetView(false);
+  // A cleared plan, and the calculator without one.
+  await assign(db2,PR,{nutrition_id:''});for(const t of open)assert.deepEqual(t.errors||[],[]);
+  pass('The editor of a shared plan names everyone who uses it; "Make a copy for this client" gives the changes to that client alone, and the others keep the plan as it was saved');
+
+  const guide=require('node:fs').readFileSync(require('node:path').join(root,'docs/DEPLOY.md'),'utf8');for(const [en,ar] of Object.entries(c.w.PandaPlans.AR)){assert(/[؀-ۿ]/.test(ar),en);assert(guide.includes(`"${en}" → \`${ar}\``),'Not on the DRAFT list in DEPLOY.md: '+en);}
+  pass('Every Arabic text about plans is on the DRAFT list in DEPLOY.md');
+ }finally{await tick(200);for(const t of open)t.close();await db2.close();}
 }
-module.exports={ui};
+module.exports={sql,ui};
