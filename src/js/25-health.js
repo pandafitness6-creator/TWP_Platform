@@ -229,6 +229,9 @@ function assignedNote(client){
  if(!isCoach()||!on())return '';if(board.status==='error')return t('The health log could not be loaded. This client may have health problems.');
  return board.items.some(i=>i.client_id===client&&i.status==='current')?t('This client has current health problems. Check the plan against the health log.'):'';
 }
+// Is there something about this client to read before a plan? Asks for the health log first when it is not there yet. An answer that
+// could not be loaded counts as yes: the warning says so.
+async function current(client){if(!isCoach()||!on())return false;await loadBoard(false,60000);return board.status==='error'||board.items.some(i=>i.client_id===client&&i.status==='current');}
 function fillWarnings(){for(const el of document.querySelectorAll('[data-health-warning]')){const next=warningBody(el.dataset.clients.split(',').filter(Boolean),el.dataset.healthWarning);if(el._shown!==next){el._shown=next;el.innerHTML=next;}}}
 // A dialog where the client is chosen: the warning follows the choice.
 document.addEventListener('change',event=>{const name=event.target.name,box=name&&event.target.closest?.('form')?.querySelector(`[data-follow="${CSS_NAME(name)}"]`);if(box){box.dataset.clients=event.target.value;fillWarnings();}});
@@ -238,5 +241,5 @@ function CSS_NAME(name){return String(name).replace(/[^\w-]/g,'');}
 const checkinQuestion=()=>{fromCheckin=false;return !on()?'':`<section class="notice health-question"><p><strong>${e(t('Anything changed with your health?'))}</strong></p><p>${e(t('Injuries, illness, pain or a new limitation go in your health log. Your check-in is saved as a draft first.'))}</p><div class="actions section">${btn('checkin-health',icon('health')+e(t('Open the health log')))}</div></section>`;};
 
 for(const [k,v] of Object.entries(AR))if(!Object.hasOwn(window.PandaI18n.dictionary,k))window.PandaI18n.dictionary[k]=v;
-return {SAFETY,AR,t,get on(){return on();},changes,page,openClient,embed,loadLog,submit,action,attentionItems,checking,warning,assignedNote,checkinQuestion,loadBoard,get board(){return board.status;},set fromCheckin(v){fromCheckin=v;}};
+return {SAFETY,AR,t,get on(){return on();},changes,page,openClient,embed,loadLog,submit,action,attentionItems,checking,warning,assignedNote,current,checkinQuestion,loadBoard,get board(){return board.status;},set fromCheckin(v){fromCheckin=v;}};
 })();

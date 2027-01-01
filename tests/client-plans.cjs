@@ -6,7 +6,10 @@ const {helpers:{as,one,record,save,install,profile,filled}}=require('./client-in
 const {helpers:{setup,E,COACH}}=require('./today.cjs');
 const {helpers:{signIn,refused}}=require('./client-privacy.cjs');
 const {helpers:{newClient,assign,queued}}=require('./plans.cjs');
-const M57='202701010057_client_plans.sql',NIA='22222222-5700-4000-8000-000000000001',OMAR='22222222-5700-4000-8000-000000000002',UMA='22222222-5700-4000-8000-000000000003';
+const {helpers:{entry}}=require('./health-log.cjs'),crypto=require('node:crypto');
+// A current problem, reported by the client, who agreed to the health log in the wording of the day.
+const health=async(db,uid,day)=>{const ask=f=>as(db,uid,()=>one(db,f,[uid])),{r}=await ask('select panda_health_log($1) r'),x=r.consent_ask;await as(db,uid,()=>db.query('select panda_health_report($1,$2,$3,$4)',[crypto.randomUUID(),uid,JSON.stringify(entry({started_on:day})),x?JSON.stringify({language:'en',version:x.version,wording:x.en}):null]));};
+const M57='202701010057_client_plans.sql',NIA='22222222-5700-4000-8000-000000000001',OMAR='22222222-5700-4000-8000-000000000002',UMA='22222222-5700-4000-8000-000000000003',BEA='22222222-5700-4000-8000-000000000004',ILL='22222222-5700-4000-8000-000000000005';
 const rows=async(db,q,a=[])=>(await db.query(q,a)).rows;
 const put=async(db,kind,data)=>save(db,COACH,[{kind,id:data.id,data,revision:(await record(db,kind,data.id))?.revision||0}]);
 // A plan of the coach's own, made from a ready-made one.
@@ -77,6 +80,10 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
  const db=await install(PGlite,bootstrap,migrations),open=[];await db.exec("set timezone='UTC'");await setup(db);
  const none={goal_weight:null,status:'onboarding'};await newClient(db,NIA,'coaching',{...none,name:'Nia New',age:null});await newClient(db,OMAR,'coaching',{...none,name:'Omar Open'});await newClient(db,UMA,'essential',{name:'Uma Upgrade',program_id:'plan_strength'});
  {const c=await record(db,'clients',NIA);await save(db,NIA,[{kind:'clients',id:NIA,data:{...c.data,age:31},revision:c.revision},{kind:'client_intake',id:NIA,data:answers(NIA),revision:0}],'Updated intake questionnaire');}
+ // Nothing to read about Bea; Ilse answered no to everything in the intake and has a problem in the health log, which is on as on production.
+ await one(db,'select panda_private.health_log_switch(true,true) r');const day=(await one(db,'select current_date::text d')).d;
+ for(const [uid,name] of [[BEA,'Bea Brief'],[ILL,'Ilse Ill']]){await newClient(db,uid,'coaching',{...none,name});const d=answers(uid);d.medical.conditions.back_pain=false;d.medical.injuries_past_5_years={present:false,details:''};await save(db,uid,[{kind:'client_intake',id:uid,data:d,revision:0}],'Updated intake questionnaire');}
+ await health(db,ILL,day);
  const sign=async(uid,login)=>{const t=await signIn(html,db,uid,login);open.push(t);const $=q=>t.w.document.querySelector(q);return Object.assign(t,{$,all:q=>[...t.w.document.querySelectorAll(q)],text:(q='#main')=>($(q)?.textContent||'').replace(/\s+/g,' ').trim(),
   go:async(hash,test)=>{t.w.location.hash=hash;await until(test||(()=>t.w.PandaPortal.getRoute()===hash.slice(2).split('?')[0]),hash);await tick(60);},
   click:async(q,test=()=>true)=>{const b=$(q);assert(b,'no '+q);b.click();try{await until(test,'after '+q);}catch(err){throw Error(err.message+' · '+t.w.PandaPortal.getRoute()+' · '+t.text('#toasts')+t.text('[role=status]')+' · '+t.all('.form-error').map(x=>x.textContent).join('|')+' · '+t.text('#modal').slice(0,200));}},
@@ -97,7 +104,11 @@ async function ui({PGlite,bootstrap,migrations,root},html,pass){
   await tap(`#modal ${A('plan-give','plan_strength')}`,()=>c.$('#modal [data-form="client-activate"]'));assert.match(c.text('#modal [data-activate-flag]'),/Back pain.*Ankle sprain 2023/);assert(!c.$('#modal input:not([name=read])'),'the age is in the intake: nothing to type');assert.equal((await row(NIA)).program_id,'','nothing saved yet');
   assert(!c.$('#modal form').checkValidity());c.send();await until(()=>/Confirm that you have read/.test(c.text('#modal .form-error')),'not without reading');c.$('#modal [name=read]').checked=true;taps+=2;c.send();await closed();
   let n=await row(NIA);assert.deepEqual([n.status,n.program_id,n.age,n.goal_weight],['active','plan_strength',31,null]);assert.equal(n.intake_read,(await record(db,'client_intake',NIA)).data.submitted_at);assert.equal(taps,4);assert.equal((await queued(db,NIA)).length,1);assert(!c.$('.client-reasons [data-why=flag]'),'read, so not asked again');
-  pass('The first training plan makes the client active in the same save: age, height and weight come from the intake, nothing asks for a goal weight, and every health answer is listed and must be confirmed; 4 taps from the client page, 2 without a health answer');
+  pass('The first training plan makes the client active in the same save: age, height and weight come from the intake, nothing asks for a goal weight, and every health answer is listed and must be confirmed; 4 taps from the client page');
+
+  await page(BEA);taps=0;await tap(`.client-reasons ${A('plan-choose')}`,()=>c.$('#modal [data-plan-chooser=training]'));await tap(`#modal ${A('plan-give','plan_strength')}`,()=>!c.$('#modal').open);await saved();assert.deepEqual([(await row(BEA)).status,(await row(BEA)).program_id,taps],['active','plan_strength',2]);
+  await page(ILL);await c.click(`.client-reasons ${A('plan-choose')}`,()=>c.$('#modal [data-plan-chooser=training]'));await c.click(`#modal ${A('plan-give','plan_strength')}`,()=>c.$('#modal [data-form="client-activate"]'));assert(!c.$('#modal [data-activate-flag]'));assert.match(c.text('#modal'),/Current health problems/);assert(c.$('#modal [name=read]').required);c.w.PandaUI.close();assert.equal((await row(ILL)).status,'onboarding');
+  pass('Without a health answer two taps make the client active; a current problem in the health log must be read first, also when the intake says nothing');
 
   // 2. Create for a client: a draft, then assigned. Without an intake the client stays in onboarding.
   await page(OMAR);await c.click(`[data-plan-kind=training] ${A('plan-own-new')}`,()=>c.w.PandaPortal.getRoute()==='editor'&&c.$('[data-form=editor]'));assert.match(c.text('[data-plan-client] summary'),/Plan for Omar Open.*Intake not finished/);assert(!c.$('[data-path=status]'));assert.deepEqual(c.all('.editor-save button').map(x=>x.textContent),['Save as draft','Save and assign']);

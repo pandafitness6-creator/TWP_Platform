@@ -658,8 +658,8 @@
     },
     {
       "path": "src/js/25-health.js",
-      "bytes": 35350,
-      "sha256": "c19bd56c7f38961b20b22744e94d8499166739f7def5609c87d81c489c63816e"
+      "bytes": 35742,
+      "sha256": "65a81a6327e793608f6d04ab764245f8be0347055711611649130ff79510c022"
     },
     {
       "path": "src/js/25-intake.js",
@@ -693,8 +693,8 @@
     },
     {
       "path": "src/js/26-portal.js",
-      "bytes": 389278,
-      "sha256": "961e7c28473dc5579d0a3f3d0587c61914caf640ffb78f846410d9b9877300ac"
+      "bytes": 389311,
+      "sha256": "c8a69e22f0fecb36dcc16b11301a345ec4e3a49253956b681325473d0ad5d6e6"
     },
     {
       "path": "src/js/manifest.json",
@@ -13588,8 +13588,8 @@
     },
     {
       "path": "tests/client-plans.cjs",
-      "bytes": 31978,
-      "sha256": "1385d82f9cdd43fa7ead43f03e3923102048221f0e5401d441de3002e11e21b5"
+      "bytes": 34123,
+      "sha256": "828d4f442ee7ad6534a1872b9a6f248f4ab88cec9f6c077fafe9f472186a04bb"
     },
     {
       "path": "tests/client-privacy.cjs",
@@ -13663,8 +13663,8 @@
     },
     {
       "path": "tests/live-client-plans-dev.mjs",
-      "bytes": 28152,
-      "sha256": "d8225186e1083d23f2dc9b481b4603c8322693ee2db7d08229278fcd76600f50"
+      "bytes": 28316,
+      "sha256": "bdb1d98afb449ae578bb8cb34e02273de5e6f8bd7bea8fdef30d926c3cc8ab00"
     },
     {
       "path": "tests/live-coach-dev.mjs",

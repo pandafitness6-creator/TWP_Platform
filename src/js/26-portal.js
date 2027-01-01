@@ -558,7 +558,7 @@ async function givePlan(id,after,edit,{label='Updated client plan assignment',te
 }
 // The client becomes active, with the plan in the same save (edit) or without one.
 async function activate(id,{edit=null,label='Updated client profile',done=null,failed=null}={},answer=null){
- const O=PandaOverview,c=get('clients',id),x=PandaIntake.find(state,id),says=x.personal||{},gaps=needed(c).filter(k=>typeof says[k]!=='number'),answers=PandaIntake.concerns(x),health=PandaHealth.warning([id],'dialog'),read=!!(answers.length||health);
+ const O=PandaOverview,c=get('clients',id),x=PandaIntake.find(state,id),says=x.personal||{},gaps=needed(c).filter(k=>typeof says[k]!=='number'),answers=PandaIntake.concerns(x),health=await PandaHealth.current(id)?PandaHealth.warning([id],'dialog'):'',read=!!(answers.length||health);
  if(!answer&&(gaps.length||read)){
   // What is wrong with the plan itself is said before the coach reads and confirms.
   if(edit){const s=copy(state);edit(s,s.clients.find(r=>r.id===id));S.validate(s);}
